@@ -339,12 +339,16 @@ func _clone(src):
 	return c
 
 
-# Real-world range data (balance.json weapons.<name>._real): the 6.8 mm
-# weapon's real effective range against the real 5.56 mm weapon the game's
-# stock soldier stands for. ratio = real_m / base_real_m, then
-#   sight_range = base_sight_range x ratio   (sees and engages further)
-#   spread      = base_spread / ratio         (same hit odds at ratio x range)
-# with the base values taken from the stock 5.56 class (rifleman or LMG).
+# Real-world data, two separate effects (balance.json):
+#   gun   weapons.<name>._real: the 6.8 mm weapon's real effective range vs
+#         the real 5.56 mm weapon the game's stock soldier stands for.
+#         gun ratio = real_m / base_real_m; spread = base_spread / ratio
+#         (same hit odds at ratio x the distance).
+#   optic boost.optic: the M157 fire control every man carries.
+#         sight_range = base_sight_range x spot_k (laser rangefinder 1,000 m
+#         vs ACOG reliable ~600 m), and spread x spread_k for the ballistic
+#         computer (an estimate: no published figure).
+# Base values are the stock 5.56 class's (rifleman or LMG).
 func _apply_real(c, wname: String, prof: Dictionary) -> void:
 	var r = prof.get("_real")
 	if typeof(r) != TYPE_DICTIONARY or not bool(B.get("use_real_ranges", true)):
@@ -354,11 +358,14 @@ func _apply_real(c, wname: String, prof: Dictionary) -> void:
 	if base_m <= 0.0 or real_m <= 0.0:
 		return
 	var ratio := real_m / base_m
-	_assign(c, "sight_range", float(r.get("base_sight_range", 64.4)) * ratio)
-	_assign(c, "spread", float(r.get("base_spread", 1.0)) / ratio)
+	var optic: Dictionary = B.get("optic", {})
+	var spot_k: float = float(optic.get("spot_k", 1.0))
+	var hit_k: float = float(optic.get("spread_k", 1.0))
+	_assign(c, "sight_range", float(r.get("base_sight_range", 64.4)) * spot_k)
+	_assign(c, "spread", float(r.get("base_spread", 1.0)) / ratio * hit_k)
 	if not _real_logged.has(wname):
 		_real_logged[wname] = true
-		api.log_info("future_soldier: %s real range %d m vs %d m (x%.2f): sight %.0f m, spread %.2f" % [wname, int(real_m), int(base_m), ratio, float(c.get("sight_range")), float(c.get("spread"))])
+		api.log_info("future_soldier: %s gun %d m vs %d m (x%.2f), optic spot x%.2f spread x%.2f: sight %.0f m, spread %.2f" % [wname, int(real_m), int(base_m), ratio, spot_k, hit_k, float(c.get("sight_range")), float(c.get("spread"))])
 
 
 func _assign(o, key: String, v) -> void:

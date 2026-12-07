@@ -102,29 +102,42 @@ fewer rounds of it.
 
 ### Range and accuracy from real-world data
 
-Spotting range and accuracy come from each 6.8 mm weapon's real effective
-range, compared with the real 5.56 mm weapon the game's stock soldier stands
-for. If a weapon reaches 1.5 times as far, it gets 1.5 times the stock
-spotting range and two-thirds of the stock aim spread. That gives it the
+Two real-world effects are kept apart.
+
+**The gun.** Each 6.8 mm weapon's effective range is compared with the real
+5.56 mm weapon the game's stock soldier stands for. If the gun reaches 1.5
+times as far, its aim spread is two-thirds of the stock spread, so it has the
 same hit odds at 1.5 times the distance.
 
-| | Real effective range | 5.56 mm counterpart (game's stock soldier) | Ratio | In game: spotting / aim spread |
-| --- | --- | --- | --- | --- |
-| **M8** (10.5 in) | 500–600 m with the M157 optic (550 m) | M4A1 (14.5 in): 300–450 m reliable hits (375 m). The Mk18 CQBR (10.3 in) only manages 100–200 m, ~300 m with Mk262. | ×1.47 | 95 m / 0.68 (stock 64 m / 1.0) |
-| **M7** (13 in) | 600–700 m reliable combat hits (650 m), 900–1,000 m on static targets | M4A1: 300–450 m (375 m) | ×1.73 | 112 m / 0.58 |
-| **M250** (17.5 in) | 800–1,000 m effective suppression (900 m) | M249 SAW (18 in): 600–800 m (700 m) | ×1.29 | 133 m / 1.44 (stock 104 m / 1.85) |
+| | 6.8 mm effective range | 5.56 mm counterpart | Gun ratio |
+| --- | --- | --- | --- |
+| **M8** (10.5 in) | 250–600 m (425 m) | Stock rifleman = M4A1, 350–500 m (425 m). Against the Mk18 CQBR (100–300 m) the M8 is ×2.1, but the Mk18 itself is ×0.47 of an M4. | ×1.0 |
+| **M7** (13 in) | 600–700 m (650 m) | M4A1, 350–500 m (425 m) | ×1.53 |
+| **M250** (17.5 in) | 800–1,000 m (900 m) | M249 SAW, 600–800 m (700 m) | ×1.29 |
+
+**The optic.** Every weapon carries the **M157 fire control** (Vortex). Its
+laser rangefinder is rated to 1,000 m, while an ACOG is reliable to about
+600 m (800 m at most, and very hard). So spotting range is **×1.67** the
+stock. The ballistic computer removes range-estimation misses, so aim spread
+is a further **×0.7**. That figure is an estimate: no published number exists.
+
+| | Spotting range | Aim spread |
+| --- | --- | --- |
+| M8 | 107 m (stock rifleman 64 m) | 0.70 (stock 1.0) |
+| M7 | 107 m | 0.46 |
+| M250 | 173 m (stock gunner 104 m) | 1.01 (stock 1.85) |
 
 The game's distances are compressed (the stock rifleman spots at about 64 m),
-so these are ratios, not real metres. The figures are in `balance.json`
-under each weapon's `_real` block. Set `boost.use_real_ranges` to `false` to
-turn them off.
+so these are ratios, not real metres. Maximum ballistic range (about
+×1.0–1.3) isn't used: the game models aim spread and spotting, not bullet
+drop. The figures live in `balance.json` under each weapon's `_real` block
+and `boost.optic`. Set `boost.use_real_ranges` to `false` to turn them off.
 
 ### Smart optic (XM157 fire control)
 
-Every rifle carries a fire-control optic with a laser rangefinder and a
-ballistic computer that shows the shooter where to aim. Its range benefit is
-already in the M8's real-world figure above. On top of that, training and
-the optic **settle onto a target faster** and **halve felt recoil**.
+The M157's range and accuracy effects are in the tables above. On top of
+that, training and the optic **settle onto a target faster** and **halve
+felt recoil**.
 
 ---
 

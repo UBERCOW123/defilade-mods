@@ -118,10 +118,10 @@
     "M8": {
       "_note": "M8 carbine: short-barrel M7, 6.8x51 mm, 20-round mags. The squad's standard rifle (M4 replacement); prefers close range. Stock 5.56 rifle: dmg 15, 0.115 s, 30 rds.",
       "_real": {
-        "what": "SIG M8 carbine, 6.8x51 mm, ~10.5 in barrel, XM157 optic: ~250-300 yd ballistic/armour-defeat, 500-600 m with the M157 optic. Every Future Infantry rifle carries the M157, so 550 m.",
-        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: 300-450 m reliable combat hits with standard optics (375 m). Its 5.56 counterpart, the Mk18 CQBR (10.3 in), manages 100-200 m optimal, ~300 m with Mk262.",
-        "real_m": 550,
-        "base_real_m": 375,
+        "what": "SIG M8 carbine, 6.8x51 mm, ~10.5 in barrel: ~250-600 m effective (425 m), ~1.8-2.2x the Mk18 CQBR (100-300 m). The gun alone, without the optic (that is boost.optic).",
+        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: ~350-500 m effective (425 m). Via the Mk18: M8/Mk18 425/200 = 2.1x, Mk18/M4 200/425 = 0.47x, so M8 vs the stock M4 = 1.0x on the gun alone.",
+        "real_m": 425,
+        "base_real_m": 425,
         "base_sight_range": 64.4,
         "base_spread": 1.0
       },
@@ -141,10 +141,10 @@
     "M7": {
       "_note": "M7 rifle: 6.8x51 mm, 20-round mags, XM157 optic. Prefers longer range with slower aimed fire; goes full auto inside close.range_m.",
       "_real": {
-        "what": "SIG M7 rifle, 6.8x51 mm, 13 in barrel: ~600 m doctrinal; 600-700 m reliable combat hits (650 m), 900-1000 m on static targets.",
-        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: 500 m point / 600 m area doctrine, 300-450 m reliable combat hits (375 m).",
+        "what": "SIG M7 rifle, 6.8x51 mm, 13 in barrel: ~600-700 m effective (650 m), 900-1000 m on static targets.",
+        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: ~350-500 m effective (425 m). Ratio 1.53, inside the 1.2-1.7x band.",
         "real_m": 650,
-        "base_real_m": 375,
+        "base_real_m": 425,
         "base_sight_range": 64.4,
         "base_spread": 1.0
       },
@@ -171,8 +171,8 @@
     "M250": {
       "_note": "M250 6.8 mm belt-fed automatic rifle. Covering fire: long bursts, heavy suppression; kept on the main front by fire control. Stock LMG: dmg 16.8, 0.075 s, 100 rds x 12.",
       "_real": {
-        "what": "SIG M250 LMG, 6.8x51 mm, 17.5 in barrel: 600 m+ doctrinal; 800-1000 m effective suppression (900 m).",
-        "vs": "M249 SAW (5.56, 18 in), the game's stock gunner: 600 m bipod point / 800-1000 m area doctrine, 600-800 m effective suppression (700 m), wind drift past 600 m.",
+        "what": "SIG M250 LMG, 6.8x51 mm, 17.5 in barrel: ~800-1000 m effective suppression (900 m).",
+        "vs": "M249 SAW (5.56, 18 in), the game's stock gunner: ~600-800 m (700 m). Ratio 1.29, inside the 1.25-1.3x band.",
         "real_m": 900,
         "base_real_m": 700,
         "base_sight_range": 103.6,
@@ -201,6 +201,11 @@
     },
     "_order": "weapon values are set first, then sight_range and spread come from the real-world range ratio in each weapon's _real block (6.8 mm weapon vs the 5.56 mm weapon the stock soldier stands for; set use_real_ranges false to skip), then class_mult (training: settle, recoil) scales them",
     "use_real_ranges": true,
+    "optic": {
+      "_note": "M157 fire control (Vortex), on every Future Infantry weapon. spot_k: laser rangefinder rated to 1,000 m vs the ACOG's reliable ~600 m (800 m max, very difficult) = 1.67x the stock spotting range. spread_k: ballistic computer and rangefinder remove range-estimation misses; 0.7 is an ESTIMATE (no published figure).",
+      "spot_k": 1.667,
+      "spread_k": 0.7
+    },
     "class_mult": {
       "settle_time": 0.5,
       "recoil": 0.5

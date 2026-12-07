@@ -388,9 +388,9 @@
     ]
   },
   "posture": {
-    "_note": "lib/posture.gd: overwatch / standoff / garrison posts and smoke-screened moves, per unit, toggled from the in-game panel. Distances are game metres (stock rifle sight 64, ours 107-173).",
+    "_note": "lib/posture.gd: AUTO / overwatch / standoff / garrison posts and smoke-screened moves, per game squad, set from the in-game panel. Distances are game metres (stock rifle sight 64, ours 107-173). A man keeps a post hold_s and only moves for one better_by higher; garrison keeps its building building_keep_s; AUTO keeps a pick auto_keep_s.",
     "period_s": 1.0,
-    "overwatch": true,
+    "overwatch": false,
     "standoff": false,
     "smoke_moves": true,
     "threat_radius_m": 220,
@@ -406,7 +406,7 @@
     "cover_k": 0.6,
     "close_k": 1.5,
     "travel_k": 0.02,
-    "better_by": 0.8,
+    "better_by": 1.5,
     "building_cell_m": 12,
     "post_radius_m": 1.2,
     "smoke_min_m": 12,
@@ -414,7 +414,14 @@
     "smoke_wait_s": 3.0,
     "smoke_cool_s": 25,
     "give_up_s": 40,
-    "repost_cool_s": 15
+    "repost_cool_s": 15,
+    "auto": true,
+    "hold_s": 25,
+    "building_keep_s": 90,
+    "auto_keep_s": 20,
+    "auto_close_n": 2,
+    "garrison_min_posts": 4,
+    "auto_high_sees": 1.0
   },
   "suppressor": {
     "_note": "lib/suppressor.gd: an enemy who hears one of our men fire beyond quiet_m may not place him (chance rises to mask_max at quiet_m+mask_full_m) or places him with up to blur_deg error; the supersonic crack still pins but its bearing gets up to crack_blur_deg error.",

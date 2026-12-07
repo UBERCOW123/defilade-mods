@@ -29,6 +29,8 @@ var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "
 var casualties: Dictionary = {}   # enemy id -> {"body", "pos", "t"} (time he went down)
 var drones_linked := 0
 var now := 0.0
+var team := -1
+var friendly_purged := 0   # friendlies refused or removed from tracks / squad contact lists
 
 var _rr := 0
 var _drone_t := 0.0
@@ -122,8 +124,9 @@ func has_track(e) -> bool:
 	return e != null and is_instance_valid(e) and tracks.has(e.get_instance_id())
 
 
-func tick(delta: float, t_now: float, team: int, members: Array, fs_squads: Array, enemies: Array) -> void:
+func tick(delta: float, t_now: float, t_team: int, members: Array, fs_squads: Array, enemies: Array) -> void:
 	now = t_now
+	team = t_team
 	if members.is_empty():
 		reset()
 		return
@@ -133,7 +136,7 @@ func tick(delta: float, t_now: float, team: int, members: Array, fs_squads: Arra
 	_drone_t -= delta
 	if _drone_t <= 0.0:
 		_drone_t = 2.0
-		_drones = _find_drones(team)
+		_drones = _find_drones(t_team)
 	_uav_t -= delta
 	if _uav_t <= 0.0:
 		_uav_t = 0.2
@@ -143,6 +146,7 @@ func tick(delta: float, t_now: float, team: int, members: Array, fs_squads: Arra
 	if _squad_t <= 0.0:
 		_squad_t = 0.25
 		_from_squads(fs_squads, now)
+		_purge_friendlies(fs_squads)
 
 	_expire(now)
 
@@ -157,6 +161,10 @@ func tick(delta: float, t_now: float, team: int, members: Array, fs_squads: Arra
 
 # One observation of enemy e by src at time t_obs, where he was seen.
 func _mark(e, src: String, t_obs: float, pos: Vector3) -> void:
+	if not hostile(e):
+		friendly_purged += 1
+		_note_friendly(e, src)
+		return
 	var id: int = e.get_instance_id()
 	e.set_meta("fs_dl_ms", Time.get_ticks_msec())   # for the probe's fight recorder
 	var tr = tracks.get(id)
@@ -257,6 +265,9 @@ func _from_squads(fs_squads: Array, now: float) -> void:
 			var t = rec.get("time")
 			if typeof(e) != TYPE_OBJECT or not is_instance_valid(e) or typeof(t) != TYPE_FLOAT:
 				continue
+			if typeof(e) == TYPE_OBJECT and is_instance_valid(e) and not hostile(e):
+				_note_friendly(e, "squad.known of " + str(sq.name))
+				continue
 			if _dead(e) or now - t > 1.5:
 				continue
 			# Skip entries that only exist because we reported them.
@@ -300,6 +311,8 @@ func _feed(fs_squads: Array, members: Array, now: float) -> void:
 		if tr["src"] == "squad" or now - float(tr["t"]) > live_s():
 			continue
 		var e = tr["body"]
+		if not hostile(e):
+			continue
 		var pos: Vector3 = tr["pos"]
 		for i in fs_squads.size():
 			var sq = fs_squads[i]
@@ -323,6 +336,53 @@ func _squad_anchor(sq, members: Array):
 func _team_of(o) -> int:
 	var t = o.get("team")
 	return int(t) if typeof(t) == TYPE_INT else -99
+
+
+# Only the other side is ever a track. v0.10 bug: a friendly reached a
+# squad's contact list (squad.known, most likely via the drone operator's
+# drone feed), _from_squads took it without a team check and _feed shared it
+# with every squad: our fire plan and the game's own AI then shot him.
+func hostile(e) -> bool:
+	if e == null or not is_instance_valid(e) or e.has_meta("fs_member"):
+		return false
+	var t := _team_of(e)
+	return t >= 0 and t != team
+
+
+var _noted := {}
+func _note_friendly(e, src: String) -> void:
+	if _noted.size() > 20 or _noted.has(e.get_instance_id()):
+		return
+	_noted[e.get_instance_id()] = true
+	api.log_warn("future_soldier: datalink refused a friendly as a contact: %s (team %d, FI %s) from %s" % [e.name, _team_of(e), str(e.has_meta("fs_member")), src])
+
+
+# Drops friendlies from our tracks and from every Future Infantry squad's
+# contact list, and clears any of our men's targets that point at a friendly.
+func _purge_friendlies(fs_squads: Array) -> void:
+	for id in tracks.keys():
+		if not hostile(tracks[id]["body"]):
+			tracks.erase(id)
+			friendly_purged += 1
+	for sq in fs_squads:
+		var known = sq.get("known")
+		if typeof(known) == TYPE_DICTIONARY:
+			for key in known.keys():
+				var rec = known[key]
+				var e = rec.get("enemy") if typeof(rec) == TYPE_DICTIONARY else null
+				if typeof(e) == TYPE_OBJECT and is_instance_valid(e) and not hostile(e):
+					known.erase(key)
+					friendly_purged += 1
+		var list = sq.get("members")
+		if typeof(list) != TYPE_ARRAY:
+			continue
+		for br in list:
+			if typeof(br) != TYPE_OBJECT or not is_instance_valid(br):
+				continue
+			var tg = br.get("_target")
+			if typeof(tg) == TYPE_OBJECT and is_instance_valid(tg) and tg is CharacterBody3D and (_team_of(tg) == team or tg.has_meta("fs_member")):
+				br.set("_target", null)
+				friendly_purged += 1
 
 
 # Out of the fight: dead, downed (wounded on the ground) or removed.

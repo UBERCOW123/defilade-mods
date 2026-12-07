@@ -302,15 +302,21 @@ with the **Squad tactics** setting.
 
 ## Squad posture and the tactics panel
 
-Select a Future Infantry squad and the **EAGLE EYE** panel appears next to the
-squad card. Drag its header to move it. Each switch applies to that squad only:
+Select a Future Infantry squad and the **EAGLE EYE** panel appears on the left
+of the screen. Drag its header to move it. Settings belong to the game squad:
+two squads can run different postures, and merging them in the game's squad
+UI gives them one shared setting (a squad split off keeps its old setting).
 
 | Switch | Default | What the squad does |
 | --- | --- | --- |
-| **OVERWATCH** | On | The gun team (both M250s and both M7s) takes roof, upper-floor and window posts that see the most known enemies, preferring posts outside the enemy rifle's reach. |
-| **STANDOFF** | Off | Every man takes a post at least 70 m from the nearest known enemy, outside the 5.56 rifle's reach and inside ours. |
-| **GARRISON** | Off | The whole squad moves into the building that sees the most known enemies, guns at the best windows first. |
+| **AUTO** | On | The squad picks its own posture. With a hold order and a building in view of the enemy it garrisons. Otherwise the gun team takes high posts if any see the enemy, and the rest take standoff posts. If two or more enemies are already within 35 m, it leaves the close fight to the game's AI. A choice is kept for at least 20 s. The switches below light up to show what it picked. |
+| **OVERWATCH** | Off | The gun team (both M250s and both M7s) takes roof, upper-floor and window posts that see the most known enemies, preferring posts outside the enemy rifle's reach. |
+| **STANDOFF** | Off | Every man takes a post at least 70 m from the nearest known enemy, outside the 5.56 rifle's reach and inside ours. Good for pushing on and encircling trenches. |
+| **GARRISON** | Off | The whole squad moves into the building that sees the most known enemies, guns at the best windows first, and keeps that building for 90 s. Good for holding a point. |
 | **SMOKE MOVES** | On | If a known enemy can see the ground a man must cross, the squad throws a smoke screen first, then he goes. Also screens your own move orders across open ground. |
+
+Clicking a posture switches AUTO off; clicking AUTO clears the manual ones.
+A man keeps his post for at least 25 s and only moves for a clearly better one.
 
 Why: in the 7 December fights, men the player put on a roof fired 41% more
 rounds per minute and were lost at half the rate of men on the ground. Without
@@ -434,7 +440,14 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.10)
+## Known issues (v0.11)
+
+- **Fixed in v0.11:** friendlies showing red or orange on the datalink and
+  being shot by their own side. A friendly got into a squad's contact list
+  and the datalink shared it with every squad. Every contact is now
+  team-checked, friendlies are removed from the squads' contact lists, and
+  the log names any friendly it refuses.
+- **Fixed in v0.11:** men in garrison running back and forth between posts.
 
 - **New in v0.10, not yet tested in a match:** the posture layer, the panel,
   the suppressor hearing effect and the new squad layout. The after-action

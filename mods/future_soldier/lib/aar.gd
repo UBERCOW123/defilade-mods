@@ -134,7 +134,7 @@ func _open(now: float) -> void:
 	_foes.clear()
 	_watched.clear()
 	_ambush = 0
-	_base = {"switches": fc.switches, "retargets": fc.retargets, "wall_shots": wall.shots, "wall_hits": wall.hits, "alerts": fc.alerts}
+	_base = {"friendly_purged": link.friendly_purged, "switches": fc.switches, "retargets": fc.retargets, "wall_shots": wall.shots, "wall_hits": wall.hits, "alerts": fc.alerts}
 	_base_tac = tac.stats.duplicate() if tac != null else {}
 	_base_x.clear()
 	for k in extras:
@@ -256,6 +256,7 @@ func _report(reason: String) -> Dictionary:
 		"pinned_share": snappedf(pinned / (dur * maxf(1.0, float(_men.size()))), 0.01),
 		"switches": fc.switches - int(_base["switches"]), "retargets": fc.retargets - int(_base["retargets"]),
 		"flank_alerts": fc.alerts - int(_base["alerts"]),
+		"friendlies_refused": link.friendly_purged - int(_base.get("friendly_purged", 0)),
 		"wall_shots": wall.shots - int(_base["wall_shots"]), "wall_hits": wall.hits - int(_base["wall_hits"])},
 		"tactics": _tac_delta(),
 		"systems": _x_delta(),

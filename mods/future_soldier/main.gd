@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.10 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.11 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -135,7 +135,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.10 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, select the squad for the tactics panel, after-action reports in out/aar.")
+	api.log_info("Future Infantry v0.11 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, select the squad for the tactics panel, after-action reports in out/aar.")
 
 
 func _mod_unload() -> void:
@@ -302,7 +302,7 @@ func _stand_down() -> void:
 	if supp != null:
 		supp.reset()
 	if panel != null and is_instance_valid(panel):
-		panel.show_unit(-1, [])
+		panel.hide_panel()
 	if ov != null:
 		ov.release()
 	if wall != null:
@@ -338,7 +338,7 @@ func _update_panel(g) -> void:
 	if panel == null or not is_instance_valid(panel):
 		return
 	if not _is_true(api.get_setting("tactics_panel", true)):
-		panel.show_unit(-1, [])
+		panel.hide_panel()
 		return
 	var cmd = g.get("command") if g != null else null
 	var sel = cmd.get("selected_men") if cmd != null else null
@@ -346,30 +346,44 @@ func _update_panel(g) -> void:
 	if typeof(sel) == TYPE_ARRAY:
 		for x in sel:
 			var b = _body_of(x)
-			if b != null and b.has_meta(META_MEMBER):
-				var i := int(b.get_meta(META_INDEX, -1))
-				count[i] = int(count.get(i, 0)) + 1
-	var best := -1
+			if b != null and b.has_meta(META_MEMBER) and _alive(b):
+				var k: int = posture.key_of(b)
+				count[k] = int(count.get(k, 0)) + 1
+	var best = null
 	var n := 0
-	for i in count:
-		if int(count[i]) > n:
-			n = int(count[i])
-			best = int(i)
-	if best < 0:
-		panel.show_unit(-1, [])
+	for k in count:
+		if int(count[k]) > n:
+			n = int(count[k])
+			best = k
+	if best == null:
+		panel.hide_panel()
 		return
 	var roles := {}
 	var men := 0
+	var units := {}
+	var sq = null
 	for m in _members:
-		if int(m.get_meta(META_INDEX, -1)) == best:
-			men += 1
-			var r := str(m.get_meta("fs_role", "?"))
-			roles[r] = int(roles.get(r, 0)) + 1
+		if posture.key_of(m) != int(best):
+			continue
+		men += 1
+		units[int(m.get_meta(META_INDEX, -1)) + 1] = true
+		var r := str(m.get_meta("fs_role", "?"))
+		roles[r] = int(roles.get(r, 0)) + 1
+		if sq == null:
+			var br = m.get_node_or_null("Brain")
+			sq = br.get("squad") if br != null else null
+	var cs = sq.get("callsign") if typeof(sq) == TYPE_OBJECT and sq != null and is_instance_valid(sq) else null
+	var nums := []
+	for u in units:
+		nums.append(str(u))
+	var head := ("SQUAD %s" % str(cs)) if typeof(cs) == TYPE_INT else "FUTURE INFANTRY"
+	head += "  (FI %s)" % ", ".join(PackedStringArray(nums))
 	var info := [
-		"%d men: %d MG  %d M8  %d M7  %d GREN  %d DRONE" % [men, int(roles.get("gunner", 0)), int(roles.get("pusher", 0)), int(roles.get("rifle", 0)), int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0))],
-		"Posture: " + str(posture.status.get(best, "standing by")),
-		"Suppressed fire: enemies masked %d, misplaced %d" % [int(supp.stats["masked"]), int(supp.stats["blurred"])]]
-	panel.show_unit(best, info)
+		"%d men: %d MG  %d M8  %d M7" % [men, int(roles.get("gunner", 0)), int(roles.get("pusher", 0)), int(roles.get("rifle", 0))],
+		"%d grenadier  %d drone op" % [int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0))],
+		str(posture.status.get(int(best), "standing by")),
+		"Suppressors: %d lost, %d misplaced" % [int(supp.stats["masked"]), int(supp.stats["blurred"])]]
+	panel.show_squad(int(best), head, info)
 
 
 # =====================================================================

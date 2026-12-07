@@ -36,6 +36,12 @@ extends RefCounted
 #   vehicles       every second: team, kind, hp, dead, helicopter, position,
 #                  and when each side last spotted it (seen_t)
 #   grenades       every frame: live grenades (game.grenades) and positions
+#   blast events   a grenade leaving game.grenades: everyone within BLAST_R
+#                  (distance, clear line from the blast, lying, damage taken,
+#                  downed, dead) and vehicles in range (hp before/after),
+#                  read BLAST_WAIT later
+#   veh_hit events every vehicle hp drop, with the nearest recent blast
+#   (function reference: docs/game-hooks-blasts-vehicles-drones.md)
 #   objects.json   all fields of the first drone, vehicle and grenade seen
 #
 # An automatic recording ends after QUIET_S with no live datalink ping, or
@@ -73,6 +79,11 @@ var _save_t := 0.0
 var _frame_n := 0
 var _drone_last: Dictionary = {}  # drone id -> last state
 var _objs: Dictionary = {}        # "drone"/"vehicle"/"grenade" -> fields of the first one
+var _nades_prev: Dictionary = {}  # grenade id -> [last pos, team]
+var _blasts: Array = []           # pending blast watches: {"at", "t", "team", "men", "vehs"}
+var _veh_hp: Dictionary = {}      # vehicle id -> last hp
+const BLAST_R := 20.0             # look this far around a grenade blast
+const BLAST_WAIT := 0.6           # then read the damage this long after
 const CLOCK_KEYS := ["sim_time", "clock", "now", "match_time", "time", "elapsed", "_now", "game_time"]
 
 
@@ -127,6 +138,9 @@ func start(a, reflect, out_dir: String, is_auto: bool) -> String:
 	_frame_n = 0
 	_drone_last.clear()
 	_objs.clear()
+	_nades_prev.clear()
+	_blasts.clear()
+	_veh_hp.clear()
 	active = true
 	return ""
 
@@ -451,13 +465,21 @@ func _world(frame: Dictionary, slow: bool) -> void:
 			clk[k] = _n(v)
 	frame["clk"] = clk
 	var gl = g.get("grenades")
+	var now_nades := {}
 	if typeof(gl) == TYPE_ARRAY and not gl.is_empty():
 		var nades := []
 		for n in gl:
 			if typeof(n) == TYPE_OBJECT and n != null and is_instance_valid(n) and n is Node3D:
-				nades.append([str(n.get_instance_id()), _p3(n.global_position), _n(n.get("team"))])
+				var nid := str(n.get_instance_id())
+				nades.append([nid, _p3(n.global_position), _n(n.get("team")), _b(n.get("smoke"))])
+				now_nades[nid] = [n.global_position, _n(n.get("team")), _b(n.get("smoke"))]
 				_obj("grenade", n)
 		frame["nades"] = nades
+	for nid in _nades_prev:
+		if not now_nades.has(nid):
+			_blast_start(g, nid, _nades_prev[nid])
+	_nades_prev = now_nades
+	_blast_finish(frame)
 	if not slow:
 		return
 	var drones := {}
@@ -502,8 +524,89 @@ func _world(frame: Dictionary, slow: bool) -> void:
 			if v.has_method("seen_t"):
 				vs["seen_us"] = _n(v.seen_t(_team))
 				vs["seen_them"] = _n(v.seen_t(1 if _team == 0 else 0))
-			vehs[str(v.get_instance_id())] = vs
+			var vid := str(v.get_instance_id())
+			vehs[vid] = vs
+			var hp = v.get("hp")
+			if typeof(hp) == TYPE_FLOAT:
+				var was = _veh_hp.get(vid)
+				if was != null and float(hp) < float(was) - 0.01:
+					_events.append({"t": frame["t"], "id": vid, "ev": "veh_hit", "dmg": snappedf(float(was) - float(hp), 0.1),
+						"hp": snappedf(float(hp), 0.1), "dead": _b(v.get("dead")), "kind": vs["kind"], "team": vs["team"], "heli": vs["heli"],
+						"near_blast": _recent_blast(v.global_position)})
+				_veh_hp[vid] = float(hp)
 	frame["vehicles"] = vehs
+
+
+# A grenade left game.grenades: note who was around it (distance, whether
+# the blast point had a clear line to his chest, lying, hp), then BLAST_WAIT
+# later write a blast event with what happened to each of them.
+func _blast_start(g, nid: String, rec: Array) -> void:
+	var at: Vector3 = rec[0]
+	var space = g.get_world_3d().direct_space_state if g is Node3D else null
+	var men := {}
+	for s in api.get_soldiers():
+		if typeof(s) != TYPE_OBJECT or not is_instance_valid(s) or not (s is Node3D):
+			continue
+		var d: float = s.global_position.distance_to(at)
+		if d > BLAST_R:
+			continue
+		var chest: Vector3 = s.global_position + Vector3(0, 1.1, 0)
+		var clear := true
+		if space != null:
+			var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), chest, 9)
+			clear = space.intersect_ray(q).is_empty()
+		var lying := false
+		var pr = s.get("prone")
+		if typeof(pr) == TYPE_OBJECT and pr != null and pr.has_method("lying"):
+			lying = _b(pr.lying())
+		men[str(s.get_instance_id())] = {"team": _team_of(s), "d": snappedf(d, 0.1), "clear": clear, "lying": lying,
+			"hp0": _n(s.get("hp")), "down0": _b(s.get("downed")), "s": s}
+	var vehs := {}
+	var vl = g.get("vehicles")
+	if typeof(vl) == TYPE_ARRAY:
+		for v in vl:
+			if typeof(v) == TYPE_OBJECT and v != null and is_instance_valid(v) and v is Node3D and v.global_position.distance_to(at) <= BLAST_R:
+				vehs[str(v.get_instance_id())] = {"d": snappedf(v.global_position.distance_to(at), 0.1), "hp0": _n(v.get("hp")), "v": v}
+	_blasts.append({"id": nid, "at": at, "t": _t, "team": rec[1], "smoke": rec[2], "men": men, "vehs": vehs})
+
+
+func _blast_finish(frame: Dictionary) -> void:
+	var keep := []
+	for bl in _blasts:
+		if _t - float(bl["t"]) < BLAST_WAIT:
+			keep.append(bl)
+			continue
+		var out := []
+		for id in bl["men"]:
+			var m: Dictionary = bl["men"][id]
+			var s = m["s"]
+			var hp1 = _n(s.get("hp")) if is_instance_valid(s) else 0.0
+			var dmg := 0.0
+			if typeof(m["hp0"]) == TYPE_FLOAT and typeof(hp1) == TYPE_FLOAT:
+				dmg = snappedf(maxf(0.0, float(m["hp0"]) - float(hp1)), 0.1)
+			out.append({"id": id, "team": m["team"], "d": m["d"], "clear": m["clear"], "lying": m["lying"], "dmg": dmg,
+				"downed": is_instance_valid(s) and _b(s.get("downed")) and not m["down0"], "dead": not is_instance_valid(s) or _b(s.get("dead"))})
+		out.sort_custom(func(a, b): return float(a["d"]) < float(b["d"]))
+		var vout := []
+		for vid in bl["vehs"]:
+			var vr: Dictionary = bl["vehs"][vid]
+			var v = vr["v"]
+			var vh = _n(v.get("hp")) if is_instance_valid(v) else null
+			vout.append({"id": vid, "d": vr["d"], "hp0": vr["hp0"], "hp1": vh})
+		_events.append({"t": snappedf(float(bl["t"]), 0.01), "id": bl["id"], "ev": "blast", "at": _p3(bl["at"]), "team": bl["team"],
+			"smoke": bl["smoke"], "men": out, "vehicles": vout})
+	_blasts = keep
+
+
+func _recent_blast(p: Vector3):
+	for i in range(_events.size() - 1, maxi(-1, _events.size() - 200), -1):
+		var e: Dictionary = _events[i]
+		if str(e.get("ev")) == "blast" and _t - float(e["t"]) < 3.0:
+			var a: Array = e["at"]
+			var d := Vector3(float(a[0]), float(a[1]), float(a[2])).distance_to(p)
+			if d < BLAST_R:
+				return [snappedf(d, 0.1), e["id"]]
+	return null
 
 
 func _obj(kind: String, o) -> void:

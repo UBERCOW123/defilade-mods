@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.5 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.6 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -87,7 +87,7 @@ func _mod_init(a) -> void:
 	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
 	api.register_setting("fire_control", {"type": "bool", "label": "Datalink fire control (spread fire, flank refocus)", "default": true})
-	api.register_setting("card_text", {"type": "choice", "label": "Buy card text", "options": ["Game look", "Mod style"], "default": "Game look"})
+	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
 	api.register_setting("deploy_btn", {"type": "action", "label": "Buy Future Infantry squad (%d)" % price, "callback": func(_v): _order()})
@@ -99,7 +99,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.5.2 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
+	api.log_info("Future Infantry v0.6 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:
@@ -219,7 +219,7 @@ func _process(delta: float) -> void:
 func _on_pre_draw() -> void:
 	if not _draw_on or ov == null or not is_instance_valid(ov):
 		return
-	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts())
+	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts(), link.casualty_marks())
 
 
 func _stand_down() -> void:
@@ -242,8 +242,12 @@ func _hud_text() -> String:
 	var line := "DATALINK  %d sqd / %d men  |  live %d, last known %d  (eyes %d, uav %d, squad %d)  |  UAV %d" % [
 		_units, _members.size(), live, link.tracks.size() - live,
 		link.count_src("eyes"), link.count_src("uav"), link.count_src("squad"), link.drones_linked]
+	if fc.watching > 0:
+		line += "  |  watching %d" % fc.watching
 	if fc.flankers.size() > 0:
 		line += "  |  FLANK x%d" % fc.flankers.size()
+	if link.casualties.size() > 0:
+		line += "  |  enemy down %d" % link.casualties.size()
 	if wall.shots > 0:
 		line += "  |  wall shots %d, hits %d" % [wall.shots, wall.hits]
 	return line + "  [F6]"
@@ -330,7 +334,7 @@ func _bodies_of(sq) -> Array:
 func _living_enemies() -> Array:
 	var out := []
 	for s in api.get_soldiers():
-		if typeof(s) == TYPE_OBJECT and is_instance_valid(s) and _team_of(s) != _team and _team_of(s) >= 0 and _alive(s):
+		if typeof(s) == TYPE_OBJECT and is_instance_valid(s) and _team_of(s) != _team and _team_of(s) >= 0 and _alive(s) and not _downed(s):
 			out.append(s)
 	return out
 
@@ -463,7 +467,7 @@ func _card_state() -> Dictionary:
 		"locked": "" if free else _lock_reason(), "progress": progress,
 		"secs_left": left, "queued": _queue.size(), "active": _units,
 		"cap": int(sq_b.get("max_active", 3)),
-		"mod_text": str(api.get_setting("card_text", "Game look")) == "Mod style"}
+		"mod_text": str(api.get_setting("buy_card_text", "Mod style")) != "Game look"}
 
 
 func _refund(price: int) -> void:
@@ -644,6 +648,12 @@ func _alive(o) -> bool:
 	var d = o.get("dead")
 	var r = o.get("retired")
 	return not ((typeof(d) == TYPE_BOOL and d) or (typeof(r) == TYPE_BOOL and r))
+
+
+# Wounded on the ground: not a target, shown as a casualty on the datalink.
+func _downed(o) -> bool:
+	var d = o.get("downed")
+	return typeof(d) == TYPE_BOOL and d
 
 
 func _is_true(v) -> bool:

@@ -117,7 +117,7 @@
   "weapons": {
     "M8": {
       "_note": "M8 carbine: short-barrel M7, 6.8x51 mm, 20-round mags. The squad's standard rifle (M4 replacement); prefers close range. Stock 5.56 rifle: dmg 15, 0.115 s, 30 rds.",
-      "damage": 22.0,
+      "damage": 24.0,
       "fire_interval": 0.14,
       "mag_size": 20,
       "mags": 10,
@@ -125,7 +125,7 @@
       "burst_lo": 3,
       "burst_hi": 5,
       "recoil": 0.45,
-      "muzzle_energy": 2.6,
+      "muzzle_energy": 3.0,
       "suppression_weight": 1.3,
       "ideal_range": 18.0,
       "sight_range": 85.0,
@@ -133,7 +133,7 @@
     },
     "M7": {
       "_note": "M7 rifle: 6.8x51 mm, 20-round mags, XM157 optic. Prefers longer range with slower aimed fire; goes full auto inside close.range_m.",
-      "damage": 26.0,
+      "damage": 30.0,
       "fire_interval": 0.32,
       "mag_size": 20,
       "mags": 9,
@@ -141,7 +141,7 @@
       "burst_lo": 1,
       "burst_hi": 3,
       "recoil": 0.5,
-      "muzzle_energy": 2.9,
+      "muzzle_energy": 3.3,
       "suppression_weight": 1.4,
       "ideal_range": 40.0,
       "sight_range": 110.0,
@@ -156,7 +156,7 @@
     },
     "M250": {
       "_note": "M250 6.8 mm belt-fed automatic rifle. Covering fire: long bursts, heavy suppression; kept on the main front by fire control. Stock LMG: dmg 16.8, 0.075 s, 100 rds x 12.",
-      "damage": 24.0,
+      "damage": 27.0,
       "fire_interval": 0.09,
       "mag_size": 100,
       "mags": 6,
@@ -164,7 +164,7 @@
       "burst_lo": 8,
       "burst_hi": 14,
       "recoil": 1.1,
-      "muzzle_energy": 3.6,
+      "muzzle_energy": 3.8,
       "suppression_weight": 3.0,
       "ideal_range": 35.0,
       "sight_range": 110.0,
@@ -180,7 +180,7 @@
     },
     "_order": "weapon values are set first (incl. ideal/sight range), then class_mult (XM157 fire control, training) scales them",
     "class_mult": {
-      "spread": 0.35,
+      "spread": 0.25,
       "settle_time": 0.5,
       "recoil": 0.5
     },
@@ -190,7 +190,9 @@
     "hp_mult": 1.25,
     "brain_mult": {
       "reaction": 0.5,
-      "aggression": 1.1
+      "aggression": 0.95,
+      "patience": 1.3,
+      "ears": 1.5
     },
     "brain_min": {
       "reaction": 0.12
@@ -198,8 +200,15 @@
     "brain_set": {
       "discipline": 1.0
     },
-    "suppression_keep_per_s": 0.35,
-    "_note": "No move_scale change: normal infantry speed. reaction looks like a delay in seconds (0.29-0.46 seen), so lower = faster."
+    "suppression_keep_per_s": 0.5,
+    "_note": "No move_scale change: normal infantry speed. reaction is a delay in seconds (0.29-0.46 seen), so lower = faster. aggression slightly under stock and patience up: with the datalink they hold and ambush pings rather than push into them. ears: helmet acoustic sensors. body_set/body_mult are live soldier values: suppress_gain 0.7 = armour and training make them harder to pin; jam_rate 0.5 = new, reliable weapons; spot_r x1.3 = helmet sensors spot close threats sooner.",
+    "body_set": {
+      "suppress_gain": 0.7,
+      "jam_rate": 0.5
+    },
+    "body_mult": {
+      "spot_r": 1.3
+    }
   },
   "datalink": {
     "sight_m": 90,
@@ -209,26 +218,29 @@
     "uav_sight_m": 100,
     "fpv_sight_m": 40,
     "feed_squads": true,
-    "feed_range_m": 160
+    "feed_range_m": 160,
+    "casualty_s": 20
   },
   "fire_control": {
-    "_note": "Spreads fire across visible enemies and sends a couple of men onto flankers seen on the datalink.",
-    "period_s": 0.5,
+    "_note": "Never forces a man onto an enemy he can't see. Men who see a datalink ping get it as a target; men with nothing to shoot pre-aim at the nearest ping (watch); flankers are covered by the fire team on that side; the M250 keeps the front.",
+    "period_s": 0.25,
     "max_per_target": 2,
     "hold_s": 3.0,
     "flank_range_m": 70,
     "flank_angle_deg": 60,
     "flank_close_m": 35,
     "closing_mps": 0.3,
-    "flank_shooters": 2,
-    "max_flankers": 2,
-    "flank_hold_s": 5.0
+    "flank_shooters": 3,
+    "max_flankers": 3,
+    "flank_hold_s": 6.0,
+    "watch_s": 3.0,
+    "watch_hold_s": 2.0
   },
   "wallshot": {
     "range_m": 55,
     "max_wall_m": 0.6,
     "hit_chance": 0.45,
-    "damage_k": 0.6,
+    "damage_k": 0.7,
     "wildness": 0.5,
     "suppress": 0.35,
     "reaction_s": 0.25

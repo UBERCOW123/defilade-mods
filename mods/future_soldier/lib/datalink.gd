@@ -14,6 +14,11 @@ extends RefCounted
 # shots and flank tasks. Older pings show as a last-known-position marker
 # until ttl_s, then drop. Live eyes/uav pings are fed back into every FS squad
 # with squad.report_contact() so the AI fights on the shared picture.
+#
+# Casualties: a tracked enemy who goes down (downed: wounded and writhing, or
+# dead) leaves the track list at once, so nobody keeps shooting or tasking
+# onto him, and becomes a faint casualty marker (box with an X) where he fell
+# for casualty_s.
 
 const MASK_LOS := 9   # soldier.gd BODY_MASK: LAYER_WORLD (1) | LAYER_ROOF (8)
 
@@ -21,6 +26,7 @@ var api = null
 var B: Dictionary = {}
 
 var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "first"}
+var casualties: Dictionary = {}   # enemy id -> {"body", "pos", "t"} (time he went down)
 var drones_linked := 0
 var now := 0.0
 
@@ -40,6 +46,7 @@ func setup(a, balance: Dictionary) -> void:
 
 func reset() -> void:
 	tracks.clear()
+	casualties.clear()
 	_fed.clear()
 	_drones.clear()
 	drones_linked = 0
@@ -89,6 +96,16 @@ func ghosts() -> Array:
 		var a: float = now - float(tr["t"])
 		if a > lim:
 			out.append([tr["pos"], clampf((a - lim) / maxf(0.1, ttl - lim), 0.0, 1.0)])
+	return out
+
+
+# Casualty markers: [body, where he fell, 0..1 how far towards fading out].
+func casualty_marks() -> Array:
+	var out := []
+	var keep: float = float(B.get("casualty_s", 20.0))
+	for id in casualties.keys():
+		var c = casualties[id]
+		out.append([c["body"], c["pos"], clampf((now - float(c["t"])) / keep, 0.0, 1.0)])
 	return out
 
 
@@ -253,8 +270,22 @@ func _expire(now: float) -> void:
 	for id in tracks.keys():
 		var tr = tracks[id]
 		var e = tr["body"]
-		if not is_instance_valid(e) or _dead(e) or now - float(tr["t"]) > ttl:
+		if not is_instance_valid(e):
 			tracks.erase(id)
+		elif _dead(e):
+			if not _gone(e):
+				casualties[id] = {"body": e, "pos": e.global_position, "t": now}
+			tracks.erase(id)
+		elif now - float(tr["t"]) > ttl:
+			tracks.erase(id)
+	var keep: float = float(B.get("casualty_s", 20.0))
+	for id in casualties.keys():
+		var c = casualties[id]
+		var b = c["body"]
+		if now - float(c["t"]) > keep or not is_instance_valid(b) or _gone(b):
+			casualties.erase(id)
+		elif not _dead(b):
+			casualties.erase(id)   # revived by a medic: back to a normal target
 
 
 func _feed(fs_squads: Array, members: Array, now: float) -> void:
@@ -293,7 +324,14 @@ func _team_of(o) -> int:
 	return int(t) if typeof(t) == TYPE_INT else -99
 
 
+# Out of the fight: dead, downed (wounded on the ground) or removed.
 func _dead(e) -> bool:
 	var d = e.get("dead")
+	var dn = e.get("downed")
 	var r = e.get("retired")
-	return (typeof(d) == TYPE_BOOL and d) or (typeof(r) == TYPE_BOOL and r)
+	return (typeof(d) == TYPE_BOOL and d) or (typeof(dn) == TYPE_BOOL and dn) or (typeof(r) == TYPE_BOOL and r)
+
+
+func _gone(e) -> bool:
+	var r = e.get("retired")
+	return typeof(r) == TYPE_BOOL and r

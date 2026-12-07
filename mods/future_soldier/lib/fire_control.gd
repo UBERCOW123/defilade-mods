@@ -1,41 +1,53 @@
 extends RefCounted
-# Datalink fire control, per Future Soldier squad, every period_s:
+# Datalink fire control, per Future Infantry squad.
 #
-# 1. Front: the squad's main threat axis (where its men are already shooting,
-#    else the nearest tracks).
-# 2. Flank watch: a tracked enemy more than flank_angle_deg off that axis,
-#    within flank_range_m, that is closing in (or already inside
-#    flank_close_m) is a flanker. The datalink sees it even when no FS man
-#    does (drone, other men). Up to flank_shooters men (not the LMG, which
-#    keeps the front pinned) are tasked onto each flanker for flank_hold_s,
-#    preferring men who can see it.
-# 3. Spread fire: no more than max_per_target men on one enemy; extras move
-#    to the least-engaged enemy they can see, held for hold_s.
+# The rule (v0.6): never force a man onto an enemy he cannot see. v0.5 did,
+# and re-forced it every half second; the recording showed a rifleman aiming
+# and re-aiming for 30 s without firing a shot.
 #
-# Weapon preferences (balance.json weapons.*.pref_range_m, set on each man by
-# boost.gd as metadata) break ties: M8 carbines take the close flankers and
-# close targets, M7s the far ones. The M250 (covering_fire) is never moved:
-# it keeps suppressing the main front.
+# Every period_s, using the datalink's LIVE pings and a line-of-sight ray
+# per man/enemy pair:
 #
-# Tasks are put on the brain with _adopt_target() and re-asserted while held,
-# because the brain's own target picking may pull a man back.
+# 1. Front: the squad's main threat axis (where its men are shooting, else
+#    the nearest pings).
+# 2. Flank cover: a ping more than flank_angle_deg off that axis, within
+#    flank_range_m, closing in (or already inside flank_close_m) is a
+#    flanker. Up to flank_shooters men cover each one, taken from the fire
+#    team on that side (the game's own team split, squad.team_index):
+#      - a man who can SEE the flanker is given him as his target at once;
+#      - a man with nothing to shoot pre-aims at the flanker's ping (the
+#        game's soldier.hold_aim), so he fires the moment the flanker shows.
+#    Men busy with a visible enemy are left alone. The M250 never turns: it
+#    keeps the main front suppressed.
+# 3. Overwatch (the datalink ambush): every other man with nothing to shoot
+#    pre-aims at the nearest ping in his sight range, live or seen in the
+#    last watch_s, instead of staring at nothing.
+# 4. Spread fire: at most max_per_target men on one enemy; extras move to the
+#    least-engaged enemy THEY can see.
+#
+# Pre-aiming runs every frame; target changes only happen in the pass, and
+# only onto enemies the man can see.
 
 const MASK := 9
+const CHEST := Vector3(0.0, 1.25, 0.0)   # ping positions are at the feet
 
 var api = null
 var B: Dictionary = {}
 var link = null
 
-var tasks: Dictionary = {}      # member id -> {"m", "e", "until", "why"}
+var tasks: Dictionary = {}      # member id -> {"m", "e", "until", "why"}  why: flank / watch / spread
 var flankers: Dictionary = {}   # enemy id -> {"e", "side", "dist"}
 var alerts := 0
 var retargets := 0
+var watching := 0               # men pre-aiming at a ping this pass
 
 var _t := 0.0
 var _next := 0.0
-var _announced: Dictionary = {}  # enemy id -> true
-var _prev_flank: Dictionary = {}  # last pass's flankers, kept out of the front axis
+var _vis: Dictionary = {}       # member id -> [enemies he can see], from the last pass
+var _announced: Dictionary = {}
+var _prev_flank: Dictionary = {}
 var _last_toast := -100.0
+var _aim_warned := false
 
 
 func setup(a, balance: Dictionary, datalink) -> void:
@@ -47,6 +59,8 @@ func setup(a, balance: Dictionary, datalink) -> void:
 func reset() -> void:
 	tasks.clear()
 	flankers.clear()
+	_vis.clear()
+	watching = 0
 
 
 func target_for(m):
@@ -56,7 +70,7 @@ func target_for(m):
 	return tk["e"]
 
 
-# [[shooter, enemy], ...] for the overlay's tasking lines (flank tasks only).
+# [[man, enemy], ...] for the overlay: men covering a flanker.
 func flank_lines() -> Array:
 	var out := []
 	for id in tasks.keys():
@@ -68,65 +82,74 @@ func flank_lines() -> Array:
 
 func tick(delta: float, fs_squads: Array, members: Array) -> void:
 	_t += delta
-	if _t < _next:
-		return
-	_next = _t + float(B.get("period_s", 0.5))
 	if members.is_empty():
 		reset()
 		return
+	if _t >= _next:
+		_next = _t + float(B.get("period_s", 0.25))
+		_pass(fs_squads, members)
+	_hold_aims(delta)
+
+
+# ---------------------------------------------------------------------------
+
+func _pass(fs_squads: Array, members: Array) -> void:
 	for id in tasks.keys():
 		var tk = tasks[id]
-		if float(tk["until"]) < _t or not _alive(tk["m"]) or not _alive(tk["e"]) or not link.is_live(tk["e"]):
+		if float(tk["until"]) < _t or not _alive(tk["m"]) or not _alive(tk["e"]) or link.age(tk["e"]) > _keep_s(tk["why"]):
 			tasks.erase(id)
 	_prev_flank = flankers.duplicate()
 	flankers.clear()
 	var space = members[0].get_world_3d().direct_space_state
+	var live := []
+	for e in link.live_bodies():
+		if _alive(e):
+			live.append(e)
+	_vis.clear()
+	for m in members:
+		_vis[m.get_instance_id()] = _seen_by(space, m, live)
 	for sq in fs_squads:
 		var men := []
 		for m in members:
 			var br = m.get_node_or_null("Brain")
 			if br != null and is_same(br.get("squad"), sq):
 				men.append(m)
-		if not men.is_empty():
-			_squad_pass(space, men)
-	_reassert()
+		if not men.is_empty() and not live.is_empty():
+			_squad_pass(sq, men, live)
+	_overwatch(members)
+	watching = 0
+	for id in tasks.keys():
+		if tasks[id]["why"] != "spread" and not _sees(tasks[id]["m"], tasks[id]["e"]):
+			watching += 1
 
 
-# ---------------------------------------------------------------------------
+func _seen_by(space, m, enemies: Array) -> Array:
+	var eye: Vector3 = m.chest_position() + Vector3(0.0, 0.35, 0.0)
+	var r: float = _sight(m)
+	var seen := []
+	for e in enemies:
+		var to: Vector3 = e.chest_position()
+		if eye.distance_to(to) > r:
+			continue
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, to, MASK)).is_empty():
+			seen.append(e)
+	return seen
 
-func _squad_pass(space, men: Array) -> void:
+
+func _sees(m, e) -> bool:
+	var l: Array = _vis.get(m.get_instance_id(), [])
+	return l.has(e)
+
+
+func _squad_pass(sq, men: Array, enemies: Array) -> void:
 	var c := Vector3.ZERO
 	for m in men:
 		c += m.global_position
 	c /= float(men.size())
-
-	# Only live pings (seen in the last second) can start or hold a task.
-	var enemies := []
-	for e in link.live_bodies():
-		if _alive(e):
-			enemies.append(e)
-	if enemies.is_empty():
-		return
-
-	# Who can see whom (one ray per man/enemy pair in sight range).
-	var vis := {}
-	for m in men:
-		var eye: Vector3 = m.chest_position() + Vector3(0.0, 0.35, 0.0)
-		var r: float = _sight(m)
-		var seen := []
-		for e in enemies:
-			var to: Vector3 = e.chest_position()
-			if eye.distance_to(to) > r:
-				continue
-			if space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, to, MASK)).is_empty():
-				seen.append(e)
-		vis[m.get_instance_id()] = seen
-
 	var front := _front(men, enemies, c)
-	if front == Vector3.ZERO:
-		return
-	_flank_watch(men, enemies, vis, c, front)
-	_spread(men, vis)
+	if front != Vector3.ZERO:
+		_flank_watch(sq, men, enemies, c, front)
+	_spread(men)
 
 
 func _front(men: Array, enemies: Array, c: Vector3) -> Vector3:
@@ -154,7 +177,7 @@ func _front(men: Array, enemies: Array, c: Vector3) -> Vector3:
 	return f.normalized()
 
 
-func _flank_watch(men: Array, enemies: Array, vis: Dictionary, c: Vector3, front: Vector3) -> void:
+func _flank_watch(sq, men: Array, enemies: Array, c: Vector3, front: Vector3) -> void:
 	var rng: float = float(B.get("flank_range_m", 70.0))
 	var min_ang: float = float(B.get("flank_angle_deg", 60.0))
 	var close: float = float(B.get("flank_close_m", 35.0))
@@ -177,13 +200,13 @@ func _flank_watch(men: Array, enemies: Array, vis: Dictionary, c: Vector3, front
 		var side := "REAR"
 		if ang < 135.0:
 			side = "LEFT" if front.cross(to).y > 0.0 else "RIGHT"
-		cands.append([d, e, side])
+		cands.append([d, e, side, to / d])
 	if cands.is_empty():
 		return
 	cands.sort_custom(func(x, y): return x[0] < y[0])
-	var need_each: int = int(B.get("flank_shooters", 2))
-	var hold: float = float(B.get("flank_hold_s", 5.0))
-	for i in mini(int(B.get("max_flankers", 2)), cands.size()):
+	var need_each: int = int(B.get("flank_shooters", 3))
+	var hold: float = float(B.get("flank_hold_s", 6.0))
+	for i in mini(int(B.get("max_flankers", 3)), cands.size()):
 		var d: float = cands[i][0]
 		var e = cands[i][1]
 		var eid: int = e.get_instance_id()
@@ -192,35 +215,70 @@ func _flank_watch(men: Array, enemies: Array, vis: Dictionary, c: Vector3, front
 		for id in tasks.keys():
 			if is_same(tasks[id]["e"], e) and tasks[id]["why"] == "flank":
 				have += 1
-		var picks := _flank_picks(men, vis, e, need_each - have)
+		var team := _side_team(sq, men, c, cands[i][3])
+		var picks := _flank_picks(sq, men, e, need_each - have, team)
 		for m in picks:
 			_task(m, e, "flank", hold)
-		if not _announced.has(eid):
+		if not _announced.has(eid) and picks.size() + have > 0:
 			_announced[eid] = true
 			alerts += 1
 			if _t - _last_toast > 4.0:
 				_last_toast = _t
-				api.notify("Datalink: flank %s, %d m. %d men refocus." % [cands[i][2], int(d), picks.size() + have], "warn", 2.5)
+				api.notify("Datalink: flank %s, %d m. %d men cover it." % [cands[i][2], int(d), picks.size() + have], "warn", 2.5)
 
 
-func _flank_picks(men: Array, vis: Dictionary, e, n: int) -> Array:
+# The game's fire team (0/1) whose men stand most towards dir, or -1.
+func _side_team(sq, men: Array, c: Vector3, dir: Vector3) -> int:
+	var sum := {}
+	var n := {}
+	for m in men:
+		var k := _team_of_man(sq, m)
+		if k < 0:
+			continue
+		var off: Vector3 = m.global_position - c
+		sum[k] = float(sum.get(k, 0.0)) + off.dot(dir)
+		n[k] = int(n.get(k, 0)) + 1
+	var best := -1
+	var best_v := -INF
+	for k in sum.keys():
+		var v: float = float(sum[k]) / float(n[k])
+		if v > best_v:
+			best_v = v
+			best = int(k)
+	return best
+
+
+func _team_of_man(sq, m) -> int:
+	if sq == null or not sq.has_method("team_index"):
+		return -1
+	var br = m.get_node_or_null("Brain")
+	if br == null:
+		return -1
+	var k = sq.team_index(br)
+	return int(k) if typeof(k) == TYPE_INT else -1
+
+
+# Who covers flanker e: men who can see him first (they get him as their
+# target), then men with nothing visible to shoot (they pre-aim). Men in a
+# fight with a visible enemy are not pulled off it, nor is the M250.
+func _flank_picks(sq, men: Array, e, n: int, team: int) -> Array:
 	if n <= 0:
 		return []
 	var pool := []
 	for m in men:
+		if _covering(m):
+			continue
 		var tk = tasks.get(m.get_instance_id())
 		if tk != null and tk["why"] == "flank":
 			continue
-		var seen_list: Array = vis.get(m.get_instance_id(), [])
-		var sees := seen_list.has(e)
-		# score: can see it first, covering gunner last, then fit to his
-		# preferred range, then distance
 		var dist: float = m.global_position.distance_to(e.global_position)
-		var score: float = dist + 2.0 * absf(dist - _pref(m))
-		if not sees:
-			score += 1000.0
-		if _covering(m):
-			score += 5000.0
+		var score: float = dist + 1.5 * absf(dist - _pref(m))
+		if not _sees(m, e):
+			if _busy(m):
+				continue
+			score += 200.0
+		if team >= 0 and _team_of_man(sq, m) == team:
+			score -= 60.0
 		pool.append([score, m])
 	pool.sort_custom(func(x, y): return x[0] < y[0])
 	var out := []
@@ -229,12 +287,44 @@ func _flank_picks(men: Array, vis: Dictionary, e, n: int) -> Array:
 	return out
 
 
-func _spread(men: Array, vis: Dictionary) -> void:
+# Men with nothing visible to shoot pre-aim at the nearest ping they could
+# fight: live, or seen within watch_s.
+func _overwatch(members: Array) -> void:
+	var hold: float = float(B.get("watch_hold_s", 2.0))
+	var recent: float = float(B.get("watch_s", 3.0))
+	var cands := []
+	for id in link.tracks.keys():
+		var tr = link.tracks[id]
+		if link.now - float(tr["t"]) <= recent and _alive(tr["body"]):
+			cands.append(tr["body"])
+	for m in members:
+		var tk = tasks.get(m.get_instance_id())
+		if tk != null and tk["why"] != "watch":
+			continue
+		if _busy(m):
+			if tk != null:
+				tasks.erase(m.get_instance_id())
+			continue
+		var best = null
+		var best_d: float = _sight(m)
+		for e in cands:
+			var d: float = m.global_position.distance_to(link.tracks[e.get_instance_id()]["pos"])
+			if d < best_d:
+				best_d = d
+				best = e
+		if best == null:
+			if tk != null:
+				tasks.erase(m.get_instance_id())
+			continue
+		_task(m, best, "watch", hold)
+
+
+func _spread(men: Array) -> void:
 	var cap: int = maxi(1, int(B.get("max_per_target", 2)))
 	var hold: float = float(B.get("hold_s", 3.0))
 	var count := {}
 	for m in men:
-		var tg = _effective_target(m)
+		var tg = _target(m)
 		if tg != null:
 			var id: int = tg.get_instance_id()
 			count[id] = int(count.get(id, 0)) + 1
@@ -244,12 +334,12 @@ func _spread(men: Array, vis: Dictionary) -> void:
 		var tk = tasks.get(m.get_instance_id())
 		if tk != null and tk["why"] == "flank":
 			continue
-		var tg = _effective_target(m)
+		var tg = _target(m)
 		if tg == null or int(count.get(tg.get_instance_id(), 0)) <= cap:
 			continue
 		var best = null
 		var best_score := INF
-		for e in vis.get(m.get_instance_id(), []):
+		for e in _vis.get(m.get_instance_id(), []):
 			if is_same(e, tg):
 				continue
 			var n: int = int(count.get(e.get_instance_id(), 0))
@@ -265,16 +355,57 @@ func _spread(men: Array, vis: Dictionary) -> void:
 			_task(m, best, "spread", hold)
 
 
+# A task gives the man the target only if he can see it; otherwise it only
+# records what he should pre-aim at.
 func _task(m, e, why: String, hold: float) -> void:
 	tasks[m.get_instance_id()] = {"m": m, "e": e, "until": _t + hold, "why": why}
-	_adopt(m, e)
+	if _sees(m, e) and not is_same(_target(m), e):
+		_adopt(m, e)
 
 
-func _reassert() -> void:
+# Every frame: men whose task enemy is out of sight, and who have nothing
+# visible of their own to shoot, keep their rifle on the ping.
+func _hold_aims(delta: float) -> void:
 	for id in tasks.keys():
 		var tk = tasks[id]
-		if not is_same(_target(tk["m"]), tk["e"]):
-			_adopt(tk["m"], tk["e"])
+		var m = tk["m"]
+		var e = tk["e"]
+		if tk["why"] == "spread" or not _alive(m) or not _alive(e) or _busy(m):
+			continue
+		var tr = link.tracks.get(e.get_instance_id())
+		if tr == null:
+			continue
+		var age: float = link.now - float(tr["t"])
+		var vel: Vector3 = tr["vel"]
+		var at: Vector3 = tr["pos"] + vel * minf(age, 1.0) + CHEST
+		if m.has_method("hold_aim"):
+			m.hold_aim(at, delta)
+		elif not _aim_warned:
+			_aim_warned = true
+			api.log_warn("future_soldier: soldier.hold_aim missing; datalink pre-aim disabled.")
+		if m.has_method("face") and m.velocity.length() < 0.3:
+			var dir: Vector3 = at - m.global_position
+			dir.y = 0.0
+			if dir.length() > 0.5:
+				m.face(dir.normalized(), false)
+
+
+func _keep_s(why: String) -> float:
+	if why == "watch":
+		return float(B.get("watch_s", 3.0))
+	return link.live_s() + 0.5
+
+
+# Fighting a visible enemy right now.
+func _busy(m) -> bool:
+	var t = _target(m)
+	if t == null:
+		return false
+	var br = m.get_node_or_null("Brain")
+	if br != null and br.has_method("target_visible"):
+		var v = br.target_visible()
+		return typeof(v) == TYPE_BOOL and v
+	return _sees(m, t)
 
 
 func _adopt(m, e) -> void:
@@ -282,11 +413,6 @@ func _adopt(m, e) -> void:
 	if br != null and br.has_method("_adopt_target"):
 		br._adopt_target(e)
 		retargets += 1
-
-
-func _effective_target(m):
-	var t = target_for(m)
-	return t if t != null else _target(m)
 
 
 func _target(m):
@@ -318,5 +444,6 @@ func _alive(o) -> bool:
 	if o == null or not is_instance_valid(o):
 		return false
 	var d = o.get("dead")
+	var dn = o.get("downed")
 	var r = o.get("retired")
-	return not ((typeof(d) == TYPE_BOOL and d) or (typeof(r) == TYPE_BOOL and r))
+	return not ((typeof(d) == TYPE_BOOL and d) or (typeof(dn) == TYPE_BOOL and dn) or (typeof(r) == TYPE_BOOL and r))

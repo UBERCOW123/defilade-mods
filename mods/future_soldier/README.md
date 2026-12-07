@@ -145,6 +145,7 @@ walls and cover**:
 - **Blue stick-figure skeletons** on friendly soldiers: your Future Soldier
   squads and, by default, other friendly troops near them.
 - **Red skeletons** on enemies with a live ping.
+- **Faint boxes with a red X** where tracked enemies went down.
 - **Faint red markers** (a square on the ground with a post) at the last
   known position of enemies whose ping has gone stale. They fade out as the
   track ages.
@@ -163,22 +164,32 @@ Enemies nobody has detected **do not appear**.
 
 ## Fire control
 
-The datalink also coordinates the squad's shooting:
+The datalink also coordinates the squad's shooting. The one rule: **a soldier
+is never ordered to shoot at someone he can't see.** Information turns into
+readiness, not into men aiming at walls.
 
+- **Ambush on the ping.** A soldier with nothing to shoot points his rifle at
+  the nearest enemy on the datalink (live, or seen in the last 3 seconds)
+  and holds it there. When the enemy steps out of cover, he is already aimed
+  and fires almost at once, instead of finding, turning and settling first.
+- **Flank cover.** If the datalink picks up enemies closing in from the side
+  or rear (more than 60° off the squad's main direction of fire, within
+  70 m), up to three men cover each one. They come from the squad's fire
+  team on that side, so the squad splits into a front team and a flank team.
+  Men who can see the flanker engage him at once; the rest of the team aims
+  at his position and waits for him to show. Men already in a firefight are
+  not pulled off it, and the M250 gunner stays on the main front. The orange
+  lines on the display show who is covering which flanker. You get an
+  on-screen alert such as *"Datalink: flank LEFT, 42 m. 3 men cover it."*
 - **Spread fire.** No more than two men shoot at the same enemy if others are
-  in view. Extra shooters move to the least-engaged target they can see.
+  in view. Extra shooters move to the least-engaged enemy they can see.
   Long-range M7 shooters take the far targets; M8 carbines take the near ones.
-- **Flank alerts.** If the datalink picks up enemies closing in from the
-  side or rear (more than 60° off the squad's main direction of fire, within
-  70 m), two men turn to face them. It prefers men who can already see them,
-  and carbines for close threats. The M250 gunner stays on the main front.
-  You get an on-screen alert such as *"Datalink: flank LEFT, 42 m. 2 men
-  refocus."*
+- **Casualties.** An enemy who goes down (dead, or wounded on the ground)
+  drops off the datalink at once, so nobody wastes rounds on him. The display
+  marks where he fell with a faint box and red X for 20 seconds.
 
-This happens even when the flankers were spotted by a drone or another
-soldier rather than the men who turn to engage. Men only turn onto a flanker
-while his ping is live; once it goes stale they go back to their own
-targets.
+The squad's own AI still does everything else it normally does: moving
+between cover, peeking, grenades, bounding and suppressing.
 
 ---
 
@@ -203,7 +214,13 @@ as soon as the ping goes stale.
 
 - **Faster reactions** (about twice as quick to respond) and full fire
   discipline.
-- **Steadier under fire:** suppression wears off faster.
+- **Steadier under fire:** incoming fire pins them about 30% less, and
+  suppression wears off faster.
+- **Patient:** with the datalink they hold and wait for pinged enemies to show
+  rather than pushing into them.
+- **Helmet sensors:** they hear gunfire from further away and spot close
+  threats sooner.
+- **Reliable weapons:** half the stock jam rate.
 - **Better body armour:** 25% more health.
 - **One extra grenade** each.
 - **Normal movement speed.** The kit is heavy, so they move like any other
@@ -267,7 +284,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.5.1)
+## Known issues (v0.6)
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.

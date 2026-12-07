@@ -5,6 +5,8 @@ extends Node3D
 #   flankers, with a line from each man tasked onto a flanker
 #   the game's own x-ray silhouette (soldier.set_xray) on tracked enemies,
 #   by default only while the camera cannot see them (keeps their texture)
+#   casualties (enemies downed or killed while tracked): a very faint box
+#   with a red X, no skeleton, fading out
 #   a faint red marker at the last known position of each stale track
 #   (older than the live window: we know where he was, not where he is)
 #   a one-line HUD readout
@@ -94,7 +96,7 @@ func clear() -> void:
 
 # enemies: live tracks only. flank: enemy id -> true;
 # tasks: [[shooter, enemy], ...]; ghosts: [[last known pos, 0..1 age], ...]
-func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = []) -> void:
+func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = [], dead: Array = []) -> void:
 	_mesh.clear_surfaces()
 	if cam == null or not is_instance_valid(cam):
 		return
@@ -128,6 +130,8 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 			_seg(a.chest_position(), b.chest_position(), lpx, _task_col)
 	for gh in ghosts:
 		_ghost(gh[0], float(gh[1]), lpx)
+	for d in dead:
+		_casualty(d[0], d[1], float(d[2]), lpx)
 	if _v.is_empty():
 		return
 	var arr := []
@@ -191,33 +195,10 @@ func _unit(body, limb: Color) -> bool:
 	if typeof(hull) == TYPE_OBJECT and is_instance_valid(hull):
 		return false   # riding inside a vehicle
 	var xf: Transform3D = body.global_transform
-	var inv: Transform3D = xf.affine_inverse()
-	var lo := Vector3(-0.3, 0.0, -0.3)
-	var hi := Vector3(0.3, 1.8, 0.3)
 	var sk: Dictionary = _skeleton_of(body)
-	var pts := PackedVector3Array()
-	if sk.has("s"):
-		var s = sk["s"]
-		var sx: Transform3D = s.global_transform
-		var loc: PackedVector3Array = sk["local"]
-		var nb: int = s.get_bone_count()
-		pts.resize(nb)
-		if loc.size() == nb:
-			for i in nb:
-				pts[i] = sx * loc[i]
-		else:
-			for i in nb:
-				pts[i] = sx * s.get_bone_global_pose(i).origin
-		if nb > 0:
-			lo = inv * pts[0]
-			hi = lo
-			for p in pts:
-				var l: Vector3 = inv * p
-				lo = Vector3(minf(lo.x, l.x), minf(lo.y, l.y), minf(lo.z, l.z))
-				hi = Vector3(maxf(hi.x, l.x), maxf(hi.y, l.y), maxf(hi.z, l.z))
-			lo -= Vector3(0.16, 0.1, 0.16)
-			hi += Vector3(0.16, 0.26, 0.16)   # Head bone sits at the neck; leave room for the helmet
-	_box(xf, lo, hi)
+	var pts := _bone_points(sk)
+	var bb := _bounds(xf, pts)
+	_box(xf, bb[0], bb[1], _fill_col, _edge_col)
 	if not pts.is_empty():
 		var par: PackedInt32Array = sk["par"]
 		for i in par.size():
@@ -228,6 +209,68 @@ func _unit(body, limb: Color) -> bool:
 		if h >= 0:
 			_head(pts[h] + xf.basis.y.normalized() * 0.12, limb)
 	return true
+
+
+# A casualty: very faint box round the body and a faint red X across its
+# top, fading out over casualty_s. No skeleton.
+func _casualty(body, at: Vector3, frac: float, px: float) -> void:
+	var k := 0.35 * (1.0 - 0.75 * frac)
+	var xf := Transform3D(Basis(), at)
+	var pts := PackedVector3Array()
+	if body != null and is_instance_valid(body):
+		xf = body.global_transform
+		pts = _bone_points(_skeleton_of(body))
+	var bb := _bounds(xf, pts)
+	var lo: Vector3 = bb[0]
+	var hi: Vector3 = bb[1]
+	if pts.is_empty():
+		hi.y = 0.5   # no pose: lying body
+	var fill := _fill_col
+	fill.a *= k * 0.5
+	var edge := _edge_col
+	edge.a *= k
+	_box(xf, lo, hi, fill, edge)
+	var red := _enemy_col
+	red.a = minf(1.0, 0.9 * k / 0.35) * 0.55
+	var y := hi.y
+	_seg(xf * Vector3(lo.x, y, lo.z), xf * Vector3(hi.x, y, hi.z), px * 1.6, red)
+	_seg(xf * Vector3(hi.x, y, lo.z), xf * Vector3(lo.x, y, hi.z), px * 1.6, red)
+
+
+func _bone_points(sk: Dictionary) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	if not sk.has("s"):
+		return pts
+	var s = sk["s"]
+	if s == null or not is_instance_valid(s):
+		return pts
+	var sx: Transform3D = s.global_transform
+	var loc: PackedVector3Array = sk["local"]
+	var nb: int = s.get_bone_count()
+	pts.resize(nb)
+	if loc.size() == nb:
+		for i in nb:
+			pts[i] = sx * loc[i]
+	else:
+		for i in nb:
+			pts[i] = sx * s.get_bone_global_pose(i).origin
+	return pts
+
+
+# Box round the bones in the body's own frame: [lo, hi].
+func _bounds(xf: Transform3D, pts: PackedVector3Array) -> Array:
+	if pts.is_empty():
+		return [Vector3(-0.3, 0.0, -0.3), Vector3(0.3, 1.8, 0.3)]
+	var inv: Transform3D = xf.affine_inverse()
+	var lo: Vector3 = inv * pts[0]
+	var hi := lo
+	for p in pts:
+		var l: Vector3 = inv * p
+		lo = Vector3(minf(lo.x, l.x), minf(lo.y, l.y), minf(lo.z, l.z))
+		hi = Vector3(maxf(hi.x, l.x), maxf(hi.y, l.y), maxf(hi.z, l.z))
+	lo -= Vector3(0.16, 0.1, 0.16)
+	hi += Vector3(0.16, 0.26, 0.16)   # Head bone sits at the neck; leave room for the helmet
+	return [lo, hi]
 
 
 func _skeleton_of(body) -> Dictionary:
@@ -357,20 +400,20 @@ func _head(c: Vector3, col: Color) -> void:
 	_seg(c - right, c + up, px, col)
 
 
-func _box(xf: Transform3D, lo: Vector3, hi: Vector3) -> void:
+func _box(xf: Transform3D, lo: Vector3, hi: Vector3, fill: Color, edge: Color) -> void:
 	var c := PackedVector3Array()
 	c.resize(8)
 	for i in 8:
 		var l := Vector3(hi.x if (i & 1) != 0 else lo.x, hi.y if (i & 2) != 0 else lo.y, hi.z if (i & 4) != 0 else lo.z)
 		c[i] = xf * l
-	if _fill_col.a > 0.0:
+	if fill.a > 0.0:
 		for f in FACES:
-			_quad(c[f[0]], c[f[1]], c[f[2]], c[f[3]], _fill_col)
+			_quad(c[f[0]], c[f[1]], c[f[2]], c[f[3]], fill)
 	var px: float = float(B.get("edge_px", 1.4))
 	for i in 8:
 		for bit in [1, 2, 4]:
 			if (i & bit) == 0:
-				_seg(c[i], c[i | bit], px, _edge_col)
+				_seg(c[i], c[i | bit], px, edge)
 
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:

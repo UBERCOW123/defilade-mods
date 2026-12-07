@@ -107,7 +107,15 @@ time)` (how the datalink tells the squad), `members`, `leader`, `formed`,
 
 ---
 
-## Good levers we don't use yet
+## Levers added in v0.6
+
+`suppress_gain` 0.7, `jam_rate` 0.5, `spot_r` ×1.3 (body); `ears` ×1.5,
+`patience` ×1.3, `aggression` ×0.95 (brain); spread ×0.25; damage M8 24,
+M7 30, M250 27; muzzle energy 3.0 / 3.3 / 3.8. `thermal_on` was left off:
+the soldier script pairs it with `_apply_thermal()`, which looks like the
+thermal-camera rendering of the man, not his own sight.
+
+## The original list of levers
 
 - **suppress_gain** below 1: a real way to make them harder to pin than our
   extra decay. Body armour and training would justify about 0.7.

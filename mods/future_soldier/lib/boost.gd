@@ -13,6 +13,7 @@ const META_KIT := "fs_kit_given"
 const META_WEAPON := "fs_weapon"
 const META_PREF := "fs_pref_range"    # preferred engagement range, read by fire control
 const META_COVER := "fs_covering"     # covering-fire gunner (stays on the main front)
+const META_ORIG_BODY := "fs_orig_body"  # body values we set (suppress_gain, jam_rate, spot_r)
 
 var api = null
 var B: Dictionary = {}
@@ -23,6 +24,8 @@ var _men: Dictionary = {}   # instance id -> soldier body
 var _modes: Dictionary = {}
 var _mode_t := 0.0
 var _clones: Dictionary = {}   # instance ids of our class copies
+var _body_t := 0.0
+var _overwritten: Dictionary = {}   # body value name -> true once the game was seen resetting it
 
 
 func setup(a, balance: Dictionary, weapons: Dictionary) -> void:
@@ -49,6 +52,7 @@ func apply(body, brain) -> void:
 	_give_kit(body)
 	if brain != null and is_instance_valid(brain):
 		_boost_brain(body, brain)
+	_boost_body(body)
 	body.set_meta(META_BOOSTED, true)
 
 
@@ -59,6 +63,11 @@ func tick(delta: float, members: Array) -> void:
 	if _mode_t <= 0.0:
 		_mode_t = 0.25
 		_switch_modes()
+	_body_t -= delta
+	if _body_t <= 0.0:
+		_body_t = 1.0
+		for m in members:
+			_boost_body(m)
 	var keep: float = pow(float(B.get("suppression_keep_per_s", 1.0)), delta)
 	if keep >= 0.999:
 		return
@@ -83,6 +92,11 @@ func restore_all() -> void:
 				for k in orig.keys():
 					brain.set(k, orig[k])
 			body.remove_meta(META_ORIG_BRAIN)
+		if body.has_meta(META_ORIG_BODY):
+			var ob: Dictionary = body.get_meta(META_ORIG_BODY)
+			for k in ob.keys():
+				body.set(k, ob[k])
+			body.remove_meta(META_ORIG_BODY)
 		if body.has_meta(META_BOOSTED):
 			body.remove_meta(META_BOOSTED)
 	_men.clear()
@@ -106,7 +120,11 @@ func audit(soldiers: Array, member_ids: Dictionary) -> int:
 		fixed += 1
 		if s.has_meta(META_ORIG_CLS):
 			s.set("cls", s.get_meta(META_ORIG_CLS))
-		for m in [META_ORIG_CLS, META_ORIG_BRAIN, META_BOOSTED, META_KIT, META_WEAPON, META_PREF, META_COVER]:
+		if s.has_meta(META_ORIG_BODY):
+			var ob: Dictionary = s.get_meta(META_ORIG_BODY)
+			for k in ob.keys():
+				s.set(k, ob[k])
+		for m in [META_ORIG_CLS, META_ORIG_BRAIN, META_ORIG_BODY, META_BOOSTED, META_KIT, META_WEAPON, META_PREF, META_COVER]:
 			if s.has_meta(m):
 				s.remove_meta(m)
 		_men.erase(s.get_instance_id())
@@ -257,6 +275,51 @@ func _boost_brain(body, brain) -> void:
 	for k in sets.keys():
 		if base.has(k):
 			brain.set(k, float(sets[k]))
+
+
+# Body values (balance: body_set = fixed value, body_mult = times the man's
+# own value). Originals are kept in metadata; re-applied every second in
+# case the game recomputes them, which is logged once per value.
+func _boost_body(body) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	var sets: Dictionary = B.get("body_set", {})
+	var mult: Dictionary = B.get("body_mult", {})
+	if sets.is_empty() and mult.is_empty():
+		return
+	var first := not body.has_meta(META_ORIG_BODY)
+	if first:
+		var orig := {}
+		for k in sets.keys() + mult.keys():
+			var v = body.get(k)
+			if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT or typeof(v) == TYPE_BOOL:
+				orig[k] = v
+		body.set_meta(META_ORIG_BODY, orig)
+	var base: Dictionary = body.get_meta(META_ORIG_BODY)
+	for k in sets.keys():
+		if not base.has(k):
+			continue
+		var want = sets[k]
+		if typeof(base[k]) == TYPE_BOOL:
+			want = bool(want)
+		else:
+			want = float(want)
+		_put(body, k, want, first)
+	for k in mult.keys():
+		if base.has(k) and typeof(base[k]) != TYPE_BOOL:
+			_put(body, k, float(base[k]) * float(mult[k]), first)
+
+
+func _put(body, k: String, want, first: bool) -> void:
+	var cur = body.get(k)
+	if typeof(cur) == TYPE_INT:
+		want = int(round(want))
+	if cur == want:
+		return
+	if not first and not _overwritten.has(k):
+		_overwritten[k] = true
+		api.log_info("future_soldier: the game resets %s on its own (was %s, setting %s again every second)" % [k, str(cur), str(want)])
+	body.set(k, want)
 
 
 func _clone(src):

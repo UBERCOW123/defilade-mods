@@ -2,15 +2,15 @@
 
 ## How the game textures a US soldier
 
-The material is `ShaderMaterial` with `res://shaders/soldier_blood.gdshader`:
-- `albedo_tex` = **`west_mc_atlas.png`** (2048×2560): the only colour texture.
-- `detail_mask_tex` = `west_mc_squad_tape_worn.png`: where squad-colour tape
-  goes, tinted by `detail_albedo_tex`.
-- No normal map (`use_normal = false`), flat roughness 0.78, metallic 0.
+The gear dump (PgUp in the probe mod) shows the body is one mesh with a
+`StandardMaterial3D` whose `albedo_texture` is **`west_mc_atlas.png`**
+(2048×2560): the only colour texture. (An earlier note here said
+`ShaderMaterial` / `albedo_tex`; that was wrong for the live game.
+`lib/skin.gd` handles both.)
 
 So **one PNG decides the look**. The game doesn't need recompiling: our mod
 duplicates the material on *our* squad's soldiers and sets
-`albedo_tex = api.load_texture("textures/future_soldier_atlas.png")`.
+`albedo_texture` to `textures/future_soldier_atlas.png`.
 Normal riflemen are untouched.
 
 The rifle (`blue_ac`) uses `blue_ac_atlas.png` (2048×1024) the same way.

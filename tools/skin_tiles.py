@@ -68,7 +68,7 @@ MESHES = ROOT / "art/reference/meshes"
 WORK = ROOT / "art/skin_work"
 OUT = ROOT / "mods/future_soldier/textures/future_soldier_atlas.png"
 
-SHRINK_PX = 6      # keep edits this far inside the UV islands
+SHRINK_PX = 2      # keep edits this far inside the UV islands (6 erased small helmet and pouch islands)
 GROUP_PX = 14      # islands closer than this form one tile
 PAD_PX = 16        # context around each tile for the image model
 MIN_AREA = 1500    # ignore specks
@@ -222,7 +222,7 @@ RIFLES = {"carbine": ROOT / "art/reference/meshes/blue_ac_g0.glb",   # M8, MCX R
           "marksman": ROOT / "art/reference/meshes/blue_ac_g3.glb"}  # M7 (adds the scope)
 GUN_DIR = WORK / "guns"
 # weapon -> (game model it is drawn on, output file)
-GUN_OUT = {"all": ("carbine", "future_rifle_atlas.png"), "M8": ("carbine", "future_rifle_M8.png"),
+GUN_OUT = {"all": ("carbine", "future_rifle_atlas.png"), "M8": ("marksman", "future_rifle_M8.png"),   # M8 + XM157: scoped model (skin.model_swap)
            "MCX": ("carbine", "future_rifle_MCX.png"), "M7": ("marksman", "future_rifle_M7.png")}
 
 
@@ -377,8 +377,22 @@ def guns():
     for name, path in RIFLES.items():
         render_side(path, atlas, GUN_DIR / f"view_{name}_stock.png")
     (GUN_DIR / "manifest.json").write_text(json.dumps({"box": [int(x0), int(y0), int(x1), int(y1)], "out": GUN_OUT}, indent=1))
-    context_sheet(GUN_DIR / "rifle.png", GUN_DIR / "rifle_wire.png", GUN_DIR / "view_marksman_stock.png",
-                  GUN_DIR / "rifle_context.png", "US rifle texture atlas (carbine + scope)")
+    # M8 (with its optic, on the scoped model) is the one to paint: the same
+    # tile under M8 names, a context sheet with the 3D view, and a plain one
+    # (tile + UV layout only) for image tools that refuse a picture of a gun
+    for f in ("rifle.png", "rifle_mask.png", "rifle_wire.png"):
+        Image.open(GUN_DIR / f).save(GUN_DIR / f.replace("rifle", "rifle_M8"))
+    context_sheet(GUN_DIR / "rifle_M8.png", GUN_DIR / "rifle_M8_wire.png", GUN_DIR / "view_marksman_stock.png",
+                  GUN_DIR / "rifle_M8_context.png", "equipment prop texture atlas")
+    tile = Image.open(GUN_DIR / "rifle_M8.png").convert("RGB")
+    wire_i = Image.open(GUN_DIR / "rifle_M8_wire.png").convert("RGB")
+    plain = Image.new("RGB", (tile.width * 2 + 30, tile.height + 50), (30, 30, 34))
+    plain.paste(tile, (10, 40))
+    plain.paste(wire_i, (tile.width + 20, 40))
+    pd = ImageDraw.Draw(plain)
+    pd.text((10, 12), "TEXTURE TILE (edit this)", fill=(230, 230, 230))
+    pd.text((tile.width + 20, 12), "UV LAYOUT (cyan = edges of each painted part)", fill=(230, 230, 230))
+    plain.save(GUN_DIR / "rifle_M8_context_plain.png")
     print("wrote", GUN_DIR)
 
 

@@ -22,6 +22,7 @@ var stats := {"men": 0, "surfaces": 0}
 var _tex: Dictionary = {}       # stock atlas file name -> our Texture2D (or null: none)
 var _mats: Dictionary = {}      # "stock material id:weapon" -> our copy (or null)
 var _mine_ids: Dictionary = {}  # instance ids of our copies
+var _models: Dictionary = {}    # res path -> Mesh (model_swap)
 var _done: Dictionary = {}      # man id -> [[MeshInstance3D, surface (-1 = override), previous override], ...]
 var _t := 0.0
 var _warned := {}
@@ -41,7 +42,7 @@ func _load() -> void:
 
 
 func any() -> bool:
-	if not (B.get("recolor", {}) as Dictionary).is_empty():
+	if not (B.get("recolor", {}) as Dictionary).is_empty() or not (B.get("model_swap", {}) as Dictionary).is_empty():
 		return true
 	for k in _tex:
 		if _tex[k] != null:
@@ -76,6 +77,7 @@ func _dress(m) -> void:
 	for mi in _meshes(m):
 		if mi.mesh == null:
 			continue
+		_swap_model(mi, weapon, list)
 		var ov = mi.material_override
 		if ov != null:
 			if _mine_ids.has(ov.get_instance_id()):
@@ -147,6 +149,58 @@ func _ours(mat, mi, weapon: String):
 	return mine
 
 
+# model_swap: {weapon: {"from": mesh-name prefix, "to": res path of a .glb}}.
+# The M8 is drawn on the game's scoped rifle (blue_ac_g3, the marksman
+# grade: the carbine with an optic, our XM157) instead of the bare carbine
+# (blue_ac_g0). Both are the same length with the same grip and muzzle
+# markers under the Rifle node, so only the mesh is swapped: hands, muzzle
+# flash and the game's own rifle logic stay as they are.
+func _swap_model(mi, weapon: String, list: Array) -> void:
+	var ms: Dictionary = B.get("model_swap", {})
+	var want = ms.get(weapon)
+	if typeof(want) != TYPE_DICTIONARY:
+		return
+	if not str(mi.mesh.resource_name).begins_with(str(want.get("from", "~"))):
+		return
+	var to = _model_mesh(str(want.get("to", "")))
+	if to == null or to == mi.mesh:
+		return
+	list.append([mi, -2, mi.mesh])
+	mi.mesh = to
+	stats["models"] = int(stats.get("models", 0)) + 1
+
+
+func _model_mesh(path: String):
+	if _models.has(path):
+		return _models[path]
+	var mesh = null
+	if path != "" and ResourceLoader.exists(path):
+		var res = load(path)
+		if res is Mesh:
+			mesh = res
+		elif res is PackedScene:
+			var inst = res.instantiate()
+			var found = _first_mesh(inst)
+			if found != null:
+				mesh = found.mesh
+			inst.free()
+	if mesh == null and not _warned.has(path):
+		_warned[path] = true
+		api.log_warn("future_soldier: skin model_swap: no mesh in " + path)
+	_models[path] = mesh
+	return mesh
+
+
+func _first_mesh(n):
+	if n is MeshInstance3D and n.mesh != null:
+		return n
+	for c in n.get_children():
+		var f = _first_mesh(c)
+		if f != null:
+			return f
+	return null
+
+
 func _weapon_tex(stock: String, weapon: String):
 	if weapon == "" or not stock.begins_with("blue_ac"):
 		return null
@@ -185,7 +239,9 @@ func stand_down() -> void:
 			var mi = e[0]
 			if not is_instance_valid(mi):
 				continue
-			if int(e[1]) < 0:
+			if int(e[1]) == -2:
+				mi.mesh = e[2]
+			elif int(e[1]) < 0:
 				mi.material_override = e[2]
 			else:
 				mi.set_surface_override_material(int(e[1]), e[2])

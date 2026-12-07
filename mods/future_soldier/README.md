@@ -1,0 +1,261 @@
+# Future Soldier Squad
+
+*A Defilade mod (version 0.3) that adds a buyable US rifle squad from the
+late 2020s: 6.8 mm weapons, smart rifle optics, and a networked AR helmet
+display that shares one picture of the battlefield between every man.*
+
+> Requires **DefiladeSE**. For single-player and agreed co-op. The mod
+> switches itself off in online matches.
+
+---
+
+## What it is
+
+The US Army is rebuilding the infantry squad around three ideas: a heavier
+6.8 mm cartridge that hits harder and reaches further, rifle optics that work
+out the shot for you, and helmets that link every soldier, drone and sensor
+into one shared view. This mod puts that squad into Defilade.
+
+It aims to be **realistic about what the kit can and can't do**. The squad is
+deadlier and better informed than a standard rifle squad. It is not
+superhuman: it moves at normal infantry speed, carries less ammunition, costs
+far more, and can only show you enemies that someone or something has actually
+detected.
+
+---
+
+## The squad
+
+Nine men, deployed together as one squad.
+
+| Role | Men | Weapon | Job |
+| --- | --- | --- | --- |
+| Riflemen | 6 | **M8 carbine** | The squad's standard rifle. Fights at close and medium range. |
+| Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switches to full auto when the enemy gets close. |
+| Automatic rifleman | 1 | **M250** | Covering fire. Keeps the enemy's heads down on the main front. |
+
+**Cost:** 520 (a standard nine-man squad bought one rifleman at a time comes
+to about 300). You can field up to three Future Soldier squads at once.
+
+---
+
+## The weapons
+
+All three fire the same **6.8×51 mm** cartridge, which replaces the
+5.56 mm round US troops have used since the 1960s. It hits harder and keeps
+its energy further out, but it kicks more, weighs more, and a soldier carries
+fewer rounds of it.
+
+| | Stock rifle (5.56 mm) | M8 carbine | M7 rifle | M250 |
+| --- | --- | --- | --- | --- |
+| Hit (damage) | 15 | 22 | 26 | 24 |
+| Rate of fire | fast | a bit slower | slow, aimed (fast when close) | very fast |
+| Magazine | 30 | 20 | 20 | 100-round belt |
+| Preferred range | ~15 m | ~20 m | ~45 m | ~40 m |
+
+- **M8 carbine.** A shorter, lighter version of the M7, made after soldiers
+  said the full rifle was too long and heavy. It replaces the M4 carbine. In
+  the mod it's the squad's main gun, and it prefers targets close in.
+- **M7 rifle.** The full-length Next Generation Squad Weapon rifle. In the mod
+  it fires slow, deliberate shots at range. When its target comes within about
+  25 m, the shooter switches to full auto.
+- **M250.** The belt-fed automatic rifle replacing the M249 SAW. In the mod
+  it's the squad's base of fire: long bursts, heavy suppression, and it stays
+  on the main threat instead of being pulled onto side targets.
+
+### Smart optic (XM157 fire control)
+
+Every rifle carries a fire-control optic with a laser rangefinder and a
+ballistic computer that shows the shooter where to aim. In the mod this makes
+the squad **much more accurate**, lets them **settle onto a target faster**,
+and **halves felt recoil**.
+
+---
+
+## The datalink
+
+Every man in the squad wears an AR combat helmet linked to a shared network.
+What one soldier sees, the whole squad knows.
+
+**How enemies get onto the datalink:**
+- **Eyes.** Any squad member with a clear line of sight to an enemy within
+  about 90 m. The helmet's sensors look all the way round, so this includes
+  enemies to the sides and rear.
+- **Drones.** Any friendly drone in the air (for example your recon team's
+  drone) reports every enemy within its view.
+- **Squad reports.** Anything the squad's own soldiers have spotted and
+  called out the normal way.
+
+**Tracks fade.** If nobody and nothing has seen an enemy for about six
+seconds, he drops off the datalink. The network shows **where enemies were
+last detected**. It cannot see through walls by itself.
+
+**The squad acts on it.** Everything on the datalink is passed straight to
+the squad, so soldiers react to enemies they personally haven't seen yet.
+
+---
+
+## The AR display
+
+With the overlay on (**F6**), you see what the helmets see, drawn **through
+walls and cover**:
+
+- **Grey boxes** around each soldier the datalink knows about.
+- **Blue stick-figure skeletons** on friendly soldiers: your Future Soldier
+  squads and, by default, other friendly troops near them.
+- **Red skeletons** on enemies the datalink is tracking.
+- **Orange skeletons** on enemies moving round the squad's flank, with orange
+  lines showing which men have turned to deal with them.
+- **Red silhouettes** on tracked enemies who are hidden behind a wall or roof,
+  so you can see their body shape. Enemies in plain view keep their normal
+  look.
+- **A status line** at the top left: squads, men, how many enemies are
+  tracked and by what (eyes, drone, squad), drones linked, and flank alerts.
+
+Enemies nobody has detected **do not appear**.
+
+---
+
+## Fire control
+
+The datalink also coordinates the squad's shooting:
+
+- **Spread fire.** No more than two men shoot at the same enemy if others are
+  in view. Extra shooters move to the least-engaged target they can see.
+  Long-range M7 shooters take the far targets; M8 carbines take the near ones.
+- **Flank alerts.** If the datalink picks up enemies closing in from the
+  side or rear (more than 60° off the squad's main direction of fire, within
+  70 m), two men turn to face them. It prefers men who can already see them,
+  and carbines for close threats. The M250 gunner stays on the main front.
+  You get an on-screen alert such as *"Datalink: flank LEFT, 42 m. 2 men
+  refocus."*
+
+This happens even when the flankers were spotted by a drone or another
+soldier rather than the men who turn to engage.
+
+---
+
+## Shooting through cover
+
+The 6.8 mm round penetrates light cover far better than 5.56 mm. When a
+soldier has no clear shot of his own, he may fire **through a single thin
+wall** at an enemy the datalink is tracking behind it, up to about 55 m away.
+
+- Only **one thin obstacle** counts: a light wall, fence or partition. Thick
+  walls, several walls, buildings and hills stop it.
+- Shots through cover are **less likely to hit and do less damage** than a
+  clear shot. They always **suppress** the target.
+- The shooter uses his real ammunition, with tracer, sound and muzzle flash.
+
+---
+
+## Training and protection
+
+- **Faster reactions** (about twice as quick to respond) and full fire
+  discipline.
+- **Steadier under fire:** suppression wears off faster.
+- **Better body armour:** 25% more health.
+- **One extra grenade** each.
+- **Normal movement speed.** The kit is heavy, so they move like any other
+  infantry.
+
+---
+
+## What's real, and what's a stretch
+
+The mod follows publicly reported programmes. Where the real thing is
+unproven or limited, it says so here.
+
+| In the mod | Real-world basis | Realism note |
+| --- | --- | --- |
+| M7 rifle, M250 | Type-classified in 2025 under the Next Generation Squad Weapon programme and issued to combat units. | Real. Testing raised concerns about weight, recoil and the ammunition load a soldier can carry. |
+| M8 carbine | Shorter M7 variant. The Army accepted the first carbines in April 2026; fielding to units at Fort Bragg was scheduled for December 2026. | Real and brand new. Performance figures are game estimates. |
+| Smart optic | XM157 fire control: rangefinder, ballistic computer, digital aim point. | Real. Army testing flagged reliability and usability problems on long missions. The mod gives the optic's ideal benefit. |
+| Shared datalink and AR helmet | The Army's Soldier Borne Mission Command programme (formerly IVAS), with Anduril's EagleEye helmet as one prototype: shared teammate map, threat warnings, drone video. | **Prototype.** Early units were being tested in 2026. The earlier headset was not fielded after soldiers reported motion sickness. |
+| Enemies shown through walls | Concept material shows enemies outlined behind cover from shared sensor data. | **Speculative.** Shown only as a concept. The mod limits it to enemies someone or something has actually detected, and tracks fade after a few seconds. |
+| Drone feed | The Army ordered drones into every squad by the end of 2026, and helmet prototypes show live drone video. | Real direction of travel. The squad doesn't have its own drone yet (see roadmap). |
+| Coordinated fire and flank alerts | Shared situational awareness and threat warnings are core goals of the helmet programme. | Plausible. Real squads coordinate this by voice and training; the mod automates it. |
+| Shooting through thin walls | 6.8 mm is designed to defeat body armour and light barriers better than 5.56 mm. | Plausible against light cover. Accuracy through a wall without seeing the target is a game simplification. |
+
+### Limitations the mod doesn't model yet
+
+Real networked kit depends on **batteries, radios and drones**, and all three
+can fail or be **jammed**. In v0.3 the datalink never goes down. Network
+and jamming weaknesses are planned (see the roadmap) so the squad has real
+counters.
+
+---
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| **Insert** | Deploy a Future Soldier squad |
+| **F6** | Datalink overlay on/off |
+
+Both are also in the DefiladeSE Mod Dock.
+
+### Settings (F9 → Mods & Settings)
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Datalink overlay | On | Boxes, skeletons and status line |
+| Overlay friendlies | Nearby friendlies | Which friendly troops get blue skeletons: Future Soldier only, nearby (60 m), or all |
+| X-ray silhouettes | Behind cover only | Red silhouettes on hidden tracked enemies: behind cover only, always, or off |
+| Shoot through thin walls | On | Through-cover fire at tracked enemies |
+| Datalink fire control | On | Spread fire and flank refocus |
+| Deploy at | Base | Squad walks in from your base, or appears at the camera centre |
+| Free deploy (testing) | Off | Deploy without paying |
+
+---
+
+## Compatibility
+
+- Needs **DefiladeSE**. Supports reloading mods mid-match (F9 → Reload Mods).
+- **Single-player and agreed co-op only.** Off in live online matches.
+- Doesn't replace or edit any game files. Turning the mod off returns every
+  soldier to normal.
+
+## Known issues (v0.3)
+
+- The squad uses the game's standard US soldier and rifle models for now.
+  Custom M7, M8 and M250 models, helmets and textures are in progress.
+- The M7 riflemen use the game's marksman soldier as a base. Their full-auto
+  fire at close range may look or sound slightly odd.
+- Skeleton overlays line up with the models in nearly all cases. Very distant
+  soldiers may lag a little.
+
+## Roadmap
+
+- **Squad drone.** The squad launches its own small reconnaissance drone that
+  feeds the datalink.
+- **MQ-9 Reaper overwatch.** A high-altitude drone that tracks a wide area and
+  can be called for a Hellfire strike.
+- **Counter-drone.** The squad's optics help it shoot down small enemy drones.
+- **Jamming and network loss.** Enemy electronic warfare can blind the
+  datalink.
+- **Custom art.** New models and textures for the soldiers, helmets and
+  weapons.
+
+## Credits and disclaimer
+
+Made by UBERCOW123 with DefiladeSE. Defilade belongs to its developers.
+
+This is a fan mod. It isn't affiliated with or endorsed by the US Army, the
+US Department of Defense, SIG Sauer, Anduril or Meta. In-game kit uses
+generic names and no real logos or trademarks. Weapon and equipment
+performance is a game interpretation of public reporting, not official data.
+
+## Sources
+
+- [US Army: first delivery of the XM8 carbine](https://www.army.mil/article/291602/us_army_accepts_first_delivery_of_xm8_carbine)
+- [Military Times: M8 fielding to begin in December](https://www.militarytimes.com/industry/techwatch/2026/10/06/its-official-us-armys-improved-m8-rifle-to-begin-fielding-in-december/)
+- [Army Recognition: the M8 compared with the M7 and M4A1](https://www.armyrecognition.com/focus-analysis-conflicts/army/analysis-defense-and-security-industry/inside-the-u-s-armys-new-xm8-6-8mm-carbine-what-changes-from-the-m7-and-m4a1)
+- [Wikipedia: M7 rifle](https://en.wikipedia.org/wiki/M7_rifle)
+- [Army Recognition: M7 deployment, 2026](https://www.armyrecognition.com/news/army-news/2026/u-s-army-officially-deploys-m7-6-8mm-rifle-to-replace-m4a1-in-combat-units)
+- [Defence Blog: XM7 and XM157 reliability](https://defence-blog.com/us-next-gen-rifle-shows-reliability-issues-in-combat-simulation/)
+- [Defense Daily: Anduril EagleEye and the SBMC programme](https://www.defensedaily.com/anduril-unveils-eagleeye-ai-powered-headsets-building-variant-for-armys-sbmc-program/army/)
+- [National Defense: the Army's second try at mixed-reality headsets](https://www.nationaldefensemagazine.org/articles/2025/11/19/army-takes-second-shot-at-fielding-mixed-reality-headsets)
+- [Road to VR: EagleEye capabilities](https://roadtovr.com/anduril-first-look-eagleeye-military-xr-headset/)
+- [Tech Times: GAO on the IVAS headsets](https://www.techtimes.com/articles/320165/20260711/army-ar-goggles-gao-confirms-18b-spent-headsets-too-sick-field.htm)
+- [Military.com: Ukraine's drone war and Army doctrine](https://www.military.com/feature/2025/10/19/how-ukraines-drone-war-forcing-us-army-rewrite-its-battle-doctrine.html)

@@ -83,6 +83,13 @@ func _write(rel: String, data: Variant) -> void:
 	fa.close()
 
 
+# DefiladeSE's api.is_in_match() reads Main._menu_in_match, which is false
+# during real matches (seen in a mid-battle dump with 16 soldiers alive).
+# Treat "units exist on the field" as being in a match instead.
+func _in_match() -> bool:
+	return api.get_game() != null and (api.get_soldiers().size() > 0 or api.get_squads().size() > 0)
+
+
 func _frame() -> void:
 	await api.get_tree().process_frame
 
@@ -178,8 +185,8 @@ func _start_probe() -> void:
 	if _busy:
 		_say("Probe already running", "warn")
 		return
-	if not api.is_in_match():
-		_say("Start a skirmish first, then press Home once units are on the field", "warn")
+	if not _in_match():
+		_say("No soldiers found: start a skirmish, then press Home once units are on the field", "warn")
 		return
 	_run_probe()
 
@@ -415,8 +422,8 @@ func _start_record() -> void:
 	if _rec_target != null:
 		_say("Already recording", "warn")
 		return
-	if not api.is_in_match():
-		_say("Start a match first", "warn")
+	if not _in_match():
+		_say("No soldiers found: start a match first", "warn")
 		return
 	R = api.load_script("lib/reflect.gd").new()
 	var g = api.get_game()

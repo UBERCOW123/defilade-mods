@@ -1,11 +1,13 @@
 extends RefCounted
 # Future Infantry skin: our men wear their own texture atlases.
 #
-# A US soldier's colour comes from one texture, the albedo_tex parameter of
-# his ShaderMaterial (res://shaders/soldier_blood.gdshader), west_mc_atlas.
-# For each of our men, every mesh surface (body, separate helmet, weapon)
-# whose albedo_tex is one of the stock atlases named in skin.swap gets a copy
-# of its material with our PNG instead (textures/<file>, made by
+# In a match a US soldier's body is one StandardMaterial3D whose
+# albedo_texture is res://Assets/West/west_mc_atlas.png (probe gear dump,
+# 7 Dec); his rifle (blue_ac_g0 carbine / blue_ac_g3 marksman) uses
+# blue_ac_atlas.png the same way; the gunner's PKM has untextured flat
+# colours. For each of our men, every mesh surface whose albedo is one of the
+# stock atlases named in skin.swap gets a copy of its material with our PNG
+# instead (textures/<file>, made by
 # tools/skin_tiles.py). Copies are shared per stock material, so this costs
 # one material per look, not per man. Other soldiers are untouched, and
 # stand_down() puts every surface back.
@@ -18,7 +20,8 @@ var B: Dictionary = {}
 var stats := {"men": 0, "surfaces": 0}
 
 var _tex: Dictionary = {}       # stock atlas file name -> our Texture2D (or null: none)
-var _mats: Dictionary = {}      # stock material instance id -> our copy
+var _mats: Dictionary = {}      # "stock material id:weapon" -> our copy (or null)
+var _mine_ids: Dictionary = {}  # instance ids of our copies
 var _done: Dictionary = {}      # man id -> [[MeshInstance3D, surface (-1 = override), previous override], ...]
 var _t := 0.0
 var _warned := {}
@@ -34,28 +37,20 @@ func _load() -> void:
 	_tex.clear()
 	var swap: Dictionary = B.get("swap", {"west_mc_atlas": "future_soldier_atlas.png"})
 	for stock in swap.keys():
-		var rel := "textures/" + str(swap[stock])
-		var path: String = api.mod_dir.path_join(rel)
-		var t = null
-		if FileAccess.file_exists(path):
-			# straight from the file (no resource cache), so F9 Reload Mods
-			# picks up a fresh paste; mipmaps for soldiers at a distance
-			var img := Image.load_from_file(path)
-			if img != null and not img.is_empty():
-				img.generate_mipmaps()
-				t = ImageTexture.create_from_image(img)
-		_tex[str(stock)] = t
-		if t != null:
-			api.log_info("future_soldier: skin %s -> %s" % [stock, rel])
+		_tex[str(stock)] = _file_tex("textures/" + str(swap[stock]))
 
 
 func any() -> bool:
+	if not (B.get("recolor", {}) as Dictionary).is_empty():
+		return true
 	for k in _tex:
 		if _tex[k] != null:
 			return true
 	return false
 
 
+# Every period_s each man is checked again (cheap: a few meshes each), so a
+# rifle the game rebuilds or swaps is dressed too.
 func tick(delta: float, members: Array) -> void:
 	_t -= delta
 	if _t > 0.0:
@@ -64,57 +59,115 @@ func tick(delta: float, members: Array) -> void:
 	if not any():
 		return
 	for m in members:
-		if is_instance_valid(m) and not _done.has(m.get_instance_id()):
+		if is_instance_valid(m):
 			_dress(m)
 	for id in _done.keys():
 		var list: Array = _done[id]
-		if list.is_empty() or not is_instance_valid(list[0][0]):
+		if not list.is_empty() and not is_instance_valid(list[0][0]):
 			_done.erase(id)
 
 
 func _dress(m) -> void:
-	var list := []
+	var id: int = m.get_instance_id()
+	var list: Array = _done.get(id, [])
+	var first := not _done.has(id)
+	var weapon := str(m.get_meta("fs_weapon", ""))
+	var n0 := list.size()
 	for mi in _meshes(m):
+		if mi.mesh == null:
+			continue
 		var ov = mi.material_override
-		if ov is ShaderMaterial:
-			var mine = _ours(ov)
+		if ov != null:
+			if _mine_ids.has(ov.get_instance_id()):
+				continue
+			var mine = _ours(ov, mi, weapon)
 			if mine != null:
 				list.append([mi, -1, ov])
 				mi.material_override = mine
 			continue
-		if mi.mesh == null:
-			continue
 		for i in mi.mesh.get_surface_count():
 			var cur = mi.get_active_material(i)
-			if not (cur is ShaderMaterial):
+			if cur == null or _mine_ids.has(cur.get_instance_id()):
 				continue
-			var mine = _ours(cur)
+			var mine = _ours(cur, mi, weapon)
 			if mine == null:
 				continue
 			list.append([mi, i, mi.get_surface_override_material(i)])
 			mi.set_surface_override_material(i, mine)
-	_done[m.get_instance_id()] = list
-	if not list.is_empty():
+	_done[id] = list
+	if first and not list.is_empty():
 		stats["men"] += 1
-		stats["surfaces"] += list.size()
+	stats["surfaces"] += list.size() - n0
 
 
-# Our copy of a stock material, or null when its albedo isn't one we swap.
-func _ours(mat):
-	var key: int = mat.get_instance_id()
+# Our copy of a stock material, or null when there is nothing to change.
+#   texture  its albedo (StandardMaterial3D albedo_texture, or a shader's
+#            albedo_tex) is a stock atlas in swap: our PNG instead. The rifle
+#            atlas looks for textures/future_rifle_<weapon>.png first (M8,
+#            M7, MCX share the game's two rifle models; a texture per weapon
+#            tells them apart), then the swap file.
+#   colour   the mesh name starts with a key of recolor (the PKM that stands
+#            in for the M250 has no texture, only flat colours): that colour.
+func _ours(mat, mi, weapon: String):
+	var key := "%d:%s" % [mat.get_instance_id(), weapon]
 	if _mats.has(key):
 		return _mats[key]
-	var param := str(B.get("param", "albedo_tex"))
-	var cur = mat.get_shader_parameter(param)
 	var mine = null
+	var param := str(B.get("param", "albedo_tex"))
+	var cur = null
+	if mat is BaseMaterial3D:
+		cur = mat.albedo_texture
+	elif mat is ShaderMaterial:
+		cur = mat.get_shader_parameter(param)
 	if cur is Texture2D:
 		var stock := str(cur.resource_path).get_file().get_basename()
-		var t = _tex.get(stock)
+		var t = _weapon_tex(stock, weapon)
+		if t == null:
+			t = _tex.get(stock)
 		if t != null:
 			mine = mat.duplicate()
-			mine.set_shader_parameter(param, t)
+			if mine is BaseMaterial3D:
+				mine.albedo_texture = t
+			else:
+				mine.set_shader_parameter(param, t)
+	if mine == null and mat is BaseMaterial3D:
+		var mname := str(mi.mesh.resource_name)
+		var rc: Dictionary = B.get("recolor", {})
+		for prefix in rc:
+			if not str(prefix).begins_with("_") and mname.begins_with(str(prefix)):
+				var c: Array = rc[prefix]
+				mine = mat.duplicate()
+				mine.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]), mat.albedo_color.a)
+				if c.size() > 3:
+					mine.roughness = float(c[3])
+				break
+	if mine != null:
+		_mine_ids[mine.get_instance_id()] = true
 	_mats[key] = mine
 	return mine
+
+
+func _weapon_tex(stock: String, weapon: String):
+	if weapon == "" or not stock.begins_with("blue_ac"):
+		return null
+	var k := stock + ":" + weapon
+	if not _tex.has(k):
+		_tex[k] = _file_tex("textures/future_rifle_%s.png" % weapon)
+	return _tex[k]
+
+
+func _file_tex(rel: String):
+	var path: String = api.mod_dir.path_join(rel)
+	if not FileAccess.file_exists(path):
+		return null
+	# straight from the file (no resource cache), so F9 Reload Mods picks up a
+	# fresh paste; mipmaps for soldiers at a distance
+	var img := Image.load_from_file(path)
+	if img == null or img.is_empty():
+		return null
+	img.generate_mipmaps()
+	api.log_info("future_soldier: skin texture " + rel)
+	return ImageTexture.create_from_image(img)
 
 
 func _meshes(n) -> Array:
@@ -138,4 +191,5 @@ func stand_down() -> void:
 				mi.set_surface_override_material(int(e[1]), e[2])
 	_done.clear()
 	_mats.clear()
+	_mine_ids.clear()
 	stats = {"men": 0, "surfaces": 0}

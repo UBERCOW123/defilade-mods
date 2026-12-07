@@ -3,6 +3,21 @@ the edits back.
 
     python -I tools/skin_tiles.py cut      # masks + tiles -> art/skin_work/
     python -I tools/skin_tiles.py paste    # *_edit.png -> mods/future_soldier/textures/
+    python -I tools/skin_tiles.py guns     # rifle tile, mask, wireframe, side views
+    python -I tools/skin_tiles.py paste_guns   # rifle[_M8|_M7|_MCX]_edit.png -> textures/future_rifle_*.png
+
+guns
+    The game draws every US rifle on two models that share one texture area:
+    blue_ac_g0 (carbine: our M8 and MCX Rattler) and blue_ac_g3 (marksman:
+    our M7, the carbine plus a scope). Writes art/skin_work/guns/rifle.png
+    (the tile), rifle_mask.png, rifle_wire.png (the tile with every UV edge,
+    to show an image model what is where) and view_<model>_stock.png (side
+    views of each gun with the stock texture). Save edits as rifle_edit.png
+    (every weapon) or rifle_M8_edit.png / rifle_M7_edit.png /
+    rifle_MCX_edit.png (one weapon each: they share a model but can look
+    different), then paste_guns: it writes the textures and a side view of
+    each edited gun (view_<weapon>_edit.png). Needs the two rifle .glb in
+    art/reference/meshes (copied from a probe gear dump, PgUp).
 
 cut
     Reads every US body (art/reference/meshes/mc_*.glb: all five looks plus
@@ -124,6 +139,19 @@ def cut():
         over.save(WORK / f"{part}_overview.png")
         print(f"{part}: {k} tiles")
     (WORK / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    render_body(atlas, WORK / "view_body_stock.png")
+    _, wire = build_masks(atlas.size)
+    full = atlas.copy()
+    fd = ImageDraw.Draw(full)
+    for p in wire:
+        fd.line(p + [p[0]], fill=(0, 255, 255, 255), width=1)
+    for t in manifest["tiles"]:
+        if t["area"] < 20000:
+            continue   # scraps: not worth a sheet
+        d = WORK / t["part"]
+        full.crop(tuple(t["box"])).save(d / f"{t['name']}_wire.png")
+        context_sheet(d / f"{t['name']}.png", d / f"{t['name']}_wire.png", WORK / "view_body_stock.png",
+                      d / f"{t['name']}_context.png", "US soldier atlas: " + t["part"])
     print("wrote", WORK)
 
 
@@ -183,8 +211,206 @@ def paste():
     for p in wire:
         cd.line(p + [p[0]], fill=(0, 255, 255, 255), width=1)
     chk.save(WORK / "check_wire.png")
-    print(f"pasted {n} tiles -> {OUT}")
+    render_body(out, WORK / "view_body_edit.png")
+    print(f"pasted {n} tiles -> {OUT} (check view_body_edit.png)")
+
+
+# ---------------------------------------------------------------- guns
+
+RIFLE_ATLAS = ROOT / "art/reference/textures/blue_ac_atlas.png"
+RIFLES = {"carbine": ROOT / "art/reference/meshes/blue_ac_g0.glb",   # M8, MCX Rattler
+          "marksman": ROOT / "art/reference/meshes/blue_ac_g3.glb"}  # M7 (adds the scope)
+GUN_DIR = WORK / "guns"
+# weapon -> (game model it is drawn on, output file)
+GUN_OUT = {"all": ("carbine", "future_rifle_atlas.png"), "M8": ("carbine", "future_rifle_M8.png"),
+           "MCX": ("carbine", "future_rifle_MCX.png"), "M7": ("marksman", "future_rifle_M7.png")}
+
+
+def _mesh_tris(path):
+    j, b = U.load_glb(path)
+    for m in j["meshes"]:
+        for p in m["primitives"]:
+            pos = U.accessor(j, b, p["attributes"]["POSITION"])
+            uv = U.accessor(j, b, p["attributes"]["TEXCOORD_0"])
+            idx = U.accessor(j, b, p["indices"]).reshape(-1, 3)
+            yield pos, uv, idx
+
+
+def _uv_mask(paths, size):
+    W, H = size
+    m = Image.new("L", size, 0)
+    d = ImageDraw.Draw(m)
+    wire = []
+    for path in paths:
+        for pos, uv, idx in _mesh_tris(path):
+            px = np.stack([uv[:, 0] * W, uv[:, 1] * H], axis=1)
+            for t in idx:
+                poly = [tuple(px[k]) for k in t]
+                d.polygon(poly, fill=255)
+                # parts like the scope and grip sample thin palette strips (no
+                # UV area): the edges keep them in the mask
+                d.line(poly + [poly[0]], fill=255, width=3)
+                wire.append(poly)
+    return np.array(m) > 0, wire
+
+
+def render_side(path, tex, out_png, width=1600):
+    """Side view of a gun with a texture (flat colour per triangle, simple
+    light), both sides stacked: to see what a texture edit does to the gun."""
+    T = np.array(tex.convert("RGB"), dtype=np.float32)
+    TH, TW = T.shape[:2]
+    tris = []
+    for pos, uv, idx in _mesh_tris(path):
+        for t in idx:
+            p = pos[t]
+            n = np.cross(p[1] - p[0], p[2] - p[0])
+            ln = np.linalg.norm(n)
+            if ln < 1e-12:
+                continue
+            n /= ln
+            u = uv[t].mean(axis=0)
+            # mean colour over the triangle's UV area (3 corners + centre)
+            pts = list(uv[t]) + [u]
+            col = np.mean([T[min(TH - 1, max(0, int(q[1] * TH))), min(TW - 1, max(0, int(q[0] * TW)))] for q in pts], axis=0)
+            tris.append((p, n, col))
+    allp = np.concatenate([t[0] for t in tris])
+    z0, z1 = allp[:, 2].min(), allp[:, 2].max()
+    y0, y1 = allp[:, 1].min(), allp[:, 1].max()
+    sc = (width - 40) / (z1 - z0)
+    h = int((y1 - y0) * sc) + 40
+    sheet = Image.new("RGB", (width, h * 2 + 10), (40, 40, 44))
+    light = np.array([0.3, 0.8, 0.5])
+    for k, side in enumerate((1.0, -1.0)):
+        img = Image.new("RGB", (width, h), (58, 60, 66))
+        d = ImageDraw.Draw(img)
+        order = sorted(tris, key=lambda t: side * t[0][:, 0].mean())   # far first
+        for p, n, col in order:
+            if side * n[0] < -0.05:
+                continue   # facing away
+            shade = 0.55 + 0.45 * max(0.0, float(np.dot(n * np.array([side, 1, 1]), light)))
+            c = tuple(int(min(255, v * shade)) for v in col)
+            zz = p[:, 2] if side > 0 else (z1 + z0) - p[:, 2]
+            poly = [(20 + (zz[i] - z0) * sc, 20 + (y1 - p[i, 1]) * sc) for i in range(3)]
+            d.polygon(poly, fill=c)
+        sheet.paste(img, (0, k * (h + 10)))
+    sheet.save(out_png)
+
+
+def render_body(tex, out_png, look="mc_3_Body_002", height=1400):
+    """Front and back view of a US body (T-pose) with a texture, plus the
+    separate helmet for the looks that have one: to see a skin edit."""
+    T = np.array(tex.convert("RGB"), dtype=np.float32)
+    TH, TW = T.shape[:2]
+    tris = []
+    parts = [MESHES / f"{look}.glb"]
+    for extra in sorted(glob(str(MESHES / (look + " (helmet).glb")))):
+        parts.append(Path(extra))
+    for path in parts:
+        for pos, uv, idx in _mesh_tris(path):
+            if "(helmet)" in path.name:
+                pos = pos + np.array([0.0, 1.70, 0.02])   # helmet model sits at the head
+            for t in idx:
+                p = pos[t]
+                n = np.cross(p[1] - p[0], p[2] - p[0])
+                ln = np.linalg.norm(n)
+                if ln < 1e-12:
+                    continue
+                pts = list(uv[t]) + [uv[t].mean(axis=0)]
+                col = np.mean([T[min(TH - 1, max(0, int(q[1] * TH))), min(TW - 1, max(0, int(q[0] * TW)))] for q in pts], axis=0)
+                tris.append((p, n / ln, col))
+    allp = np.concatenate([t[0] for t in tris])
+    x0, x1 = allp[:, 0].min(), allp[:, 0].max()
+    y0, y1 = allp[:, 1].min(), allp[:, 1].max()
+    sc = (height - 40) / (y1 - y0)
+    w = int((x1 - x0) * sc) + 40
+    sheet = Image.new("RGB", (w * 2 + 10, height), (40, 40, 44))
+    light = np.array([0.3, 0.6, 0.75])
+    for k, side in enumerate((1.0, -1.0)):   # front (+z), back
+        img = Image.new("RGB", (w, height), (58, 60, 66))
+        d = ImageDraw.Draw(img)
+        for p, n, col in sorted(tris, key=lambda t: side * t[0][:, 2].mean()):
+            if side * n[2] < -0.05:
+                continue
+            shade = 0.55 + 0.45 * max(0.0, float(np.dot(n * np.array([side, 1, side]), light)))
+            c = tuple(int(min(255, v * shade)) for v in col)
+            xx = p[:, 0] if side > 0 else -p[:, 0]
+            d.polygon([(20 + (xx[i] - x0) * sc, 20 + (y1 - p[i, 1]) * sc) for i in range(3)], fill=c)
+        sheet.paste(img, (k * (w + 10), 0))
+    sheet.save(out_png)
+
+
+def context_sheet(tile_png, wire_png, view_png, out_png, title):
+    """One image for an image model: the tile to edit, the same tile with
+    its UV edges, and the 3D view of what it paints."""
+    tile = Image.open(tile_png).convert("RGB")
+    wire = Image.open(wire_png).convert("RGB")
+    view = Image.open(view_png).convert("RGB")
+    h = 900
+    ims = [im.resize((int(im.width * h / im.height), h)) for im in (tile, wire, view)]
+    sheet = Image.new("RGB", (sum(i.width for i in ims) + 40, h + 50), (30, 30, 34))
+    d = ImageDraw.Draw(sheet)
+    x = 10
+    for im, lab in zip(ims, ("TEXTURE TILE (edit this)", "UV LAYOUT (cyan = edges)", "3D VIEW (what it paints)")):
+        sheet.paste(im, (x, 40))
+        d.text((x, 12), lab, fill=(230, 230, 230))
+        x += im.width + 10
+    d.text((x - 380, 12), title, fill=(255, 200, 120))
+    sheet.save(out_png)
+
+
+def guns():
+    atlas = Image.open(RIFLE_ATLAS).convert("RGBA")
+    a, wire = _uv_mask(RIFLES.values(), atlas.size)
+    ys, xs = np.nonzero(a)
+    x0, y0 = max(0, xs.min() - PAD_PX), max(0, ys.min() - PAD_PX)
+    x1, y1 = min(atlas.size[0], xs.max() + PAD_PX), min(atlas.size[1], ys.max() + PAD_PX)
+    GUN_DIR.mkdir(parents=True, exist_ok=True)
+    crop = atlas.crop((x0, y0, x1, y1))
+    crop.save(GUN_DIR / "rifle.png")
+    shrunk = a   # gun islands are tiny and some are palette strips: no shrink
+    Image.fromarray((shrunk[y0:y1, x0:x1] * 255).astype(np.uint8)).save(GUN_DIR / "rifle_mask.png")
+    w = crop.copy()
+    wd = ImageDraw.Draw(w)
+    for p in wire:
+        wd.line([(x - x0, y - y0) for x, y in p] + [(p[0][0] - x0, p[0][1] - y0)], fill=(0, 255, 255, 255), width=1)
+    w.save(GUN_DIR / "rifle_wire.png")
+    for name, path in RIFLES.items():
+        render_side(path, atlas, GUN_DIR / f"view_{name}_stock.png")
+    (GUN_DIR / "manifest.json").write_text(json.dumps({"box": [int(x0), int(y0), int(x1), int(y1)], "out": GUN_OUT}, indent=1))
+    context_sheet(GUN_DIR / "rifle.png", GUN_DIR / "rifle_wire.png", GUN_DIR / "view_marksman_stock.png",
+                  GUN_DIR / "rifle_context.png", "US rifle texture atlas (carbine + scope)")
+    print("wrote", GUN_DIR)
+
+
+def paste_guns():
+    man = json.loads((GUN_DIR / "manifest.json").read_text())
+    x0, y0, x1, y1 = man["box"]
+    atlas = Image.open(RIFLE_ATLAS).convert("RGBA")
+    mask = Image.open(GUN_DIR / "rifle_mask.png").convert("L")
+    hard = np.array(mask) > 0
+    soft = np.array(mask.filter(ImageFilter.GaussianBlur(1.5)), dtype=np.float32) / 255.0
+    alpha = Image.fromarray((np.minimum(soft, hard) * 255).astype(np.uint8))
+    n = 0
+    for weapon, (model, fname) in man["out"].items():
+        ed = GUN_DIR / ("rifle_edit.png" if weapon == "all" else f"rifle_{weapon}_edit.png")
+        if not ed.exists():
+            continue
+        img = Image.open(ed).convert("RGBA")
+        if img.size != (x1 - x0, y1 - y0):
+            print(f"{ed.name}: size {img.size} != {(x1 - x0, y1 - y0)}; resizing (check alignment)")
+            img = img.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+        img.putalpha(255)
+        out = atlas.copy()
+        out.paste(Image.composite(img, out.crop((x0, y0, x1, y1)), alpha), (x0, y0))
+        dst = OUT.parent / fname
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        out.convert("RGB").save(dst)
+        render_side(RIFLES[model], out, GUN_DIR / f"view_{weapon}_edit.png")
+        print(f"{ed.name} -> {dst.name} (check {GUN_DIR.name}/view_{weapon}_edit.png)")
+        n += 1
+    if n == 0:
+        print("no rifle_*_edit.png in", GUN_DIR)
 
 
 if __name__ == "__main__":
-    {"cut": cut, "paste": paste}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()
+    {"cut": cut, "paste": paste, "guns": guns, "paste_guns": paste_guns}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()

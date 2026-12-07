@@ -495,10 +495,15 @@
     ]
   },
   "skin": {
-    "_note": "lib/skin.gd: our men's mesh surfaces whose albedo_tex is a stock atlas named here get our PNG from textures/ instead (made by tools/skin_tiles.py; a missing file = no swap). west_mc_atlas = the US body and helmet, blue_ac_atlas = the US rifle.",
+    "_note": "lib/skin.gd: our men's mesh surfaces whose albedo (StandardMaterial3D albedo_texture, or a shader's param) is a stock atlas named here get our PNG from textures/ instead; the rifle atlas first tries textures/future_rifle_<weapon>.png (M8, M7, MCX) (made by tools/skin_tiles.py; a missing file = no swap). west_mc_atlas = the US body and helmet, blue_ac_atlas = the US rifle.",
     "period_s": 1.0,
     "param": "albedo_tex",
-    "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"}
+    "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"},
+    "recolor": {
+      "_note": "Mesh-name prefix -> [r, g, b, roughness] (0-1). The M250 stands in on the game's PKM model, which has no texture: its wooden furniture becomes coyote polymer and its olive ammo box a black polymer pouch.",
+      "pkm_Gun_wood": [0.42, 0.36, 0.27, 0.85],
+      "pkm_Box_olive": [0.11, 0.11, 0.10, 0.8]
+    }
   },
   "posture": {
     "_note": "lib/posture.gd: AUTO / overwatch / standoff / garrison posts and smoke-screened moves, per game squad, set from the in-game panel. Distances are game metres (stock rifle sight 64, ours 107-173). A man keeps a post hold_s and only moves for one better_by higher; garrison keeps its building building_keep_s; AUTO keeps a pick auto_keep_s. v0.12: smoke only when pinned (smoke_sup) or the crossing is inside smoke_close_m of a live enemy who sees it; posts blind to live enemies for blind_post_s are let go; game SUPPRESS/FLANK/ASSAULT orders (assault_cmds) are followed, the gun team staying as base of fire (base_*).",

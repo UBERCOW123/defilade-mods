@@ -4,3 +4,6 @@ dist/
 *.zip
 .godot/
 vendor/
+# probe output = extracted game assets: reference only, never commit
+mods/probe/out/
+art/reference/

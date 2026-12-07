@@ -102,10 +102,31 @@ most risk.
    to the team radar and stay tracked for N seconds after line of sight is
    lost. The overlay in §3.1 draws exactly this tracked set.
    *Hooks:* `rts_radar`, fog/visibility on soldiers.
-5. **Organic squad sUAS.** It is deployable from the squad. It flies ahead of
-   the squad's facing, spots, and can be shot down or jammed, then recharges
-   on a cooldown. *Hooks:* `spawn_recon`, `drone_panel`, or our own Node3D
-   flying actor.
+5. **Organic squad sUAS, a datalink node.** It is deployable from the
+   squad. It flies ahead of the squad's facing and can be shot down or
+   jammed, then recharges on a cooldown. **The drone is part of the
+   datalink:** everything it sees joins the squad's tracked set, so its
+   spots get grey boxes and wireframes through walls and enable wall-shots
+   (§3.2). The overlay draws the drone itself as a blue box with a thin line
+   back to its squad leader and a faint sensor-footprint ring on the
+   ground. If the drone goes down, its tracks fade and the squad loses
+   through-wall targets it hasn't seen itself. *Hooks:* `Main.drones`,
+   `register_drone(d)`, `Command.recon_drone(op, at)`, `_fly_fpv`,
+   `DronePanel`, or our own flying Node3D (Phase 0 probe captures a live
+   drone).
+9. **MQ-9 Reaper overwatch (support call-in).** Bought from the command
+   menu, it orbits a chosen area at high altitude for a few minutes. Its
+   wide-area sensor **feeds every Future Soldier squad's datalink**: every
+   enemy inside the orbit ring is tracked and boxed. **Hellfire strike:**
+   click a red-boxed enemy or vehicle to fire a precision missile (limited
+   load, e.g. 4), with a short flight time and a small blast. It can be shot
+   down by enemy AA, leaves when its time runs out, and has a long cooldown
+   and high cost. *Hooks:* `_spawn_bought_aircraft(team, n, kind, from)`,
+   `spawn_bomber` / `spawn_helicopter`, `call_airstrike(team, from, to)`,
+   `bombers`, `on_explosion(...)`, `RtsCommander._answer_air` (so enemy AI
+   reacts to it). Realism note: the Air Force flies the MQ-9. The Army's
+   equivalent is the MQ-1C Gray Eagle, which has the same role and look, and
+   that fits an Army squad's datalink if you prefer.
 6. **Rear/side threat sensors.** Being flanked causes less suppression and
    the squad reacts faster when shot from behind. *Hooks:* suppression/morale
    properties (probe).
@@ -131,6 +152,17 @@ Everything is off in online multiplayer unless all players run the mod. Check
   read at 45 px.
 - **Last-known positions:** these fade out over ~4 s once the datalink loses
   a target, leaving a ghost at the last known position.
+
+**Datalink sources** (the tracked enemy set is the union of all of these):
+- line of sight of any Future Soldier
+- the squad sUAS sensor footprint (mechanic 5)
+- the Reaper orbit ring while one is up (mechanic 9)
+
+Each track remembers which source saw it last. The box colour stays red,
+but a small icon above it (eye / drone / Reaper) shows who's feeding it,
+so it's obvious the drone is doing the work. Drones and the Reaper appear in
+the overlay as blue boxes with a link line to the nearest squad leader. The
+Reaper's orbit ring is drawn on the ground.
 
 **Which friendlies:** By default only men inside the datalink network: the
 Future Soldier squads, plus friendlies within ~60 m of one. An MCM setting
@@ -208,6 +240,7 @@ px. Get the **proper method** right instead of maximum resolution:
 | Plate carrier, pouches, radio, battery | 3k / 1k / 300 | gear atlas |
 | M7 / M250 + optic | 2.5k / 800 / 200 | 1024² weapon atlas |
 | Squad drone | 1.5k / 400 | 512² |
+| MQ-9 Reaper (≈11 m long, 20 m span) | 5k / 1.5k / 400 | 2048² (albedo, normal, ORM); Hellfire missile 300 tris on the same sheet |
 
 Compare against the game's own soldier meshes from Phase 0 and **match their
 tri count within ~2×**. 200 soldiers at 3× the cost will drop the frame rate.
@@ -282,7 +315,8 @@ mods/future_soldier/
   ar_picture.gd       datalink tracking set + radar
   datalink_overlay.gd grey boxes + blue/red wireframe limbs (§3.1)
   combat_boost.gd     accuracy, speed, through-wall fire (§3.2)
-  suas.gd             squad drone actor
+  suas.gd             squad drone actor (datalink source)
+  reaper.gd           MQ-9 orbit, sensor ring, Hellfire strikes
   counter_drone.gd    drone engagement
   visuals.gd          look registration / mesh swap (4.4)
   balance.json        every number in one file, hot-reloadable
@@ -303,11 +337,11 @@ Rules: every number lives in `balance.json`. Revert everything in
 
 | # | Phase | Done when |
 | --- | --- | --- |
-| 0 | **Probe** (`probe` mod): dump one soldier's and one squad's properties and methods, its node and mesh structure, skeleton bones (and how many men have a live `Skeleton3D`), stance/target/visibility fields, accuracy/speed fields, the hit/damage function, the "look"/faction tables and Command's tool list; export a reference .glb | `docs/soldier-api.md` + `art/reference/soldier_ref.glb` exist; 4.4 option chosen |
+| 0 | **Probe** (`mods/probe`, built; Home = full dump, End = record a selected rifleman's behaviour 30 s; output in `mods/probe/out/`, never committed): dump one soldier's and one squad's properties and methods, its node and mesh structure, skeleton bones (and how many men have a live `Skeleton3D`), stance/target/visibility fields, accuracy/speed fields, the hit/damage function, the "look"/faction tables and Command's tool list; export a reference .glb | `docs/soldier-api.md` + `art/reference/soldier_ref.glb` exist; 4.4 option chosen |
 | 1 | **Squad spawns**: buyable, correct roster, cost, cap, default visuals | Buy it in skirmish, 9 men spawn and fight; cost deducted |
 | 2 | **Stats + overlay**: §3.2 boosts via `balance.json`; §3.1 datalink overlay | A/B test against standard squad: clearly more accurate and faster, scores kills through soft walls; boxes and wireframes track men at 200+ soldiers with <3% FPS cost |
 | 3 | **Art v1**: blockout soldier in game on the real skeleton | Our mesh animates correctly through run/prone/fire/death |
-| 4 | **AR mechanics**: shared picture, outlines, drone, counter-drone, EW weakness | Each toggle works on its own in F9; no FPS drop >5% with 4 squads |
+| 4 | **AR mechanics**: shared picture, squad drone as datalink source, Reaper overwatch + Hellfire, counter-drone, EW weakness | Each toggle works on its own in F9; no FPS drop >5% with 4 squads |
 | 5 | **Art final**: sculpt, bake, textures, LODs, weapons, drone | Reads clearly at default zoom; passes the tri/texture budget; ≥60 fps in a full battle |
 | 6 | **Balance & release**: AI can buy it (`RtsCommander`), playtest, Nexus page | 5 full skirmishes without errors; Nexus upload with DefiladeSE requirement |
 

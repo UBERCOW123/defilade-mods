@@ -26,8 +26,16 @@ link-mods.ps1       links mods/ into the game's user-data mods folder
 Copy `mods/hello_defilade` to a new folder, change `id` in `mod.json` to match
 the folder name, edit `main.gd`, then use **Hot-Reload** in the F9 menu.
 
-Use F9 → API dump (`mods/DefiladeSE/dumps/defilade_api_dump.json`) to find
-real game property and method names.
+API reference: `vendor/DefiladeSE/docs/MODDER_SDK_GUIDE.md` (DefiladeSE zip is
+kept, untracked, in `vendor/`).
+
+Game internals: `docs/game-api.md`, generated from the F9 → Dump API file.
+Take the dump **during a match** (economy, commander and unit objects are null
+in menus), then regenerate:
+
+```
+python -I tools/dump_to_md.py "C:\Program Files (x86)\Steam\steamapps\common\Defilade Demo\mods\DefiladeSE\dumps\defilade_api_dump.json"
+```
 
 Logs: `mods/DefiladeSE/defiladese_runtime.log` in the game folder.
 

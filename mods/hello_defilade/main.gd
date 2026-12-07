@@ -1,7 +1,7 @@
 extends Node
 # Starter mod. Proves the loader picks up mods from this repo.
-# API calls used here are the ones shown on the DefiladeSE Nexus page;
-# check mods/DefiladeSE/docs/MODDER_SDK_GUIDE.md for exact signatures.
+# API reference: vendor/DefiladeSE/docs/MODDER_SDK_GUIDE.md
+# Game internals: docs/game-api.md (generated from the F9 API dump)
 
 var api
 
@@ -17,6 +17,7 @@ func _mod_init(a) -> void:
 
 	api.on("match_started", func(game):
 		api.log_info("Match started. Player team: %d" % api.get_player_team())
+		api.notify("Hello Defilade is running", "success", 3.0)
 	)
 
 	api.on("vehicle_spawned", func(veh):

@@ -3,3 +3,4 @@ dumps/
 dist/
 *.zip
 .godot/
+vendor/

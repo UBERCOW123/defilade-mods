@@ -1,6 +1,6 @@
 # Defilade game API (generated)
 
-From `defilade_api_dump.json` dumped 2026-12-07T12:05:34 · Godot 4.7.1-stable (defilade_mt7v) · DefiladeSE 1.1.0. Regenerate with `tools/dump_to_md.py`.
+From `defilade_api_dump.json` dumped 2026-12-07T12:15:49 · Godot 4.7.1-stable (defilade_mt7v) · DefiladeSE 1.1.0. Regenerate with `tools/dump_to_md.py`.
 
 Read/write with `api.get_game_prop(name)` / `api.set_game_prop(name, value)`, call methods with `api.get_game().call("name", args...)`.
 
@@ -10,8 +10,8 @@ Read/write with `api.get_game_prop(name)` / `api.set_game_prop(name, value)`, ca
 
 | property | type | value at dump |
 |---|---|---|
-| `supply` | Object | `<null>` |
-| `frame_pose_cost_us` | float | `40.0` |
+| `supply` | Object | `<Node>` |
+| `frame_pose_cost_us` | float | `105.502792751225` |
 
 Methods: `_ai_budget_us()`
 
@@ -19,11 +19,11 @@ Methods: `_ai_budget_us()`
 
 | property | type | value at dump |
 |---|---|---|
-| `squads` | Array | `Array[0]` |
-| `soldiers` | Array | `Array[0]` |
+| `squads` | Array | `Array[3]` |
+| `soldiers` | Array | `Array[16]` |
 | `squad_talk` | Object | `<RefCounted>` |
-| `tester_menu` | Object | `<CanvasLayer>` |
-| `pause_menu` | Object | `<null>` |
+| `tester_menu` | Object | `<null>` |
+| `pause_menu` | Object | `<CanvasLayer>` |
 | `_menu_backdrop` | bool | `false` |
 | `_menu_town_centre` | Vector3 | `(inf, inf, inf)` |
 | `_menu_pan_t` | float | `0.0` |
@@ -34,7 +34,7 @@ Methods: `_ai_budget_us()`
 | `_drowned_men` | int | `0` |
 | `_skip_menu` | bool | `false` |
 | `_force_menu` | bool | `false` |
-| `soldier_px` | float | `100.0` |
+| `soldier_px` | float | `45.0` |
 | `_hind_door_men` | Array | `Array[0]` |
 | `_medictest` | bool | `false` |
 | `_medic_mode` | String | `` |
@@ -61,9 +61,9 @@ Methods: `_update_soldier_px()`, `_open_tester_menu(reveal)`, `_tick_menu_pan(de
 
 | property | type | value at dump |
 |---|---|---|
-| `vehicles` | Array | `Array[0]` |
+| `vehicles` | Array | `Array[9]` |
 | `_backdrop_team_hulls` | Array | `Array[0]` |
-| `helipad` | Object | `<null>` |
+| `helipad` | Object | `<Node3D>` |
 | `_cannon_blasts` | Object | `<Node3D>` |
 | `_hind_armour_tanks` | Array | `Array[0]` |
 | `_hind_lift_hull` | Object | `<null>` |
@@ -123,7 +123,7 @@ Methods: `_mortar_test()`, `_follow_mortar()`, `_mortar_report()`, `_strike_test
 
 | property | type | value at dump |
 |---|---|---|
-| `fog` | Object | `<null>` |
+| `fog` | Object | `<Node3D>` |
 | `_radar_spot` | Vector3 | `(inf, inf, inf)` |
 | `_ammo_spot` | Vector3 | `(inf, inf, inf)` |
 | `_hind_drop_spots` | Array | `Array[0]` |
@@ -143,8 +143,8 @@ Methods: `studio_free_spot(p)`, `_medic_ring_spot(base, tent, pick)`, `_medic_tr
 | `_cam_pivot` | Object | `<Node3D>` |
 | `_cam_arm` | Object | `<Node3D>` |
 | `_cam_yaw` | float | `45.0` |
-| `_cam_zoom` | float | `33.0` |
-| `_zoom_to` | float | `33.0` |
+| `_cam_zoom` | float | `36.0` |
+| `_zoom_to` | float | `36.0` |
 | `far_anim_zoom` | float | `0.0` |
 | `_gradcam_impact` | bool | `false` |
 | `_gradcam_grad` | bool | `false` |
@@ -167,7 +167,7 @@ Methods: `set_cam_speed(s)`, `_setup_camera()`, `set_cam_pitch(deg)`, `camera_zo
 
 | property | type | value at dump |
 |---|---|---|
-| `trench` | Object | `<null>` |
+| `trench` | Object | `<Node3D>` |
 | `trench_mode` | Object | `<null>` |
 | `_slide_base` | Vector2 | `(0.0, 0.0)` |
 | `_building_fire` | nil | `<Node3D>` |
@@ -182,7 +182,7 @@ Methods: `set_cam_speed(s)`, `_setup_camera()`, `set_cam_pitch(deg)`, `camera_zo
 | `_fob_base` | Object | `<null>` |
 | `_fob_shed` | Object | `<null>` |
 | `_fob_spot` | Vector3 | `(inf, inf, inf)` |
-| `_sun_blur_base` | float | `0.44999998807907` |
+| `_sun_blur_base` | float | `1.10699999332428` |
 | `_glare_base` | Vector3 | `(-1.0, 0.0, 0.0)` |
 
 Methods: `_build_world()`, `_build_view_layers()`, `rebuild_terrain()`, `_release_trench_slots()`, `_reseat_trench(seats)`, `rebuild_terrain_near(region, deck, owe)`, `rebuild_terrain_owed()`, `_old_rebuild_near()`, `_rebuild_terrain_near(region, deck, owe)`, `_build_shared_anims(target_path)`, `_fob_test()`, `_fob_site(near)`, `_medic_base_site(near, team)`, `_medic_trench_spot(tent, p)`, `_tunnel_trench(here)`, `_print_trench_status()`, `_seed_trench_fight()`, `build_tank_pit(at, team, yaw)`, `build_tower(at, team)`, `build_bunker(f, team)`, `fortify_building(b, team)`, `build_mg_nest(at, team, facing, out)`, `_dump_building(b, start, goal)`, `on_fob_captured(f, old_team)`, `_buildmask_due()`, `_idle_buildmask()`, `_condemn_building(i)`, `_collapse_building(i, sh)`, `net_build_match(c)`, `_build_tracers()`, `_rebuild_neighbours()`
@@ -203,7 +203,7 @@ Methods: `default_objective(team, from)`, `on_fob_captured(f, old_team)`, `_tick
 | property | type | value at dump |
 |---|---|---|
 | `cam_speed` | float | `1.0` |
-| `pause_menu` | Object | `<null>` |
+| `pause_menu` | Object | `<CanvasLayer>` |
 | `_pausetest` | String | `` |
 | `_bench_cam_speeds` | 32 | `[]` |
 
@@ -225,8 +225,8 @@ Methods: `faction_of(team)`, `apply_factions(fs)`, `_boot_steam()`, `human_team(
 | property | type | value at dump |
 |---|---|---|
 | `menu` | Object | `<null>` |
-| `tester_menu` | Object | `<CanvasLayer>` |
-| `pause_menu` | Object | `<null>` |
+| `tester_menu` | Object | `<null>` |
+| `pause_menu` | Object | `<CanvasLayer>` |
 | `_menu_backdrop` | bool | `false` |
 | `_menu_town_centre` | Vector3 | `(inf, inf, inf)` |
 | `_menu_pan_t` | float | `0.0` |
@@ -251,7 +251,7 @@ Methods: `_release_match_sheets()`, `_open_tester_menu(reveal)`, `_tick_menu_pan
 | `_airstrike_net_wait` | float | `0.0` |
 | `_vsync_flag` | bool | `false` |
 | `_vsync_pref` | int | `1` |
-| `_fp_sample_sync` | int | `0` |
+| `_fp_sample_sync` | int | `35` |
 
 Methods: `_boot_steam()`, `set_vsync(on)`, `pit_net_hit(a, b)`, `net_forfeit(win_team, reason)`, `net_shot(cls, shooter, from, to, hit_normal, did_hit, tracer, skipped, had_victim, airframe, landing)`, `net_build_match(c)`
 
@@ -260,8 +260,8 @@ Methods: `_boot_steam()`, `set_vsync(on)`, `pit_net_hit(a, b)`, `net_forfeit(win
 | property | type | value at dump |
 |---|---|---|
 | `_ai_drain_pending` | bool | `false` |
-| `_ai_drain_queued_us` | int | `0` |
-| `snowfall` | Object | `<null>` |
+| `_ai_drain_queued_us` | int | `74912348` |
+| `snowfall` | Object | `<Node3D>` |
 | `_kept_snowfall` | Object | `<null>` |
 | `_sun` | Object | `<DirectionalLight3D>` |
 | `_env` | Object | `<Environment>` |
@@ -270,8 +270,8 @@ Methods: `_boot_steam()`, `set_vsync(on)`, `pit_net_hit(a, b)`, `net_forfeit(win
 | `_lights` | Object | `<Node3D>` |
 | `wind` | Object | `<Node>` |
 | `_nosnowfall` | bool | `false` |
-| `_sun_elev` | float | `-38.0` |
-| `_sun_azim` | float | `-73.4` |
+| `_sun_elev` | float | `-17.7` |
+| `_sun_azim` | float | `-66.3` |
 | `_sun_elev_set` | bool | `false` |
 | `_sun_azim_set` | bool | `false` |
 | `_sun_bias` | float | `0.048` |
@@ -281,8 +281,8 @@ Methods: `_boot_steam()`, `set_vsync(on)`, `pit_net_hit(a, b)`, `net_forfeit(win
 | `_sun_dist_set` | bool | `false` |
 | `terrain_batch` | bool | `false` |
 | `_terrain_owed` | Array | `Array[0]` |
-| `_sun_shares` | Array | `Array[0]` |
-| `_sun_blur_base` | float | `0.44999998807907` |
+| `_sun_shares` | Array | `Array[3]` |
+| `_sun_blur_base` | float | `1.10699999332428` |
 | `_no_sun_shadow` | bool | `false` |
 | `_drain_first_tick` | int | `-1` |
 | `window_keeper` | Object | `<Node>` |
@@ -300,20 +300,20 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_barrel_rng` | Object | `<RandomNumberGenerator>` |
 | `_barrel_tokens` | float | `45.0` |
 | `_barrel_usec` | int | `0` |
-| `_barrel_rate` | float | `90.0` |
+| `_barrel_rate` | float | `150.0` |
 | `_barrel_style` | int | `-1` |
 | `cam_speed` | float | `1.0` |
 | `cam_pitch` | float | `35.264` |
 | `_pitch_c` | float | `0.8165` |
 | `_pitch_s` | float | `0.5774` |
-| `arena` | Object | `<null>` |
-| `cover` | Object | `<null>` |
-| `map` | Object | `<null>` |
+| `arena` | Object | `<Node3D>` |
+| `cover` | Object | `<Node>` |
+| `map` | Object | `<Node>` |
 | `_field_dirty` | bool | `false` |
 | `_geometry_updates` | Array | `Array[0]` |
 | `_blast_query` | Object | `<PhysicsRayQueryParameters3D>` |
-| `squads` | Array | `Array[0]` |
-| `soldiers` | Array | `Array[0]` |
+| `squads` | Array | `Array[3]` |
+| `soldiers` | Array | `Array[16]` |
 | `melee` | Object | `<RefCounted>` |
 | `_melee_test` | bool | `false` |
 | `_melee_test_n` | int | `3` |
@@ -335,24 +335,24 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_melee_t` | float | `0.0` |
 | `_melee_watch` | Vector3 | `(inf, inf, inf)` |
 | `ai_scheduler` | Object | `<RefCounted>` |
-| `_frame_ema_ms` | float | `6.95172848994722` |
+| `_frame_ema_ms` | float | `8.37297907601666` |
 | `_mass_steps` | int | `0` |
 | `_mass_slides` | int | `0` |
 | `_ai_drain_pending` | bool | `false` |
-| `_ai_drain_queued_us` | int | `0` |
-| `_ai_last_process_physics_frame` | int | `1846` |
-| `_ai_active_population` | int | `0` |
-| `vehicles` | Array | `Array[0]` |
+| `_ai_drain_queued_us` | int | `74912348` |
+| `_ai_last_process_physics_frame` | int | `1734` |
+| `_ai_active_population` | int | `16` |
+| `vehicles` | Array | `Array[9]` |
 | `cfg` | Object | `<RefCounted>` |
 | `player_team` | int | `0` |
 | `player_force` | int | `0` |
 | `menu` | Object | `<null>` |
 | `locked` | bool | `true` |
-| `tester_menu` | Object | `<CanvasLayer>` |
-| `tester_map` | int | `0` |
+| `tester_menu` | Object | `<null>` |
+| `tester_map` | int | `15` |
 | `tester_gen` | String | `` |
-| `tester_size` | int | `0` |
-| `pause_menu` | Object | `<null>` |
+| `tester_size` | int | `1` |
+| `pause_menu` | Object | `<CanvasLayer>` |
 | `_menu_backdrop` | bool | `false` |
 | `_menu_town_centre` | Vector3 | `(inf, inf, inf)` |
 | `_menu_pan_t` | float | `0.0` |
@@ -360,9 +360,9 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_fullbackdrop` | bool | `false` |
 | `_pausetest` | String | `` |
 | `_no_bare_country` | bool | `false` |
-| `_perf_t` | float | `0.76384` |
-| `_perf_ticks0` | int | `1800` |
-| `_perf_frames0` | int | `3887` |
+| `_perf_t` | float | `5.28424` |
+| `_perf_ticks0` | int | `1576` |
+| `_perf_frames0` | int | `2143` |
 | `music` | Object | `<Node>` |
 | `_no_prefetch` | bool | `false` |
 | `_prefetching` | 34 | `[]` |
@@ -373,23 +373,23 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_menu_in_match` | bool | `false` |
 | `conquest` | Object | `<null>` |
 | `operation` | Object | `<null>` |
-| `supply` | Object | `<null>` |
-| `rts_commander` | Object | `<null>` |
-| `fog` | Object | `<null>` |
-| `shroud` | Object | `<null>` |
+| `supply` | Object | `<Node>` |
+| `rts_commander` | Object | `<Node>` |
+| `fog` | Object | `<Node3D>` |
+| `shroud` | Object | `<Node3D>` |
 | `_noshroud` | bool | `false` |
-| `roof_view` | Object | `<null>` |
-| `collapse_fx` | Object | `<null>` |
+| `roof_view` | Object | `<Node>` |
+| `collapse_fx` | Object | `<Node3D>` |
 | `_failing` | Array | `Array[0]` |
-| `snowfall` | Object | `<null>` |
+| `snowfall` | Object | `<Node3D>` |
 | `_kept_snowfall` | Object | `<null>` |
-| `trench` | Object | `<null>` |
-| `raise_owed` | Object | `<null>` |
-| `rats` | nil | `<null>` |
-| `tunnels` | Object | `<null>` |
+| `trench` | Object | `<Node3D>` |
+| `raise_owed` | Object | `<RefCounted>` |
+| `rats` | nil | `<Node3D>` |
+| `tunnels` | Object | `<Node3D>` |
 | `view_below` | bool | `false` |
-| `helipad` | Object | `<null>` |
-| `walls` | Object | `<null>` |
+| `helipad` | Object | `<Node3D>` |
+| `walls` | Object | `<Node3D>` |
 | `_drowning` | Dictionary | `Dict[0]` |
 | `_drowned` | int | `0` |
 | `_drowned_men` | int | `0` |
@@ -398,7 +398,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_water_depth_debug` | bool | `false` |
 | `pits` | Array | `Array[0]` |
 | `towers` | Array | `Array[0]` |
-| `bunkers` | Array | `Array[0]` |
+| `bunkers` | Array | `Array[1]` |
 | `nests` | Array | `Array[0]` |
 | `forts` | Array | `Array[0]` |
 | `trench_mode` | Object | `<null>` |
@@ -409,7 +409,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `campaign` | Object | `<null>` |
 | `studio` | Object | `<null>` |
 | `studio_demo` | String | `` |
-| `command` | Object | `<null>` |
+| `command` | Object | `<Node3D>` |
 | `dev_panel` | Object | `<CanvasLayer>` |
 | `rts_panel` | Object | `<CanvasLayer>` |
 | `expl_panel` | Object | `<CanvasLayer>` |
@@ -419,7 +419,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `match_over` | bool | `false` |
 | `winner` | int | `-1` |
 | `win_reason` | String | `` |
-| `_rts_fielded` | Dictionary | `Dict[0]` |
+| `_rts_fielded` | Dictionary | `Dict[2]` |
 | `_reinforce` | Array | `Array[0]` |
 | `_corpse_at` | Dictionary | `Dict[0]` |
 | `retired` | Array | `Array[0]` |
@@ -446,8 +446,8 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_slide_on` | bool | `false` |
 | `_slide_at` | Vector2 | `(0.0, 0.0)` |
 | `_slide_base` | Vector2 | `(0.0, 0.0)` |
-| `_cam_zoom` | float | `33.0` |
-| `_zoom_to` | float | `33.0` |
+| `_cam_zoom` | float | `36.0` |
+| `_zoom_to` | float | `36.0` |
 | `_pan_vel` | Vector3 | `(0.0, 0.0, 0.0)` |
 | `_drag` | bool | `false` |
 | `_follow_target` | Object | `<null>` |
@@ -460,16 +460,16 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `round_no` | int | `1` |
 | `_model` | Object | `<PackedScene>` |
 | `_anims` | Object | `<AnimationLibrary>` |
-| `_danger_t` | float | `0.0` |
+| `_danger_t` | float | `0.04166666666667` |
 | `_danger_team` | int | `0` |
-| `_bins` | Dictionary | `Dict[0]` |
+| `_bins` | Dictionary | `Dict[13]` |
 | `quality` | Object | `<RefCounted>` |
 | `frame_pacer` | Object | `<Node>` |
-| `soldier_px` | float | `100.0` |
+| `soldier_px` | float | `45.0` |
 | `far_anim_zoom` | float | `0.0` |
 | `_gfx_set` | bool | `false` |
 | `_round_over_t` | float | `-1.0` |
-| `_round_t` | float | `0.0` |
+| `_round_t` | float | `8.33333333333331` |
 | `room_lights` | Object | `<Node3D>` |
 | `_fx` | Object | `<Node3D>` |
 | `_tracers` | Array | `Array[96]` |
@@ -490,9 +490,9 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_tracer_flight` | 32 | `[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,` |
 | `_tracer_val` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
 | `_active_tracers` | Array | `Array[0]` |
-| `_tracer_cap` | int | `48` |
-| `_spark_cap` | int | `64` |
-| `_puff_cap` | int | `64` |
+| `_tracer_cap` | int | `96` |
+| `_spark_cap` | int | `24` |
+| `_puff_cap` | int | `2600` |
 | `_tracer_i` | int | `0` |
 | `_shot_candidates` | Array | `Array[0]` |
 | `_shot_sweep` | bool | `true` |
@@ -525,7 +525,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `audio` | Object | `<Node3D>` |
 | `shouts` | nil | `<Node>` |
 | `radio` | Object | `<Node>` |
-| `crates` | Array | `Array[0]` |
+| `crates` | Array | `Array[2]` |
 | `_sparks` | Array | `Array[24]` |
 | `_spark_active` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
 | `_active_sparks` | Array | `Array[0]` |
@@ -536,7 +536,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_explosions` | Object | `<Node3D>` |
 | `_explosion_preset` | Object | `<Resource>` |
 | `_shadow_flashes` | int | `0` |
-| `_labels` | Array | `Array[0]` |
+| `_labels` | Array | `Array[16]` |
 | `hud` | Object | `<CanvasLayer>` |
 | `film` | Object | `<CanvasLayer>` |
 | `bokeh` | Object | `<CanvasLayer>` |
@@ -578,8 +578,8 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_airstrike_t` | float | `0.0` |
 | `_airstrike_impacts` | Array | `Array[0]` |
 | `bombers` | Array | `Array[0]` |
-| `_sky_keep` | float | `0.0` |
-| `_sky_want` | float | `0.0` |
+| `_sky_keep` | float | `8.0` |
+| `_sky_want` | float | `8.0` |
 | `_no_sky_keep` | bool | `false` |
 | `_skytest` | bool | `false` |
 | `_skytest_t` | float | `0.0` |
@@ -931,8 +931,8 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_probe_up` | int | `0` |
 | `_probe_down` | int | `0` |
 | `_pt_heal` | float | `0.0` |
-| `_sun_elev` | float | `-38.0` |
-| `_sun_azim` | float | `-73.4` |
+| `_sun_elev` | float | `-17.7` |
+| `_sun_azim` | float | `-66.3` |
 | `_sun_elev_set` | bool | `false` |
 | `_sun_azim_set` | bool | `false` |
 | `_sun_bias` | float | `0.048` |
@@ -953,7 +953,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `men_lifted` | int | `0` |
 | `men_on_roof` | int | `0` |
 | `_boot_ms` | Dictionary | `Dict[18]` |
-| `_boot_us` | int | `46047184` |
+| `_boot_us` | int | `32708666` |
 | `_mapgen_page_shown` | bool | `false` |
 | `_backdrop_turning` | bool | `false` |
 | `unit_markers` | int | `2` |
@@ -1030,8 +1030,8 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_far_plants_on` | bool | `false` |
 | `_far_shadow_on` | bool | `false` |
 | `_band_near` | bool | `false` |
-| `_sun_shares` | Array | `Array[0]` |
-| `_sun_blur_base` | float | `0.44999998807907` |
+| `_sun_shares` | Array | `Array[3]` |
+| `_sun_blur_base` | float | `1.10699999332428` |
 | `hull_parts` | int | `0` |
 | `crewmen_spawned` | int | `0` |
 | `_crew_squads` | Dictionary | `Dict[0]` |
@@ -1098,20 +1098,20 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_mark_spread_t` | int | `0` |
 | `_win_top_seg` | String | `` |
 | `_win_top_ms` | float | `0.0` |
-| `_sig_end_us` | int | `82083944` |
-| `_gp_start_us` | int | `82083950` |
+| `_sig_end_us` | int | `76677794` |
+| `_gp_start_us` | int | `76677805` |
 | `_win_pre_ms` | float | `0.01` |
-| `_gp_scope_us` | int | `82083957` |
-| `_win_head_ms` | float | `0.008` |
-| `_gp_end_us` | int | `82083994` |
-| `_win_body_ms` | float | `0.053` |
+| `_gp_scope_us` | int | `76677813` |
+| `_win_head_ms` | float | `0.009` |
+| `_gp_end_us` | int | `76678372` |
+| `_win_body_ms` | float | `0.6` |
 | `_gp_cuts` | 31 | `[0, 0, 0, 0, 0, 0]` |
 | `_win_gp` | 32 | `[]` |
 | `_gp_rec` | int | `-1` |
 | `_win_gp_rec` | int | `-1` |
 | `_idle_top_name` | 21 | `` |
 | `_idle_top_us` | int | `0` |
-| `_idle_note_us` | int | `0` |
+| `_idle_note_us` | int | `76677820` |
 | `_win_idle_top` | String | `:0.0` |
 | `_tick_end` | Object | `<null>` |
 | `_spike_top_cb` | float | `0.0` |
@@ -1125,24 +1125,24 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_measure_render` | bool | `false` |
 | `_measure_armed` | bool | `false` |
 | `_rscale_force` | float | `0.0` |
-| `_frame_ms` | 32 | `[6.97700023651123, 6.90299987792969, 7.20900011062622, 6.659` |
-| `_frame_i` | int | `156` |
+| `_frame_ms` | 32 | `[8.53400039672852, 8.71399974822998, 8.64799976348877, 7.429` |
+| `_frame_i` | int | `23` |
 | `_frame_last_us` | int | `0` |
 | `_iter_hooked` | bool | `true` |
 | `_it_open` | bool | `false` |
-| `_it_start_us` | int | `82083908` |
-| `_it_ticks` | int | `1` |
-| `_last_start_us` | int | `82083908` |
-| `_last_ticks` | int | `1` |
-| `_last_proc_us` | int | `82083936` |
+| `_it_start_us` | int | `76677782` |
+| `_it_ticks` | int | `0` |
+| `_last_start_us` | int | `76677782` |
+| `_last_ticks` | int | `0` |
+| `_last_proc_us` | int | `76677782` |
 | `_last_cb_ms` | float | `0.0` |
 | `_last_eng_ms` | float | `0.0` |
 | `_last_phys_scopes` | Dictionary | `Dict[0]` |
 | `_win_ready` | bool | `false` |
-| `_win_ms` | float | `7.16` |
+| `_win_ms` | float | `8.14` |
 | `_win_ticks` | int | `0` |
 | `_win_phys_ms` | float | `0.0` |
-| `_win_proc_ms` | float | `7.16` |
+| `_win_proc_ms` | float | `8.14` |
 | `_win_cb_ms` | float | `0.0` |
 | `_win_eng_ms` | float | `0.0` |
 | `_win_scopes` | Dictionary | `Dict[0]` |
@@ -1152,19 +1152,19 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_last_nodes` | int | `0` |
 | `_last_proc_scopes` | Dictionary | `Dict[0]` |
 | `_danger_owed` | int | `0` |
-| `idle_stats` | Dictionary | `Dict[0]` |
-| `_idle_frame_had_tick` | bool | `true` |
-| `_ticks_without_idle` | int | `1` |
+| `idle_stats` | Dictionary | `Dict[53]` |
+| `_idle_frame_had_tick` | bool | `false` |
+| `_ticks_without_idle` | int | `0` |
 | `_headless_run` | bool | `false` |
-| `frame_pose_cost_us` | float | `40.0` |
-| `frame_posed_n` | int | `0` |
-| `frame_pose_eligible` | int | `0` |
+| `frame_pose_cost_us` | float | `105.502792751225` |
+| `frame_posed_n` | int | `8` |
+| `frame_pose_eligible` | int | `8` |
 | `_fp_ring2` | float | `inf` |
-| `_fp_d2` | 32 | `[]` |
-| `_fp_sample_k` | int | `3998` |
-| `_fp_sample_sync` | int | `0` |
+| `_fp_d2` | 32 | `[154.366622924805, 217.829391479492, 148.568817138672, 29.01` |
+| `_fp_sample_k` | int | `2425` |
+| `_fp_sample_sync` | int | `35` |
 | `idle_wallet` | bool | `true` |
-| `_idle_wallet_end` | int | `82091957` |
+| `_idle_wallet_end` | int | `76685814` |
 | `_idle_rota` | int | `0` |
 | `_geom_waited` | int | `0` |
 | `_drain_first_tick` | int | `-1` |
@@ -1172,12 +1172,12 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `_adapt_t` | float | `0.0` |
 | `_sim_target_off` | bool | `false` |
 | `live_hz` | bool | `true` |
-| `_live_hz_t` | int | `0` |
-| `sim_time` | float | `0.0` |
+| `_live_hz_t` | int | `25` |
+| `sim_time` | float | `8.33333333333331` |
 | `heavy_queue` | bool | `true` |
 | `grenades` | Array | `Array[0]` |
 | `smokes` | Array | `Array[0]` |
-| `_smoke_tally` | Dictionary | `Dict[0]` |
+| `_smoke_tally` | Dictionary | `Dict[2]` |
 | `drones` | Array | `Array[0]` |
 | `_washes` | Array | `Array[0]` |
 | `mortars` | Array | `Array[0]` |
@@ -1188,7 +1188,7 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `rockets_fired` | int | `0` |
 | `shells_fired` | int | `0` |
 | `_team_armour` | int | `0` |
-| `_armour_t` | float | `0.0` |
+| `_armour_t` | float | `1.70000000000001` |
 | `_drive_t` | float | `0.0` |
 | `_drive_leg` | int | `0` |
 | `_drive_from` | Dictionary | `Dict[0]` |
@@ -1221,18 +1221,18 @@ Methods: `rebuild_terrain()`, `rebuild_terrain_near(region, deck, owe)`, `rebuil
 | `heap_freed` | int | `0` |
 | `blast_in` | Vector3 | `(0.0, 0.0, 0.0)` |
 | `blast_plate` | Object | `<null>` |
-| `_cbins` | Array | `Array[0]` |
+| `_cbins` | Array | `Array[2]` |
 | `_sound_seen` | Dictionary | `Dict[0]` |
-| `_sound_prune_t` | float | `8.0` |
+| `_sound_prune_t` | float | `7.7` |
 | `_intro_t` | float | `-1.0` |
 | `_intro_from` | Vector3 | `(0.0, 0.0, 0.0)` |
-| `_intro_to` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_intro_to` | Vector3 | `(-104.2911, 0.0, -248.0044)` |
 | `_intro_zoom_from` | float | `150.0` |
 | `_nointro` | bool | `false` |
 | `_nofullscreen` | bool | `false` |
 | `perf_overlay` | Object | `<CanvasLayer>` |
 | `window_keeper` | Object | `<Node>` |
-| `_mouse_pos` | Vector2 | `(1349.167, 114.1667)` |
+| `_mouse_pos` | Vector2 | `(1338.333, 114.1667)` |
 | `_mouse_seen` | bool | `true` |
 | `_mouse_in_window` | bool | `true` |
 | `_window_focused` | bool | `true` |
@@ -2044,7 +2044,7 @@ class `Node` · script `res://scripts/modes/tactical_pause.gd`
 | `_layer` | Object | `<CanvasLayer>` |
 | `_chip` | Object | `<Button>` |
 | `_plate` | Object | `<MarginContainer>` |
-| `_t` | float | `0.173616` |
+| `_t` | float | `0.023819` |
 
 </details>
 
@@ -2343,653 +2343,6 @@ class `Node` · script `res://scripts/core/net_lobby.gd`
 
 </details>
 
-### /root/Main/NetGame
-class `Node` · script `res://scripts/core/net_game.gd`  
-203 properties · 161 methods · signals: none
-
-<details><summary>properties</summary>
-
-| property | type | value at dump |
-|---|---|---|
-| `game` | Object | `<Node3D>` |
-| `mute` | int | `0` |
-| `sent_shots` | int | `0` |
-| `sent_blasts` | int | `0` |
-| `sent_crushes` | int | `0` |
-| `applied_shots` | int | `0` |
-| `applied_blasts` | int | `0` |
-| `applied_crushes` | int | `0` |
-| `sent_struck` | int | `0` |
-| `applied_struck` | int | `0` |
-| `applied_world` | int | `0` |
-| `snaps_read` | int | `0` |
-| `snaps_misread` | int | `0` |
-| `_misread_told` | bool | `false` |
-| `_ids` | Dictionary | `Dict[0]` |
-| `_force_sent` | Dictionary | `Dict[0]` |
-| `_objs` | Dictionary | `Dict[0]` |
-| `_next_id` | int | `1` |
-| `_pending` | Array | `Array[0]` |
-| `_log` | Array | `Array[0]` |
-| `_fp_cache` | Dictionary | `Dict[0]` |
-| `_tick_usec` | int | `0` |
-| `_snap_acc` | float | `0.0` |
-| `_snap_due` | bool | `false` |
-| `_seq` | int | `0` |
-| `_told_retired` | Dictionary | `Dict[0]` |
-| `_told_sink` | Dictionary | `Dict[0]` |
-| `_live` | bool | `false` |
-| `_solo_stated` | bool | `false` |
-| `_solo_started` | bool | `false` |
-| `_rings` | Dictionary | `Dict[0]` |
-| `_queue` | Array | `Array[0]` |
-| `_last` | Dictionary | `Dict[0]` |
-| `_last_mask` | Dictionary | `Dict[0]` |
-| `_last_rt` | int | `0` |
-| `_cls_cache` | Dictionary | `Dict[0]` |
-| `_in_net_match` | bool | `false` |
-| `_intro_due` | bool | `false` |
-| `_menu_port` | int | `24650` |
-| `_modetest` | bool | `false` |
-| `_modetest_t` | float | `0.0` |
-| `_modetest_step` | int | `0` |
-| `_rematch` | bool | `false` |
-| `_rematch_t` | float | `-1.0` |
-| `_rematch_done` | bool | `false` |
-| `_menu_note` | String | `` |
-| `_menu_note_until` | int | `0` |
-| `_schema_checked` | bool | `false` |
-| `_menu` | Object | `<CanvasLayer>` |
-| `_overlay_layer` | Object | `<null>` |
-| `_status` | Object | `<null>` |
-| `_overlay` | Object | `<null>` |
-| `_overlay_t` | float | `0.0` |
-| `_log_on` | bool | `false` |
-| `_stat_t` | float | `0.0` |
-| `_test_s` | float | `0.0` |
-| `_test_child` | bool | `false` |
-| `_test_pid` | int | `-1` |
-| `_test_t0` | int | `-1` |
-| `_test_hist` | Dictionary | `Dict[0]` |
-| `_test_box` | Dictionary | `Dict[0]` |
-| `_test_box_t` | Array | `Array[0]` |
-| `_test_box_every` | int | `0` |
-| `_test_pending` | Array | `Array[0]` |
-| `_test_late` | float | `0.0` |
-| `_test_slow_catchup` | float | `0.0` |
-| `_test_tester` | bool | `false` |
-| `_test_tester_map` | int | `0` |
-| `_test_auto` | bool | `false` |
-| `_test_hand` | bool | `false` |
-| `_test_drown` | bool | `false` |
-| `_test_drowned` | bool | `false` |
-| `_test_free` | bool | `false` |
-| `_test_freed` | bool | `false` |
-| `_test_take` | bool | `false` |
-| `_test_taken` | bool | `false` |
-| `_test_drown_n` | int | `0` |
-| `_test_handup` | bool | `false` |
-| `_handup_staged` | bool | `false` |
-| `_handup_n` | int | `0` |
-| `_test_rope` | bool | `false` |
-| `_rope_staged` | bool | `false` |
-| `_rope_n` | int | `0` |
-| `_test_pass` | bool | `false` |
-| `_test_passed` | bool | `false` |
-| `_pass_pairs` | int | `0` |
-| `_test_prone` | bool | `false` |
-| `_test_panic` | bool | `false` |
-| `_test_jam` | bool | `false` |
-| `_jam_staged` | bool | `false` |
-| `_test_nestlip` | bool | `false` |
-| `_nestlip_staged` | bool | `false` |
-| `_nestlip_man` | Object | `<null>` |
-| `_nestlip_why` | String | `` |
-| `_nestlip_nest` | Object | `<null>` |
-| `_nestlip_was_on` | bool | `false` |
-| `_nestlip_freed` | bool | `false` |
-| `_nestlip_back` | bool | `false` |
-| `_nestlip_back_y` | float | `inf` |
-| `_nestlip_said` | int | `0` |
-| `_nestlip_say_at` | int | `0` |
-| `_test_ktake` | bool | `false` |
-| `_ktake_men` | Array | `Array[0]` |
-| `_ktake_slots` | Array | `Array[0]` |
-| `_ktake_staged` | bool | `false` |
-| `_ktake_freed` | bool | `false` |
-| `_prone_men` | Array | `Array[0]` |
-| `_prone_stage` | int | `0` |
-| `_hand_stage` | int | `0` |
-| `_hand_at` | int | `0` |
-| `_hand_men` | int | `0` |
-| `_hand_yaws` | Dictionary | `Dict[0]` |
-| `_test_byhand` | bool | `false` |
-| `_byhand_grades` | int | `0` |
-| `_byhand_drop_men` | int | `-1` |
-| `_byhand_joiner_men` | int | `0` |
-| `_byhand_preset` | Dictionary | `Dict[0]` |
-| `_test_played` | bool | `false` |
-| `_test_var_n` | int | `0` |
-| `_test_var_ok` | int | `0` |
-| `_test_var_said` | int | `0` |
-| `_test_var_late` | Dictionary | `Dict[0]` |
-| `_test_var_stuck` | int | `0` |
-| `_follow_cam` | bool | `false` |
-| `_cam_ring` | Array | `Array[0]` |
-| `_cam_took` | bool | `false` |
-| `_shots_dir` | String | `` |
-| `_shot_t` | float | `0.0` |
-| `_shot_seq` | int | `0` |
-| `_shot_at` | Array | `Array[0]` |
-| `_netmenu` | String | `` |
-| `_menu_tick_t` | float | `0.0` |
-| `_chattest` | bool | `false` |
-| `_chattest_t` | float | `-1.0` |
-| `_chattest_step` | int | `0` |
-| `_chattest_pivot` | Vector3 | `(0.0, 0.0, 0.0)` |
-| `_chattest_passed` | int | `0` |
-| `_chattest_ran` | int | `0` |
-| `_chat` | Object | `<null>` |
-| `_roster` | Object | `<null>` |
-| `_no_chat` | bool | `false` |
-| `_test_chat` | Array | `Array[0]` |
-| `_test_chat_sent` | bool | `false` |
-| `_test_punch` | bool | `false` |
-| `_test_return_written` | bool | `false` |
-| `_test_let_in_ms` | int | `-1` |
-| `_test_return_code` | String | `` |
-| `_test_counts` | Array | `Array[0]` |
-| `_test_err` | Array | `Array[0]` |
-| `_test_err_walk` | Array | `Array[0]` |
-| `_test_err_stand` | Array | `Array[0]` |
-| `_test_stand_said` | int | `0` |
-| `_test_lag_walk` | Array | `Array[0]` |
-| `_test_err_aboard` | Array | `Array[0]` |
-| `_test_err_afoot` | Array | `Array[0]` |
-| `_test_reports` | int | `0` |
-| `_test_report_t` | float | `0.0` |
-| `_test_box_n` | int | `0` |
-| `_test_box_ok` | int | `0` |
-| `_test_box_pre_n` | int | `0` |
-| `_test_box_pre_ok` | int | `0` |
-| `_test_last` | Dictionary | `Dict[0]` |
-| `_test_last_sent` | Array | `Array[0]` |
-| `parts` | Array | `Array[72]` |
-| `nuke` | Object | `<RefCounted>` |
-| `vehicles_part` | Object | `<RefCounted>` |
-| `works` | Object | `<RefCounted>` |
-| `command` | Object | `<RefCounted>` |
-| `medical` | Object | `<RefCounted>` |
-| `tunnel` | Object | `<RefCounted>` |
-| `blood` | Object | `<RefCounted>` |
-| `helmet` | Object | `<RefCounted>` |
-| `body` | Object | `<RefCounted>` |
-| `_kind_part` | Dictionary | `Dict[52]` |
-| `_soldier_iids` | Dictionary | `Dict[0]` |
-| `campaign_part` | Object | `<RefCounted>` |
-| `views_part` | Object | `<RefCounted>` |
-| `_snap_seq_seen` | int | `0` |
-| `smooth` | Object | `<RefCounted>` |
-| `_test_box_said` | bool | `false` |
-| `_lobby_host_pending` | bool | `false` |
-| `_lobby_seats_wanted` | int | `0` |
-| `_lobby_hold_t` | float | `0.0` |
-| `_far_phase` | int | `0` |
-| `flags_host_due` | bool | `false` |
-| `_pk_men` | Array | `Array[0]` |
-| `_pk_ids` | 30 | `[]` |
-| `_catch` | Dictionary | `Dict[0]` |
-| `catch_frames` | int | `0` |
-| `catch_worst_ms` | int | `0` |
-| `catch_secs` | float | `0.0` |
-| `_cid_next` | int | `0` |
-| `apply_checked` | int | `0` |
-| `apply_diffs` | int | `0` |
-| `rest_skips` | int | `0` |
-| `rest_checked` | int | `0` |
-| `rest_diffs` | int | `0` |
-| `_rest_said` | int | `0` |
-| `_lobby_paused` | bool | `false` |
-| `_fl_len` | 32 | `[]` |
-| `_fl_work` | 32 | `[]` |
-| `_fl_last` | int | `0` |
-| `_fl_reports` | int | `0` |
-
-</details>
-
-<details><summary>methods</summary>
-
-- `setup(g)`
-- `_start_from_flags(host, join, port)`
-- `_check_schema()`
-- `describe_match()`
-- `_armies(c)`
-- `fingerprint()`
-- `refresh_spawn_print()`
-- `_spawns_print(a)`
-- `fingerprint_now()`
-- `boxes_hash(a, upto)`
-- `_statics()`
-- `_apply_statics(d)`
-- `_dump(o)`
-- `_plain(v)`
-- `_load(o, d)`
-- `on_round_built()`
-- `_reset_host()`
-- `ev_shot(team, cls, shooter, from, to, had_victim, normal, did_hit, tracer, skipped, airframe, landing)`
-- `ev_explosion(at, team, normal, size, kind, db, shock, air, spray, drone, struck, warm)`
-- `ev_trap_seen(cell, team)`
-- `ev_trap_spring(cell)`
-- `ev_tunnel_collapse(cells, team)`
-- `ev_crush(at, radius, power, travel, mbw, throw)`
-- `ev_sound(from, at, kind, db)`
-- `_rec(ev)`
-- `_id_of(o)`
-- `rec(ev)`
-- `id_of(o)`
-- `obj(id)`
-- `assign_id(o)`
-- `forget_id(id)`
-- `bind(id, o)`
-- `unbind(id)`
-- `tick_usec()`
-- `is_live()`
-- `in_match()`
-- `team_of_peer(id)`
-- `force_of_peer(id)`
-- `test_running()`
-- `_physics_process(delta)`
-- `_process(delta)`
-- `_scan()`
-- `_see(s, seen)`
-- `_flush(except_id)`
-- `_test_box_tick()`
-- `_test_box_at(rt)`
-- `_near_a_view(p, views)`
-- `_send_snapshot()`
-- `_on_client_live(id)`
-- `solo_ended()`
-- `_solo_physics(delta)`
-- `_solo_process(delta)`
-- `_solo_start()`
-- `_is_world(k)`
-- `_event_part(k)`
-- `_v3(b, v)`
-- `_gv3(b)`
-- `_v3h(b, v)`
-- `_gv3h(b)`
-- `put_v3(b, v)`
-- `get_v3(b)`
-- `put_v3h(b, v)`
-- `get_v3h(b)`
-- `_put_event(b, ev)`
-- `_get_event(b)`
-- `_on_match_offered(desc)`
-- `_on_match_ended(_reason)`
-- `_on_closed(reason)`
-- `left_match()`
-- `_reset_client()`
-- `_on_snap(_from, b)`
-- `_misread(n, at, last_kind, bad_kind, b)`
-- `_on_events(_from, b)`
-- `_on_state(_from, b)`
-- `_catch_done(nlog, nent, t0)`
-- `catching_up()`
-- `catch_share()`
-- `_catch_step()`
-- `_apply_world_silently(ev)`
-- `_client_tick(delta)`
-- `_note_jump(s, _id, a, bb, ring, ai, rt, stamp)`
-- `_on_this_screen(p)`
-- `_obj(id)`
-- `_cls(kind)`
-- `_apply_event(ev)`
-- `_spawn_soldier(id, d)`
-- `_retire(s)`
-- `_despawn(id)`
-- `_lobby_inputs()`
-- `_lobby_able()`
-- `_lobby_starting()`
-- `_lobby_ready()`
-- `_lobby_host_now()`
-- `lobby_wait()`
-- `lobby_cancel()`
-- `lobby_waiting()`
-- `_lobby_hold(delta)`
-- `attach_menu(m)`
-- `_refresh_menu()`
-- `_tick_modetest(delta)`
-- `_modetest_focus()`
-- `_menu_host()`
-- `_menu_join(addr)`
-- `_menu_mode()`
-- `_menu_copy_invite()`
-- `_menu_let_in(code)`
-- `_menu_copy_return()`
-- `_chat_team(id)`
-- `_on_chat_line(from_id, who, team, text)`
-- `_tick_chattest(delta)`
-- `_chat_came(text)`
-- `_chat_shows(text)`
-- `_chat_key(k, down)`
-- `_chat_check(ok, what)`
-- `_test_return_path(port)`
-- `_note(t)`
-- `_on_client_left(_id, who, was_live)`
-- `_last_join()`
-- `_save_join(addr)`
-- `_tick_overlay(delta)`
-- `_set_overlay(text)`
-- `_status_line()`
-- `_status_words()`
-- `_tick_stats(delta)`
-- `_follow(rt)`
-- `ask_shot()`
-- `_shots_due(now)`
-- `_grab(path)`
-- `_test_spawn_child(port)`
-- `_test_record()`
-- `_test_host_tick()`
-- `_stage_nest_lip()`
-- `_watch_nest_lip()`
-- `_dig_front(team)`
-- `_stage_pass()`
-- `_stage_handup()`
-- `_stage_rope()`
-- `_open_round(p, r)`
-- `_pass_man(at)`
-- `_stage_drown()`
-- `_stage_free()`
-- `_stage_take()`
-- `_stage_ktake(t)`
-- `_stage_prone(t)`
-- `_on_note(_from, b)`
-- `_test_judge(r)`
-- `rifle_tag(s)`
-- `_hist_at(id, rt)`
-- `_counts_at(rt)`
-- `_test_hand_tick(now)`
-- `_byhand_red_men()`
-- `_byhand_bring()`
-- `_test_hand_judge()`
-- `_test_finish()`
-- `_test_chat_finish()`
-- `_test_check(ok, what)`
-- `_test_leave_judge()`
-- `_test_frame()`
-- `_test_frame_line()`
-- `_test_quit(code)`
-- `_test_child_tick(delta)`
-
-</details>
-
-### /root/Main/NetGame/NetSession
-class `Node` · script `res://scripts/core/net.gd`  
-86 properties · 111 methods · signals: status, match_offered, match_ended, client_live, seated_late, peers_changed, client_left, refused, closed, chat
-
-<details><summary>properties</summary>
-
-| property | type | value at dump |
-|---|---|---|
-| `left_team` | int | `-1` |
-| `left_force` | int | `0` |
-| `hold_game` | bool | `false` |
-| `_held_game` | Array | `Array[0]` |
-| `held_most` | int | `0` |
-| `describe_match` | 25 | `Node(NetGame)::describe_match` |
-| `fingerprint` | 25 | `Node(NetGame)::fingerprint` |
-| `team_of` | 25 | `Node(NetGame)::_chat_team` |
-| `handlers` | Dictionary | `Dict[10]` |
-| `stage` | int | `0` |
-| `my_name` | String | `GEORGE-CLARK-PC` |
-| `last_reason` | String | `` |
-| `last_status` | String | `` |
-| `host_name` | String | `` |
-| `my_id` | int | `0` |
-| `clients` | Dictionary | `Dict[0]` |
-| `lan_hosts` | Dictionary | `Dict[0]` |
-| `_mp` | Object | `<null>` |
-| `_peer` | Object | `<null>` |
-| `transport` | int | `0` |
-| `my_team` | int | `-1` |
-| `my_force` | int | `0` |
-| `watching` | bool | `false` |
-| `human_sides` | Array | `Array[0]` |
-| `side_forces` | Array | `Array[0]` |
-| `ai_forces` | Array | `Array[0]` |
-| `seat_place` | Dictionary | `Dict[0]` |
-| `_steam_join_t` | float | `0.0` |
-| `_steam_retry_t` | float | `0.0` |
-| `_steam_said_s` | int | `-1` |
-| `_port` | int | `24650` |
-| `_address` | String | `` |
-| `_beacon` | Object | `<null>` |
-| `_listen` | Object | `<null>` |
-| `_beacon_t` | float | `0.0` |
-| `_ping_t` | float | `0.0` |
-| `_pings_sent` | int | `0` |
-| `_clock_samples` | Array | `Array[0]` |
-| `_offset_usec` | int | `0` |
-| `rtt_ms` | float | `0.0` |
-| `_sent` | Dictionary | `Dict[0]` |
-| `_recv` | Dictionary | `Dict[0]` |
-| `_stats_t` | float | `30.7690630000017` |
-| `_heard` | Dictionary | `Dict[0]` |
-| `_cut` | Dictionary | `Dict[0]` |
-| `cuts` | int | `0` |
-| `catchups` | Array | `Array[0]` |
-| `_in_poll` | bool | `false` |
-| `host_versus` | bool | `false` |
-| `upnp_state` | String | `` |
-| `upnp_why` | String | `` |
-| `public_ip` | String | `` |
-| `_upnp` | Object | `<null>` |
-| `_upnp_thread` | Object | `<null>` |
-| `_upnp_port` | int | `0` |
-| `nat` | Object | `<null>` |
-| `_opening` | bool | `false` |
-| `_internet_asked` | bool | `false` |
-| `_hold_for_let_in` | bool | `false` |
-| `stun_ip` | String | `` |
-| `stun_port` | int | `0` |
-| `nat_mapping` | String | `` |
-| `inbound` | String | `` |
-| `firewall_note` | String | `` |
-| `_keep` | Array | `Array[0]` |
-| `_keep_t` | float | `0.0` |
-| `punching` | Dictionary | `Dict[0]` |
-| `_punch_t` | float | `0.0` |
-| `return_code` | String | `` |
-| `_join_targets` | Array | `Array[0]` |
-| `_join_i` | int | `0` |
-| `_join_local` | int | `0` |
-| `_join_seen` | Array | `Array[0]` |
-| `_join_mapping` | String | `` |
-| `_join_patient` | bool | `false` |
-| `_join_t0` | int | `0` |
-| `_join_try_t` | float | `0.0` |
-| `_join_line_t` | float | `0.0` |
-| `_chat_times` | Dictionary | `Dict[0]` |
-| `three_stand_in` | Array | `Array[0]` |
-| `seats_stand_in` | Array | `Array[0]` |
-| `lag_ms` | int | `0` |
-| `_lag_jitter_ms` | int | `0` |
-| `_lag_loss` | float | `0.0` |
-| `_lagged` | Array | `Array[0]` |
-| `_lag_read` | bool | `false` |
-
-</details>
-
-<details><summary>methods</summary>
-
-- `ensure(parent, deferred)`
-- `is_host()`
-- `tells()`
-- `is_client()`
-- `puppet()`
-- `host_usec()`
-- `_init()`
-- `_exit_tree()`
-- `host(port, upnp, stun)`
-- `_open_server()`
-- `_tick_opening(delta)`
-- `host_steam()`
-- `steam_client_of(host_steam_id)`
-- `join_steam(host_steam_id)`
-- `_steam_peer()`
-- `_tick_join_steam(delta)`
-- `_close_peer_keep_role()`
-- `_enet()`
-- `_forces_stand_in(args)`
-- `_has_prefix(args, prefix)`
-- `_three_seat_free(except)`
-- `_seat_enet(id)`
-- `stand_in_force()`
-- `_seat_peer(id)`
-- `join(address, port)`
-- `_client_attempt()`
-- `_tick_join(delta)`
-- `_join_line(waited)`
-- `_fail_join(why)`
-- `stop(reason)`
-- `_attach(peer)`
-- `_close_peer()`
-- `_process(delta)`
-- `packet(kind)`
-- `wire_bytes(b)`
-- `send(b, to, snapshot)`
-- `has_live_clients()`
-- `silence_ms(id)`
-- `_tick_watchdog()`
-- `_hold_packet(kind, from, body)`
-- `release_game(deliver)`
-- `_silence_limit(id)`
-- `caught_up(world, men, ms)`
-- `_on_caught_up(from, b)`
-- `_lag_setup()`
-- `_tick_lag()`
-- `_on_packet(from, data)`
-- `_on_packet_now(from, data)`
-- `_on_peer_connected(id)`
-- `_on_peer_disconnected(id)`
-- `_on_connected()`
-- `_on_failed()`
-- `_failed_now()`
-- `_on_server_gone()`
-- `_server_gone_now()`
-- `_on_hello(from, b)`
-- `_offer(id)`
-- `offer_match()`
-- `end_match(reason)`
-- `_on_welcome(b)`
-- `built()`
-- `_on_ready(from, b)`
-- `fingerprint_diff(a, b)`
-- `_on_live()`
-- `_on_endmatch(b)`
-- `_reject(id, reason)`
-- `_on_reject(b)`
-- `_on_bye(from, b)`
-- `_on_ping(from, b)`
-- `_on_pong(b)`
-- `clock_settled()`
-- `_start_beacon()`
-- `_stop_beacon()`
-- `_tick_beacon(delta)`
-- `listen_lan(on)`
-- `_tick_listen()`
-- `_others(except)`
-- `_start_upnp(upnp)`
-- `_upnp_work(port, upnp, exe)`
-- `_upnp_done(u, r)`
-- `firewall_check(exe)`
-- `_close_upnp()`
-- `_shared_address(ip)`
-- `reach_lines()`
-- `invite()`
-- `invite_is_tailscale()`
-- `let_in(code)`
-- `_tick_punch(delta)`
-- `tailscale_ip()`
-- `invite_code(ip, port, port2)`
-- `decode_invite(code)`
-- `decode_invite_all(code)`
-- `return_code_for(ip, port)`
-- `decode_return(code)`
-- `_pack(ip, port)`
-- `_unpack(s)`
-- `_nibble(ip, port)`
-- `_nibble16(v)`
-- `local_address(ip)`
-- `send_chat(text)`
-- `_relay_chat(from_id, who, text, except)`
-- `_on_chat(from, b)`
-- `_chat_allowed(id)`
-- `clean_chat(t)`
-- `clean_name(t)`
-- `address_line()`
-- `_steam_name()`
-- `_machine_name()`
-- `_say(text)`
-- `take_stats()`
-- `_kind_name(k)`
-
-</details>
-
-### /root/Main/NetGame/ReplayRec
-class `Node` · script `res://scripts/core/replay_rec.gd`  
-18 properties · 20 methods · signals: none
-
-<details><summary>properties</summary>
-
-| property | type | value at dump |
-|---|---|---|
-| `game` | Object | `<Node3D>` |
-| `net` | Object | `<Node>` |
-| `_f` | Object | `<null>` |
-| `_flush_t` | float | `0.0` |
-| `_trace_t` | float | `0.0` |
-| `traces` | int | `0` |
-| `_writing` | int | `-1` |
-| `_was_paused` | bool | `false` |
-| `_file_bytes` | int | `0` |
-| `_cut` | bool | `false` |
-| `_full` | bool | `false` |
-| `_opened_us` | int | `0` |
-| `_pause_test_phase` | int | `0` |
-| `_solo_file` | bool | `false` |
-| `_live_us` | int | `0` |
-| `_last_us` | int | `0` |
-| `_paused_us` | int | `0` |
-| `_pause_from` | int | `0` |
-
-</details>
-
-<details><summary>methods</summary>
-
-- `_arg(prefix)`
-- `_dir_arg()`
-- `_add(kind, t, data)`
-- `solo_sent(b, to)`
-- `sent(data, to, kind)`
-- `packet(data)`
-- `arm(g, ng)`
-- `solo_close(why)`
-- `setup(g, ng)`
-- `_open_solo(g, ng)`
-- `_prune()`
-- `_process(delta)`
-- `_pause_test()`
-- `_trace()`
-- `_flush_async()`
-- `_write_job(f, chunk)`
-- `_write_now(data)`
-- `_settle()`
-- `_close()`
-- `_exit_tree()`
-
-</details>
-
 ### /root/Main/DestructionClock
 class `Node` · script `-`  
 0 properties · 2 methods · signals: none
@@ -3064,10 +2417,10 @@ class `Node` · script `-`
 
 | property | type | value at dump |
 |---|---|---|
-| `_first` | int | `82083907` |
-| `_ticks` | int | `1` |
-| `_end` | int | `82090711` |
-| `_pre_frame` | int | `3997` |
+| `_first` | int | `76677781` |
+| `_ticks` | int | `0` |
+| `_end` | int | `76686439` |
+| `_pre_frame` | int | `2772` |
 | `_main_thread` | int | `1` |
 | `_phase` | int | `3` |
 
@@ -3475,8 +2828,8 @@ class `Node3D` · script `res://scripts/fx/audio.gd`
 | property | type | value at dump |
 |---|---|---|
 | `enabled` | bool | `true` |
-| `listener_at` | Vector3 | `(0.0, 0.0, 0.0)` |
-| `zoom` | float | `33.0` |
+| `listener_at` | Vector3 | `(-104.2911, 0.0, -248.0044)` |
+| `zoom` | float | `36.0` |
 | `zoom_audio` | bool | `true` |
 | `delay_scale` | float | `1.0` |
 | `far_delay` | bool | `true` |
@@ -3491,18 +2844,18 @@ class `Node3D` · script `res://scripts/fx/audio.gd`
 | `_ends_at` | 33 | `[-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0,` |
 | `_src` | 36 | `[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.` |
 | `_pri` | 30 | `[-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,` |
-| `_gen` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_gen` | 30 | `[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
 | `_tw` | Array | `Array[64]` |
 | `_last` | Dictionary | `Dict[0]` |
-| `_t` | float | `30.7690630000017` |
+| `_t` | float | `20.2844500000003` |
 | `_warned` | bool | `false` |
-| `_cam_seen` | 12 | `(0.0, 0.0, 0.0, 33.0)` |
-| `_cam_frame` | int | `1` |
+| `_cam_seen` | 12 | `(-104.2911, 0.0, -248.0044, 36.28787)` |
+| `_cam_frame` | int | `32` |
 | `_gp` | Array | `Array[80]` |
 | `_gsrc` | 36 | `[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.` |
 | `_gdb` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
 | `_gd` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
-| `_ggen` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_ggen` | 30 | `[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
 | `_gpri` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
 | `_gend` | 33 | `[-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0,` |
 | `_glev` | 32 | `[-99.0, -99.0, -99.0, -99.0, -99.0, -99.0, -99.0, -99.0, -99` |
@@ -3783,31 +3136,31 @@ class `Node` · script `res://scripts/fx/radio_chatter.gd`
 | `front` | Object | `<RefCounted>` |
 | `_paper_held` | Array | `Array[0]` |
 | `mode` | int | `0` |
-| `_queue` | Array | `Array[0]` |
-| `_rests` | Dictionary | `Dict[0]` |
+| `_queue` | Array | `Array[1]` |
+| `_rests` | Dictionary | `Dict[1]` |
 | `_stress` | Dictionary | `Dict[0]` |
 | `_centres` | Dictionary | `Dict[0]` |
 | `_centres_at` | float | `-inf` |
-| `_listen_at` | float | `-inf` |
-| `_listen_net` | int | `3` |
-| `_listen` | Array | `Array[0]` |
-| `_talker` | nil | `<null>` |
-| `_talker_pos` | Vector3 | `(inf, inf, inf)` |
-| `_quiet_at` | float | `82.7615203857422` |
-| `_free_at` | float | `0.0` |
-| `_said_at` | Dictionary | `Dict[0]` |
+| `_listen_at` | float | `20.1588690000003` |
+| `_listen_net` | int | `1` |
+| `_listen` | Array | `Array[1]` |
+| `_talker` | nil | `<CharacterBody3D>` |
+| `_talker_pos` | Vector3 | `(-102.0044, 0.000893, -236.032)` |
+| `_quiet_at` | float | `85.3777468256839` |
+| `_free_at` | float | `21.1462319793833` |
+| `_said_at` | Dictionary | `Dict[2]` |
 | `_rng` | Object | `<RandomNumberGenerator>` |
 | `_bleed_budget` | float | `6.0` |
 | `_bleed_at` | float | `0.0` |
 | `_layer` | Object | `<CanvasLayer>` |
 | `chip` | Object | `<Button>` |
-| `_ui_at` | float | `-inf` |
-| `_corner_heard` | int | `0` |
-| `sent` | int | `0` |
+| `_ui_at` | float | `20.1925590000003` |
+| `_corner_heard` | int | `3866074595325` |
+| `sent` | int | `2` |
 | `in_air_let_go` | int | `0` |
-| `heard_lines` | int | `0` |
+| `heard_lines` | int | `1` |
 | `bled` | int | `0` |
-| `last` | String | `` |
+| `last` | String | `daniel ack_move "Right Away"` |
 
 </details>
 
@@ -3864,14 +3217,14 @@ class `Node` · script `res://scripts/fx/radio_rig.gd`
 
 | property | type | value at dump |
 |---|---|---|
-| `_clock` | float | `30.7690630000017` |
-| `_timeline` | Array | `Array[0]` |
-| `busy_until` | float | `0.0` |
-| `_live` | bool | `false` |
+| `_clock` | float | `20.2844500000003` |
+| `_timeline` | Array | `Array[4]` |
+| `busy_until` | float | `20.8918789627684` |
+| `_live` | bool | `true` |
 | `_style` | int | `1` |
-| `_signal` | float | `1.0` |
-| `_open_from` | float | `0.0` |
-| `_open_to` | float | `0.0` |
+| `_signal` | float | `0.95409995317459` |
+| `_open_from` | float | `19.3865130000003` |
+| `_open_to` | float | `20.8469810035847` |
 | `_rng` | Object | `<RandomNumberGenerator>` |
 | `_voice` | Array | `Array[2]` |
 | `_voice_i` | int | `0` |
@@ -3881,10 +3234,10 @@ class `Node` · script `res://scripts/fx/radio_rig.gd`
 | `_hiss` | Object | `<AudioStreamPlayer>` |
 | `_fx` | Array | `Array[4]` |
 | `_fx_i` | int | `0` |
-| `_grains` | Dictionary | `Dict[0]` |
-| `_last_grain` | Dictionary | `Dict[0]` |
-| `_tok` | Dictionary | `Dict[0]` |
-| `_tok_n` | int | `0` |
+| `_grains` | Dictionary | `Dict[9]` |
+| `_last_grain` | Dictionary | `Dict[5]` |
+| `_tok` | Dictionary | `Dict[2]` |
+| `_tok_n` | int | `4` |
 
 </details>
 
@@ -3992,13 +3345,13 @@ class `Button` · script `res://scripts/ui/radio_chip.gd`
 
 | property | type | value at dump |
 |---|---|---|
-| `net` | String | `COMMAND` |
-| `freq` | String | `` |
+| `net` | String | `SQUAD 1` |
+| `freq` | String | `41.250` |
 | `chosen` | bool | `false` |
-| `on_air` | bool | `false` |
-| `who` | String | `` |
-| `said` | String | `` |
-| `_said_at` | float | `-99.0` |
+| `on_air` | bool | `true` |
+| `who` | String | `1  SULLIVAN` |
+| `said` | String | `RIGHT AWAY` |
+| `_said_at` | float | `75.79` |
 | `_hold_until` | float | `-99.0` |
 | `_life` | float | `2.5` |
 
@@ -4050,9 +3403,9 @@ class `Node` · script `res://scripts/fx/battle_shouts.gd`
 | `_wet_law` | float | `10.0` |
 | `_voices_of` | Dictionary | `Dict[1]` |
 | `_by_line` | Dictionary | `Dict[1]` |
-| `_streams` | Dictionary | `Dict[3]` |
-| `_requested` | Dictionary | `Dict[3]` |
-| `_warm_done` | String | `grass` |
+| `_streams` | Dictionary | `Dict[6]` |
+| `_requested` | Dictionary | `Dict[6]` |
+| `_warm_done` | String | `snow` |
 | `_pv_dry` | Object | `<AudioStreamPlayer>` |
 | `_pv_wet` | Object | `<AudioStreamPlayer>` |
 | `_pv_at` | float | `-inf` |
@@ -4077,7 +3430,7 @@ class `Node` · script `res://scripts/fx/battle_shouts.gd`
 | `_phase` | 32 | `[0.0, 2.09999990463257, 4.19999980926514, 6.30000019073486]` |
 | `_pl` | Array | `Array[4]` |
 | `_pl_key` | Array | `Array[4]` |
-| `_gen` | 30 | `[0, 0, 0, 0]` |
+| `_gen` | 30 | `[1, 1, 1, 1]` |
 | `_fresh` | 29 | `[1, 1, 1, 1]` |
 | `_g_dry` | Array | `Array[4]` |
 | `_g_wet` | Array | `Array[4]` |
@@ -4089,13 +3442,13 @@ class `Node` · script `res://scripts/fx/battle_shouts.gd`
 | `_last_line_at` | Dictionary | `Dict[0]` |
 | `_last_take` | Dictionary | `Dict[0]` |
 | `_deals` | Dictionary | `Dict[0]` |
-| `_t` | float | `30.7690630000017` |
-| `_pivot` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_t` | float | `20.2844500000003` |
+| `_pivot` | Vector3 | `(-104.2911, 0.0, -248.0044)` |
 | `_back` | Vector3 | `(0.707107, 0.0, 0.707107)` |
-| `_zoom` | float | `33.0` |
-| `_listener` | Vector3 | `(72.92039, 0.0, 72.92039)` |
-| `_lback` | float | `103.125` |
-| `_style` | int | `2` |
+| `_zoom` | float | `36.0` |
+| `_listener` | Vector3 | `(-24.74157, 0.0, -168.4549)` |
+| `_lback` | float | `112.5` |
+| `_style` | int | `3` |
 | `_gone` | bool | `false` |
 | `_eq_rest` | nil | `<Node>` |
 
@@ -4168,8 +3521,8 @@ class `Node` · script `res://scripts/fx/shout_eq_rest.gd`
 | `_dry` | Array | `Array[4]` |
 | `_wet` | Array | `Array[4]` |
 | `_dry_done` | 33 | `[]` |
-| `_t` | float | `30.7690630000017` |
-| `_pause_gen` | int | `0` |
+| `_t` | float | `20.2844500000003` |
+| `_pause_gen` | int | `4` |
 | `rests` | int | `8` |
 | `wakes` | int | `0` |
 
@@ -4237,12 +3590,12 @@ class `Node` · script `res://scripts/fx/wind_ambience.gd`
 | property | type | value at dump |
 |---|---|---|
 | `full_zoom` | float | `176.0` |
-| `pick` | int | `-1` |
+| `pick` | int | `0` |
 | `want` | float | `0.0` |
 | `amp` | float | `0.0` |
-| `live` | bool | `false` |
+| `live` | bool | `true` |
 | `_player` | Object | `<AudioStreamPlayer>` |
-| `_resume` | float | `0.0` |
+| `_resume` | float | `204.579498291016` |
 | `_rng` | Object | `<RandomNumberGenerator>` |
 
 </details>
@@ -4274,13 +3627,13 @@ class `Node` · script `res://scripts/fx/meadow_ambience.gd`
 |---|---|---|
 | `close_zoom` | float | `8.0` |
 | `full_zoom` | float | `176.0` |
-| `live` | bool | `false` |
+| `live` | bool | `true` |
 | `below` | bool | `false` |
-| `want_frac` | float | `1.0` |
-| `now_frac` | float | `1.0` |
-| `swell` | float | `0.0` |
+| `want_frac` | float | `0.48659228058875` |
+| `now_frac` | float | `0.48659228058875` |
+| `swell` | float | `1.0` |
 | `_players` | Array | `Array[2]` |
-| `_streams` | Array | `Array[0]` |
+| `_streams` | Array | `Array[2]` |
 | `_lp` | Object | `<AudioEffectLowPassFilter>` |
 | `_rng` | Object | `<RandomNumberGenerator>` |
 | `_leaving` | Object | `<null>` |
@@ -4391,8 +3744,8 @@ class `CanvasLayer` · script `res://scripts/fx/edge_bokeh.gd`
 | property | type | value at dump |
 |---|---|---|
 | `mat` | Object | `<ShaderMaterial>` |
-| `amount` | float | `0.00895050886117` |
-| `taps` | int | `20` |
+| `amount` | float | `0.0` |
+| `taps` | int | `32` |
 | `px_per_cm` | float | `37.7952755905512` |
 | `_rect` | Object | `<ColorRect>` |
 
@@ -4423,7 +3776,7 @@ class `CanvasLayer` · script `res://scripts/fx/turn_blur.gd`
 | property | type | value at dump |
 |---|---|---|
 | `mat` | Object | `<ShaderMaterial>` |
-| `taps` | int | `12` |
+| `taps` | int | `16` |
 | `sweep` | float | `0.0` |
 | `_rect` | Object | `<ColorRect>` |
 | `_seed` | float | `0.0` |
@@ -4453,18 +3806,18 @@ class `Node` · script `res://scripts/fx/men_mask.gd`
 | property | type | value at dump |
 |---|---|---|
 | `game` | Object | `<Node3D>` |
-| `stamped` | int | `0` |
-| `cost_us` | int | `15` |
-| `walk_us` | int | `2` |
-| `paint_us` | int | `9` |
+| `stamped` | int | `8` |
+| `cost_us` | int | `37` |
+| `walk_us` | int | `20` |
+| `paint_us` | int | `14` |
 | `upload_us` | int | `2` |
 | `_img` | Object | `<Image>` |
 | `_tex` | Object | `<ImageTexture>` |
 | `_size` | 6 | `(400, 225)` |
 | `_on` | bool | `true` |
-| `_core` | 30 | `[]` |
-| `_ring` | 30 | `[]` |
-| `_depth` | 32 | `[]` |
+| `_core` | 30 | `[220, 149, 224, 157, 251, 146, 255, 157, 155, 139, 159, 150,` |
+| `_ring` | 30 | `[219, 147, 226, 159, 249, 145, 257, 159, 153, 138, 161, 152,` |
+| `_depth` | 32 | `[-10.0577430725098, -10.3652667999268, -8.76709938049316, -4` |
 
 </details>
 
@@ -4487,7 +3840,7 @@ class `Node` · script `res://scripts/fx/net_outline.gd`
 | `game` | Object | `<Node3D>` |
 | `_on` | Dictionary | `Dict[0]` |
 | `_i` | int | `0` |
-| `asked` | int | `0` |
+| `asked` | int | `9072` |
 | `lit` | int | `0` |
 
 </details>
@@ -4510,7 +3863,7 @@ class `CanvasLayer` · script `res://scripts/ui/hud.gd`
 |---|---|---|
 | `game` | Object | `<Node3D>` |
 | `text_on` | bool | `false` |
-| `ui_on` | bool | `false` |
+| `ui_on` | bool | `true` |
 | `panels_tucked` | bool | `false` |
 | `_left` | Object | `<RichTextLabel>` |
 | `_right` | Object | `<RichTextLabel>` |
@@ -4829,24 +4182,24 @@ class `Control` · script `res://scripts/ui/town_banner.gd`
 | property | type | value at dump |
 |---|---|---|
 | `game` | Object | `<Node3D>` |
-| `_t` | float | `0.0` |
-| `_refresh_t` | float | `0.0` |
+| `_t` | float | `8.48212433333332` |
+| `_refresh_t` | float | `0.023819` |
 | `_flash` | float | `0.0` |
-| `_held_was` | int | `-1` |
-| `_above_was` | float | `-1.0` |
-| `_title` | String | `` |
-| `_sub` | String | `` |
+| `_held_was` | int | `0` |
+| `_above_was` | float | `62.0` |
+| `_title` | String | `VILLAGE UNHELD` |
+| `_sub` | String | `HOLD ITS SQUARE 60s TO TAKE IT` |
 | `_accent` | Color | `(0.91, 0.78, 0.52, 1.0)` |
 | `_filled` | bool | `false` |
-| `_big` | String | `` |
-| `_big_sub` | String | `` |
+| `_big` | String | `+30%` |
+| `_big_sub` | String | `IF HELD` |
 | `_event` | String | `` |
 | `_event_col` | Color | `(0.91, 0.78, 0.52, 1.0)` |
-| `_right` | String | `` |
-| `_right_col` | Color | `(0.91, 0.78, 0.52, 1.0)` |
+| `_right` | String | `+30%` |
+| `_right_col` | Color | `(0.77, 0.79, 0.81, 1.0)` |
 | `_pill` | Object | `<StyleBoxFlat>` |
-| `_clock` | String | `` |
-| `_clock_s` | int | `-1` |
+| `_clock` | String | `0:08` |
+| `_clock_s` | int | `8` |
 
 </details>
 
@@ -4874,7 +4227,7 @@ class `Button` · script `res://scripts/ui/panel_tuck.gd`
 | property | type | value at dump |
 |---|---|---|
 | `game` | Object | `<Node3D>` |
-| `target` | String | `` |
+| `target` | String | `rts` |
 | `_tucked` | bool | `false` |
 | `_look_version` | int | `1` |
 
@@ -4986,7 +4339,7 @@ class `Control` · script `res://scripts/ui/floor_view.gd`
 | `_count_frame` | int | `-100` |
 | `_count_n` | 30 | `[]` |
 | `_tally` | Dictionary | `Dict[0]` |
-| `_tally_frame` | int | `3996` |
+| `_tally_frame` | int | `2768` |
 | `_tally_sig` | int | `17` |
 | `tally_passes` | int | `0` |
 | `_block_hits` | Array | `Array[0]` |
@@ -5107,12 +4460,12 @@ class `CanvasLayer` · script `res://scripts/ui/perf_overlay.gd`
 | `_box` | Object | `<StyleBoxFlat>` |
 | `_bare` | Object | `<StyleBoxEmpty>` |
 | `_frames` | 32 | `[]` |
-| `_t` | float | `0.173616` |
+| `_t` | float | `0.023819` |
 | `_armed` | bool | `false` |
 | `_full` | bool | `false` |
 | `_hush` | bool | `false` |
 | `_was_full` | bool | `false` |
-| `_top` | float | `8.0` |
+| `_top` | float | `44.0` |
 
 </details>
 
@@ -5813,8 +5166,8 @@ class `Node` · script `res://scripts/core/window_keeper.gd`
 |---|---|---|
 | `_gate` | int | `0` |
 | `_gate_jobs` | Array | `Array[0]` |
-| `_gate_t` | int | `47222` |
-| `_gate_since` | int | `46063` |
+| `_gate_t` | int | `33841` |
+| `_gate_since` | int | `32718` |
 | `_gate_size` | 6 | `(1920, 1080)` |
 | `_gate_why` | String | `fullscreen` |
 | `wanted` | bool | `true` |
@@ -5822,8 +5175,8 @@ class `Node` · script `res://scripts/core/window_keeper.gd`
 | `puts` | int | `0` |
 | `gave_up` | bool | `false` |
 | `_watch` | bool | `true` |
-| `_settled` | int | `78` |
-| `_looks` | int | `78` |
+| `_settled` | int | `51` |
+| `_looks` | int | `51` |
 | `_timer` | Object | `<Timer>` |
 
 </details>
@@ -5869,19 +5222,19 @@ class `Node` · script `res://scripts/fx/menu_music.gd`
 | `_boot_owed` | bool | `false` |
 | `hold` | 25 | `<anonymous lambda>(self lambda)` |
 | `track` | int | `0` |
-| `started_us` | int | `47605392` |
+| `started_us` | int | `34111470` |
 | `_p` | Object | `<AudioStreamPlayer>` |
-| `_amp` | float | `1.0` |
-| `_want` | float | `1.0` |
-| `_fade` | float | `2.5` |
+| `_amp` | float | `0.0` |
+| `_want` | float | `0.0` |
+| `_fade` | float | `1.4` |
 | `_warned` | Dictionary | `Dict[0]` |
 | `_held_since` | int | `0` |
 | `_between` | bool | `false` |
 | `_run` | int | `1` |
 | `_w` | Object | `<AudioStreamPlayer>` |
-| `_wamp` | float | `1.0` |
-| `_wwant` | float | `1.0` |
-| `_wfade` | float | `2.5` |
+| `_wamp` | float | `0.0` |
+| `_wwant` | float | `0.0` |
+| `_wfade` | float | `1.4` |
 | `_rng` | Object | `<RandomNumberGenerator>` |
 | `_wind_path` | String | `` |
 | `_fetching` | Dictionary | `Dict[1]` |
@@ -5928,533 +5281,5001 @@ class `AudioStreamPlayer` · script `-`
 class `AudioStreamPlayer` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/MenuPicture
-class `CanvasLayer` · script `res://scripts/ui/menu_picture.gd`  
-3 properties · 7 methods · signals: none
+### /root/Main/Arena
+class `Node3D` · script `res://scripts/world/arena.gd`  
+73 properties · 157 methods · signals: none
 
 <details><summary>properties</summary>
 
 | property | type | value at dump |
 |---|---|---|
-| `_rect` | Object | `<TextureRect>` |
-| `_zoom_mat` | Object | `<ShaderMaterial>` |
-| `up_s` | float | `30.7690630000017` |
+| `boxes` | Array | `Array[2899]` |
+| `shape_changes` | int | `144` |
+| `style` | int | `3` |
+| `skin` | Object | `<Node3D>` |
+| `plan` | Object | `<RefCounted>` |
+| `field` | Object | `<RefCounted>` |
+| `city_streets` | Object | `<null>` |
+| `tracks` | Object | `<RefCounted>` |
+| `craters` | Object | `<RefCounted>` |
+| `settle` | Object | `<RefCounted>` |
+| `blood` | Object | `<RefCounted>` |
+| `way` | Object | `<RefCounted>` |
+| `cleared` | Array | `Array[0]` |
+| `props` | Object | `<Node3D>` |
+| `city_props` | Object | `<Node3D>` |
+| `is_city` | bool | `false` |
+| `water` | Object | `<null>` |
+| `bridges` | Array | `Array[0]` |
+| `is_rivers` | bool | `false` |
+| `parks` | Array | `Array[0]` |
+| `growth` | Object | `<Node3D>` |
+| `grass_skirt` | Object | `<null>` |
+| `wall_foot` | Object | `<null>` |
+| `far` | Object | `<Node3D>` |
+| `yards` | int | `0` |
+| `bare_country` | bool | `false` |
+| `edge_spawns` | bool | `true` |
+| `half` | float | `300.0` |
+| `town_half` | float | `300.0` |
+| `spawns` | Array | `Array[2]` |
+| `flags` | Array | `Array[3]` |
+| `buildings` | Array | `Array[29]` |
+| `frames` | Array | `Array[29]` |
+| `upper_slots` | Array | `Array[96]` |
+| `blocks` | Array | `Array[1]` |
+| `halls` | Array | `Array[0]` |
+| `ind_yards` | Array | `Array[0]` |
+| `_no_build` | Array | `Array[209]` |
+| `_deck_rects` | Array | `Array[1]` |
+| `_floor_shapes` | Dictionary | `Dict[21]` |
+| `_floor_body_id` | int | `2862612496723` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_fixed_scope` | bool | `false` |
+| `_phase` | Vector3 | `(2.370751, 0.621957, 3.987855)` |
+| `_density_scale` | float | `0.44` |
+| `_density_clump` | float | `0.0` |
+| `_mat_wall` | Object | `<StandardMaterial3D>` |
+| `_mat_wall2` | Object | `<StandardMaterial3D>` |
+| `_mat_pillar` | Object | `<StandardMaterial3D>` |
+| `_mat_low` | Object | `<StandardMaterial3D>` |
+| `wanted_bridges` | Array | `Array[0]` |
+| `is_farmland` | bool | `true` |
+| `is_village` | bool | `true` |
+| `village` | Object | `<Node3D>` |
+| `is_villages` | bool | `false` |
+| `desert` | Object | `<null>` |
+| `desert_tops` | Array | `Array[0]` |
+| `field_keep` | Array | `Array[0]` |
+| `grass_blades` | nil | `<Node3D>` |
+| `terraces` | Object | `<null>` |
+| `next_house_look` | Dictionary | `Dict[0]` |
+| `runs` | Object | `<Node3D>` |
+| `block_top` | float | `12.95` |
+| `lifted` | Dictionary | `Dict[4]` |
+| `build_ms` | Dictionary | `Dict[24]` |
+| `_bt_us` | int | `57957146` |
+| `_bt_waited` | int | `292136` |
+| `_deck_mat` | Object | `<ShaderMaterial>` |
+| `_bank_mat` | Object | `<null>` |
+| `_lip_mat` | Object | `<null>` |
+| `_prof_ok` | int | `1` |
+| `_box_cells` | Dictionary | `Dict[595]` |
+| `_box_index_n` | int | `2899` |
 
 </details>
 
 <details><summary>methods</summary>
 
-- `show_on(game)`
-- `clear(game)`
-- `texture()`
-- `zoom_at(t)`
-- `_ready()`
-- `_process(delta)`
-- `_breathe()`
-
-</details>
-
-### /root/Main/MenuPicture/@TextureRect@1326
-class `TextureRect` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu
-class `CanvasLayer` · script `res://scripts/ui/tester_menu.gd`  
-151 properties · 164 methods · signals: play_pressed, tutorial_pressed, campaign_pressed, royale_pressed, benchmark_pressed, hunt_pressed, defend_pressed, auto_battle_pressed, quit_pressed, host_pressed, join_requested, leave_pressed, join_page_toggled, mode_toggled, invite_copy_pressed, let_in_requested, return_copy_pressed, graphics_changed, display_toggled, aa_changed, res_changed, cam_speed_changed, fps_changed, show_fps_changed, reports_changed, reports_name_changed, vsync_changed, cleanup_changed, markers_changed, marks_opacity_changed, bubbles_changed, soldier_ui_changed, blood_changed, record_replays_changed, reflections_changed, voice_changed, save_every_changed
-
-<details><summary>properties</summary>
-
-| property | type | value at dump |
-|---|---|---|
-| `graphics_preset` | int | `7` |
-| `fullscreen` | bool | `true` |
-| `aa_mode` | int | `-1` |
-| `full_res` | bool | `true` |
-| `cam_speed` | float | `1.0` |
-| `fps_cap` | int | `144` |
-| `show_fps_on` | bool | `true` |
-| `reports_on` | bool | `true` |
-| `reports_name` | String | `` |
-| `vsync` | bool | `true` |
-| `cleanup_idx` | int | `2` |
-| `markers_idx` | int | `2` |
-| `bubbles_on` | bool | `true` |
-| `soldier_ui_on` | bool | `true` |
-| `blood_on` | bool | `true` |
-| `record_replays_on` | bool | `false` |
-| `reflections_on` | bool | `true` |
-| `voice_level` | float | `0.75` |
-| `marks_opacity` | float | `0.8` |
-| `map_idx` | int | `15` |
-| `gen_code` | String | `` |
-| `_gen_page` | Object | `<null>` |
-| `infantry` | bool | `false` |
-| `_infantry_btn` | Object | `<Button>` |
-| `drones_on` | bool | `true` |
-| `spectate` | bool | `false` |
-| `_drones_btn` | Object | `<null>` |
-| `fog_idx` | int | `1` |
-| `_fog_btn` | Object | `<Button>` |
-| `ai_general` | String | `experimental_v2` |
-| `_ai_btn` | Object | `<Button>` |
-| `ai_supply` | int | `100` |
-| `_supply_btn` | Object | `<Button>` |
-| `map_size` | int | `1` |
-| `_size_btn` | Object | `<Button>` |
-| `_size_note` | Object | `<Label>` |
-| `_note_map` | int | `-1` |
-| `faction_idx` | int | `0` |
-| `enemy_idx` | int | `1` |
-| `three_sides` | bool | `false` |
-| `many_sides` | int | `0` |
-| `rts_rules` | int | `1` |
-| `rts_tickets` | int | `0` |
-| `_rules_btn` | Object | `<Button>` |
-| `_rules_note` | Object | `<Label>` |
-| `_side_page` | Object | `<VBoxContainer>` |
-| `_on_side` | bool | `false` |
-| `_side_buttons` | Array | `Array[3]` |
-| `_start_btn` | Object | `<Button>` |
-| `_side_marks` | Array | `Array[3]` |
-| `_enemy_btn` | Object | `<Button>` |
-| `_enemy_note` | Object | `<Label>` |
-| `_watch_note` | Object | `<Label>` |
-| `_root` | Object | `<Control>` |
-| `auto_page` | Object | `<null>` |
-| `_on_auto` | bool | `false` |
-| `_auto_btn` | Object | `<Button>` |
-| `_bench_btn` | Object | `<Button>` |
-| `_chrome` | Array | `Array[4]` |
-| `_main_page` | Object | `<VBoxContainer>` |
-| `_single_page` | Object | `<VBoxContainer>` |
-| `_on_single` | bool | `false` |
-| `_net_page` | Object | `<VBoxContainer>` |
-| `_on_net` | bool | `false` |
-| `reveal` | bool | `true` |
-| `_slab` | Object | `<TextureRect>` |
-| `_slab_tween` | Object | `<null>` |
-| `_options_page` | Object | `<VBoxContainer>` |
-| `_maps_page` | Object | `<VBoxContainer>` |
-| `_map_buttons` | Array | `Array[18]` |
-| `_maps_wide` | bool | `true` |
-| `_single_wide` | bool | `true` |
-| `_gfx_row` | Object | `<Button>` |
-| `_gfx_note` | Object | `<Label>` |
-| `_display_btn` | Object | `<Button>` |
-| `_aa_btn` | Object | `<Button>` |
-| `_fill_btn` | Object | `<Button>` |
-| `_fill_note` | Object | `<Label>` |
-| `_res_btn` | Object | `<Button>` |
-| `_cam_btn` | Object | `<Button>` |
-| `_fps_btn` | Object | `<Button>` |
-| `_show_fps_btn` | Object | `<Button>` |
-| `_vsync_btn` | Object | `<Button>` |
-| `_cleanup_btn` | Object | `<Button>` |
-| `_markers_btn` | Object | `<Button>` |
-| `_bubbles_btn` | Object | `<Button>` |
-| `_soldier_ui_btn` | Object | `<Button>` |
-| `_layout_btn` | Object | `<Button>` |
-| `_ui_size_row` | Object | `<Button>` |
-| `_blood_btn` | Object | `<Button>` |
-| `_record_btn` | Object | `<Button>` |
-| `_reflect_btn` | Object | `<Button>` |
-| `_voice_row` | Object | `<Button>` |
-| `_marks_opacity_row` | Object | `<Button>` |
-| `_sound` | Object | `<RefCounted>` |
-| `_aa_note` | Object | `<Label>` |
-| `_hint` | Object | `<Label>` |
-| `_mark` | Object | `<Label>` |
-| `_buttons` | Array | `Array[5]` |
-| `_focus` | int | `0` |
-| `_on_options` | bool | `false` |
-| `_on_maps` | bool | `false` |
-| `_on_join` | bool | `false` |
-| `_join_page` | Object | `<VBoxContainer>` |
-| `_host_page` | Object | `<VBoxContainer>` |
-| `_on_host` | bool | `false` |
-| `_mode_btn` | Object | `<Button>` |
-| `_invite_btn` | Object | `<Button>` |
-| `_host_status` | Object | `<Label>` |
-| `_let_in_edit` | Object | `<LineEdit>` |
-| `_let_in_btn` | Object | `<Button>` |
-| `_return_btn` | Object | `<Button>` |
-| `_join_note` | Object | `<Label>` |
-| `_play_btn` | Object | `<Button>` |
-| `_tutorial_btn` | Object | `<Button>` |
-| `_campaign_btn` | Object | `<Button>` |
-| `_host_btn` | Object | `<Button>` |
-| `_join_btn` | Object | `<Button>` |
-| `_lobby_btn` | Object | `<Button>` |
-| `_tv_btn` | Object | `<Button>` |
-| `_tv_note` | Object | `<Label>` |
-| `_tv_busy` | bool | `false` |
-| `_replays_btn` | Object | `<Button>` |
-| `_replays_page` | Object | `<null>` |
-| `_on_replays` | bool | `false` |
-| `_credits_page` | Object | `<null>` |
-| `_on_credits` | bool | `false` |
-| `_want_credits` | bool | `false` |
-| `_lobby_page` | Object | `<VBoxContainer>` |
-| `_on_lobby` | bool | `false` |
-| `_hunt_page` | Object | `<null>` |
-| `_on_hunt` | bool | `false` |
-| `_hunt_btn` | Object | `<Button>` |
-| `hunt_army` | Object | `<null>` |
-| `_defend_page` | Object | `<null>` |
-| `_on_defend` | bool | `false` |
-| `_defend_btn` | Object | `<Button>` |
-| `_notes` | Object | `<Control>` |
-| `_net_label` | Object | `<Label>` |
-| `_addr` | Object | `<LineEdit>` |
-| `_reports_btn` | Object | `<Button>` |
-| `_options_scroll` | Object | `<ScrollContainer>` |
-| `_name_field` | Object | `<LineEdit>` |
-| `_lan_box` | Object | `<VBoxContainer>` |
-| `_lan_keys` | String | `` |
-| `_join_status` | Object | `<Label>` |
-| `_net_role` | int | `0` |
-| `_net_versus` | bool | `false` |
-| `_expiry_text` | String | `DEMO · v0.1.212  build 04 Dec 06:23 · © 2026 RBGames` |
-| `save_every_on` | bool | `false` |
-| `_save_every_btn` | Object | `<Button>` |
-
-</details>
-
-<details><summary>methods</summary>
-
-- `map_hidden(i)`
-- `map_of_name(word)`
-- `is_front(i)`
-- `demo()`
-- `demo_cut()`
-- `drones_row()`
-- `faction_hidden(i)`
-- `@ACCENT_getter()`
-- `@DIM_getter()`
-- `@MUTE_getter()`
-- `opening_rules()`
-- `_ready()`
-- `_slab_to(w)`
-- `_reveal()`
-- `_mode_row(word, cb, i)`
-- `_single_columns()`
-- `_leave_for_single()`
-- `_mode_shown(b, on)`
-- `_column(into)`
-- `_section(text)`
-- `_inset(c, right)`
-- `_open_tv()`
-- `_tv_say(text)`
-- `_page()`
-- `_indent(c)`
-- `_option(into, label, value, cb)`
-- `_join(into, b)`
-- `_slider(into, label, value, cb)`
-- `_slider_on(into)`
+- `build(map_seed, scale_m, teams, flag_count, map_style, density, building_rate, clump, urban, town_m, rivers, farmland, village, villages)`
+- `_dry_site(centre, radius)`
+- `_site_bridges(map_seed)`
+- `_site_wanted(want, map_seed)`
+- `_is_fork(site)`
+- `_is_fork_at(p)`
+- `_raise_bridge(site, map_seed, on_main, taken, kind)`
+- `_crossing_worth(site)`
+- `_opposite_banks(a, b)`
+- `_river_roads_sliced()`
+- `_river_roads()`
+- `_road_dry(a, b, keep)`
+- `_join_bridges(_dry)`
+- `_join_keep(a, b)`
+- `_road_dry_between(a, b, keep, from, to)`
+- `_lay_land_road(a, b, keep, id)`
+- `_nearest_dry_on(p, a, b, land)`
+- `_closest_on(p, a, b)`
+- `_place_spawns(teams)`
+- `_dry_spawn(a, r)`
+- `_place_flags(count)`
+- `_place_town_flags(count)`
+- `_dry_near(p)`
+- `_blocked(p, pad)`
+- `_building_fits(c, s, on_flag)`
+- `_build_towns(rate, map_seed)`
+- `_waysides()`
+- `_plot_building(p, inner, seed_v, church)`
+- `_front_face(front)`
+- `_build_village(map_seed)`
+- `_build_desert_villages(map_seed)`
+- `_adopt_terraces()`
+- `lift_mark()`
+- `lift_since(mark, dy, nodes)`
+- `_mud_stones()`
+- `_base_y(n, dy, depth)`
+- `_plastered(g)`
+- `spawn_building(c, s, seed_v, front, storeys, church)`
+- `raise_block(r, storeys, seed_v, yard_lo, wreck, mall)`
+- `raise_hall(h)`
+- `building_fits(c, s, on_flag)`
+- `fit_refusal(c, s)`
+- `front_face(front)`
+- `_spawn_building(c, s, seed_v, front, storeys, church, farm, barn)`
+- `_park(p)`
+- `_park_feature(c, within)`
+- `_wall_runs(run, decay)`
+- `_yard(p)`
+- `ground_free(r, pad, on_road)`
+- `_is_park(r)`
+- `bank_free(r, pad)`
+- `reserve(r)`
+- `_clear_for_ruin(r)`
+- `building_at(p, pad)`
+- `_make_interior()`
+- `in_town(p)`
+- `dress_ok(p)`
+- `release_piece(mi)`
+- `release_pieces()`
 - `_notification(what)`
-- `set_expiry_text(t)`
-- `set_graphics_preset(p)`
-- `set_fullscreen(on)`
-- `set_aa_mode(mode)`
-- `set_fps_cap(cap)`
-- `set_vsync(on)`
-- `_cycle_fps()`
-- `set_show_fps(on)`
-- `_toggle_show_fps()`
-- `set_reports(on)`
-- `_toggle_reports()`
-- `set_save_every(on)`
-- `_toggle_save_every()`
-- `set_reports_name(name)`
-- `_name_done(t)`
-- `_toggle_vsync()`
-- `set_cleanup(idx)`
-- `set_unit_markers(idx)`
-- `_cycle_markers()`
-- `set_speech_bubbles(on)`
-- `_toggle_bubbles()`
-- `set_soldier_ui(on)`
-- `_toggle_layout()`
-- `_toggle_soldier_ui()`
-- `set_blood(on)`
-- `_toggle_blood()`
-- `set_record_replays(on)`
-- `_toggle_record_replays()`
-- `_record_replays_answered(yes)`
-- `set_reflections(on)`
-- `_toggle_reflections()`
-- `_refresh_reflections()`
-- `set_voice_level(v)`
-- `_drag_voice(v)`
-- `_nudge_voice(d)`
-- `set_marks_opacity(v)`
-- `_drag_marks_opacity(v)`
-- `_nudge_marks_opacity(d)`
-- `_nudge(d)`
-- `_wire_markers()`
-- `display_value(on)`
-- `res_value(full)`
-- `set_cam_speed(s)`
-- `_cycle_cam_speed()`
-- `set_full_res(on)`
-- `_toggle_fill()`
-- `_toggle_res()`
-- `on_off(on)`
-- `aa_value(mode)`
-- `aa_text(mode)`
-- `fps_value(cap)`
-- `cleanup_value(idx)`
-- `_toggle_drones()`
-- `_step_fog()`
-- `_step_ai()`
-- `_step_supply()`
-- `size_value(idx)`
-- `size_steps(m)`
-- `size_locked(m, idx)`
-- `size_shown(idx)`
-- `size_plain(idx)`
-- `_size_calm()`
-- `_shown_size(idx, m)`
-- `_cycle_size()`
-- `_apply_size_note()`
-- `markers_value(idx)`
-- `preset_note(preset, aa)`
-- `_make_button(into, text, cb, compact)`
-- `_map_picture(b, i)`
-- `_picture_behind(b, path)`
-- `_show_page(options, maps, join, host, side, lobby, hunt, single, net, replays)`
-- `_place_hint()`
-- `set_join_note(t)`
-- `_collect_buttons(n)`
-- `_grab(i)`
-- `_open_options()`
-- `_open_notes()`
-- `_close_options()`
-- `_open_single()`
-- `_close_single()`
-- `_back_to_single()`
-- `_open_replays()`
-- `_open_credits()`
-- `_on_multiplayer()`
-- `_close_net()`
-- `_back_to_net()`
-- `_on_play()`
-- `open_infantry()`
-- `_infantry_next(code)`
-- `open_auto()`
-- `_set_auto(on)`
-- `_close_maps()`
-- `_pick_map(i)`
-- `_open_gen()`
-- `_gen_next(code)`
-- `_side_row(i)`
-- `_pick_side(i)`
-- `_choose_side(i)`
-- `_start_match()`
-- `_open_side(i)`
-- `_mark_side()`
-- `_pick_spectate()`
-- `_close_side()`
-- `mode_value(r, t)`
-- `tickets_value(t)`
-- `_cycle_mode()`
-- `_apply_mode()`
-- `_cycle_enemy()`
-- `three_offered()`
-- `_apply_enemy_note()`
-- `_band_word(f)`
-- `_on_quit()`
-- `_current_page()`
-- `steam_up()`
-- `_on_lobby_btn()`
-- `open_hunt()`
-- `open_defend()`
-- `open_hunt_army(a, seat, cap, purse, done_cb)`
-- `_close_lobby()`
-- `open_sandbox_for_lobby()`
-- `_back_to_lobby()`
-- `_ring_refresh()`
-- `_on_host_btn()`
-- `_close_host()`
-- `_stop_hosting()`
-- `_on_join_btn()`
-- `_close_join()`
-- `set_join_address(a)`
-- `set_net_state(role, _stage, status, lan, versus, invite, return_code)`
-- `_nudge_graphics(d)`
-- `_apply_gfx_label()`
-- `_cycle_aa()`
-- `_cycle_cleanup()`
-- `_unhandled_input(e)`
+- `_bt(phase)`
+- `_cut(part)`
+- `_is_open_country(p)`
+- `_keep_loose_cover(candidate, p)`
+- `_open_cut(p)`
+- `_loose_keep(p)`
+- `_density(p)`
+- `_country_rate(p)`
+- `_sprawl_thin(p)`
+- `_draw_structure(c)`
+- `_compound(c, rot)`
+- `_l_wall(c, rot)`
+- `_long_wall(c, rot)`
+- `_bunker(c, rot)`
+- `_crate_cluster(c)`
+- `_split_wall(c, rot)`
+- `_wall_along(c, t, len, h, mat)`
+- `_make_perimeter()`
+- `_retire_edge()`
+- `open_perimeter(at, width)`
+- `clear_way(pts, width, skip, owe)`
+- `_owned_nodes()`
+- `_pay_way(job)`
+- `_pay_way_dress(job)`
+- `_dress_slice(job)`
+- `_pay_way_cull(job)`
+- `_boxes_along(pts, reach)`
+- `_free_dressing(pts, reach, skip, owned)`
+- `_cull_planting()`
+- `_cull_planting_along(segs)`
+- `_recull_planting_within(region)`
+- `_planting_ready()`
+- `_planting_ring()`
+- `_grow_rect(r, at, pad)`
+- `_near_polyline(p, pts, reach)`
+- `_footprint_gap(b, pts)`
+- `perimeter_clear(at, width)`
+- `_make_materials()`
+- `_concrete(c)`
+- `_make_floor()`
+- `ground_material()`
+- `_planting_keep(rects, segs)`
+- `_pb()`
+- `_pe(key, t0)`
+- `set_deck(rects, region, net)`
+- `settle_ground(structure_boxes, weight, dirt)`
+- `deck_materials()`
+- `bind_deck_fields(m)`
+- `_make_plinth()`
+- `_floor_material()`
+- `_add_box(base_center, size, mat, opts)`
+- `box_aabb(b)`
+- `index_now()`
+- `solids_near(at, radius, min_h)`
+- `_near_boxes(at, radius, n)`
+- `box_indices_in(r)`
+- `_index_boxes(from, to)`
+- `damage_sphere(at, radius, power, ramming, min_breach_width)`
+- `_plain_edges(b)`
+- `collapse_building(b, frame, rng, rubble_mat, region)`
+- `_rubble_pile(b, frame, rng, mat, region)`
+- `_run_rect(long_x, a, bb, c, thick)`
+- `_resize_box(b, long_x, a, bb)`
+- `_clone_box(src, long_x, a, bb)`
+- `_reshape(b)`
+- `_reshape_skins(b)`
+- `_kill_box(b)`
+- `_on_a_bridge(p)`
+- `blocked_by_fixed(a, b, half_w, allow_buildings)`
+- `_blocked_by_fixed_old(a, b, half_w, allow_buildings, lo, hi)`
+- `_doze_candidates(a, b, reach)`
+- `_old_doze()`
+- `boxes_crossed(a, b, half_w, cap)`
+- `line_crosses_building(a, b, half_w)`
+- `vault_crossing(from, to, half_w, max_depth, standoff)`
+- `_seg_rect_span(p, q, lo, hi)`
+- `_seg_hits_rect(p, q, lo, hi)`
+- `remove_box(id)`
+- `unit_box()`
+- `box_mesh_instance(size, centre, basis)`
+- `is_box_mesh(mi)`
+- `box_mesh_size(mi)`
+- `set_box_mesh_size(mi, size)`
+- `add_box(base_center, size, mat, opts)`
+- `add_prop(centre, size, mat, basis)`
+- `attach_skin(id, mi, off, past)`
+- `add_collider(centre, size, basis)`
+- `add_roof_body(xform, size, shape)`
+- `add_decor(centre, size, mat, basis, _shared)`
+- `add_mesh(mesh, xform)`
+- `stone_material()`
+- `plan_summary()`
+- `wall_material(variant)`
+- `_lay_rocks(sites)`
+- `_rock_mat()`
+- `_site_rock_mat()`
+- `_lay_point_sites(ps, map_seed)`
 
 </details>
 
-### /root/Main/TesterMenu/@Control@1327
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@TextureRect@1328
-class `TextureRect` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/MenuSnow
-class `ColorRect` · script `res://scripts/ui/menu_snow.gd`  
-1 properties · 4 methods · signals: none
+### /root/Main/Arena/Skin
+class `Node3D` · script `res://scripts/world/ground_style.gd`  
+67 properties · 89 methods · signals: none
 
 <details><summary>properties</summary>
 
 | property | type | value at dump |
 |---|---|---|
-| `up_s` | float | `30.7690630000017` |
+| `_pre_east` | Dictionary | `Dict[15]` |
+| `style` | int | `3` |
+| `block_mesh` | Object | `<ArrayMesh>` |
+| `mat_stone` | Object | `<ShaderMaterial>` |
+| `mat_core` | Object | `<ShaderMaterial>` |
+| `urban` | bool | `false` |
+| `farm` | bool | `true` |
+| `villages` | bool | `false` |
+| `desert_map` | bool | `false` |
+| `mat_ground` | Object | `<ShaderMaterial>` |
+| `mat_sand` | Object | `<ShaderMaterial>` |
+| `mat_skirt` | Object | `<null>` |
+| `mat_bank` | Object | `<ShaderMaterial>` |
+| `mat_shrub` | Object | `<StandardMaterial3D>` |
+| `mat_stones` | Object | `<StandardMaterial3D>` |
+| `stones_built` | int | `0` |
+| `_stone_mmis` | Dictionary | `Dict[0]` |
+| `_stone_grid` | int | `1` |
+| `_shrubs` | Array | `Array[36]` |
+| `_shrub_all` | Array | `Array[36]` |
+| `_shrub_kept` | Array | `Array[36]` |
+| `_shrub_cells` | Array | `Array[36]` |
+| `_shrub_dirty` | Dictionary | `Dict[0]` |
+| `_shrubs_culled` | bool | `true` |
+| `_mat_plinth` | Object | `<ShaderMaterial>` |
+| `destruction` | Object | `<RefCounted>` |
+| `way` | Object | `<RefCounted>` |
+| `blocks_built` | int | `0` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_half` | float | `300.0` |
+| `_chunks` | int | `24` |
+| `_block_buf` | Array | `Array[576]` |
+| `wall_stones` | Array | `Array[0]` |
+| `field_keep` | Array | `Array[0]` |
+| `_wall_stone_buf` | Array | `Array[576]` |
+| `_wall_heart_buf` | Array | `Array[576]` |
+| `wall_stones_built` | int | `0` |
+| `_stone_nodes` | Array | `Array[0]` |
+| `_stones_far` | bool | `false` |
+| `_cur_base` | float | `0.0` |
+| `_cur_indoor` | bool | `false` |
+| `_rubble_buf` | Array | `Array[576]` |
+| `_drift_buf` | Array | `Array[576]` |
+| `_block_len` | float | `1.07136850419914` |
+| `_course_h` | float | `0.52322647879493` |
+| `_keep_clear` | Array | `Array[1]` |
+| `_round` | bool | `true` |
+| `_round_h` | float | `0.28` |
+| `_round_w` | float | `0.9` |
+| `_round_lee` | float | `0.3` |
+| `_round_swell` | float | `0.55` |
+| `_df` | Array | `Array[891]` |
+| `_dg_rects` | Array | `Array[1110]` |
+| `_dg_cells` | Dictionary | `Dict[1940]` |
+| `_dg_keep_from` | int | `1078` |
+| `round_runs` | int | `208` |
+| `round_corners` | int | `250` |
+| `round_tris` | int | `28456` |
+| `_round_index` | Array | `Array[208]` |
+| `_round_vc` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_round_hidden` | Array | `Array[0]` |
+| `_round_orig` | Dictionary | `Dict[0]` |
+| `dry` | 25 | `null::null` |
+| `tufts_built` | int | `5142` |
+| `road` | Object | `<RefCounted>` |
+| `_tuft_grid` | int | `6` |
+| `east_paths_laid` | int | `154` |
 
 </details>
 
 <details><summary>methods</summary>
 
-- `make()`
-- `_ready()`
-- `_shape()`
-- `_process(delta)`
+- `_pal()`
+- `set_far_stones(far)`
+- `build(boxes, half, map_seed)`
+- `_pick_module(boxes)`
+- `_dress(b, cores, drift)`
+- `_course_heights(courses, total)`
+- `_lay_ring(c, s, face, course, y0, ch)`
+- `_lay_cap(c, s, y0, ch, high)`
+- `_split_run(run, phase)`
+- `_settled(dir, up, nrm, size, axis)`
+- `_fallen(c, s, high, indoors)`
+- `_scatter_chunk(pos, lay)`
+- `_bank_sand(c, s, st, dry)`
+- `_drift_lump(a, b, nrm, h, w, k)`
+- `_round_setup(boxes)`
+- `_dg_add(r)`
+- `_dg_hit(p, keep)`
+- `_df_face(side, c, s)`
+- `_df_less(p, q)`
+- `_df_from_less(p, q)`
+- `_round_drift_build(drift, sliced)`
+- `drift_hide(r, on)`
+- `_round_reupload(ck)`
+- `_run_end(r, e)`
+- `_run_n(r)`
+- `_run_out(r, e)`
+- `_run_end_kind(runs, ends, ri, e)`
+- `_drift_h(at, lee, cap)`
+- `_drift_wave(at)`
+- `_drift_lee(out)`
+- `_drift_taper(t, a, b, la, lb)`
+- `_run_strip(st, r, k0, k1)`
+- `_run_fan(st, r, e)`
+- `_drift_section(at, out, al, h, w, dh, ft)`
+- `_drift_band(st, p, q)`
+- `_drift_tri(st, a, na, b, nb, c, nc)`
+- `_dry(p)`
+- `_scatter_shrubs(boxes)`
+- `_scatter_stones(boxes)`
+- `stones_off(r)`
+- `_scatter_chunk_at(p, g)`
+- `_make_stone_mesh()`
+- `_stamp_boxes(boxes)`
+- `_tuft_chunk_of(p)`
+- `cull_shrubs(keep)`
+- `cull_shrubs_within(area, reject)`
+- `recull_shrubs_within(area, keep)`
+- `_mask_within(area, keep, restore)`
+- `cull_shrubs_flush()`
+- `shrubs_culled()`
+- `_write_shrubs(i)`
+- `_index_shrubs()`
+- `plinth_material()`
+- `make_ground(parent, half, decal_layer)`
+- `_make_block_mesh()`
+- `_make_shrub_mesh()`
+- `_add_core(st, centre, size)`
+- `_quad(st, a, b, c, d, outward)`
+- `_push_block(pos, basis, size, cap)`
+- `_push(bufs, pos, basis, col, custom)`
+- `_chunk_aabb(i)`
+- `_chunk_of(p)`
+- `_append(buf, pos, b, col, custom)`
+- `_stone_tint(scale)`
+- `_custom(dust, bleach)`
+- `_flush_multimesh(bufs, mesh, name, mat, shadows)`
+- `_flush_surface(st, name, mat)`
+- `_load_textures()`
+- `_my_tex()`
+- `_my_manifest()`
+- `textures_ready()`
+- `summary()`
+- `_make_materials()`
+- `_bind_canopy(mat, man)`
+- `_bind_rank(map_seed, half)`
+- `has_canopy()`
+- `has_grass_skirt()`
+- `_east()`
+- `_east_apply(mat)`
+- `_east_shader()`
+- `_east_towns(vp)`
+- `_east_paths(half)`
+- `_east_walk(segs, a, b, rects)`
+- `_east_crosses(r, p, q)`
+- `_foot_shader()`
+- `_skirt_shader()`
+- `far_material()`
+- `_bind(mat, keys)`
+- `_uniforms(mat, vals)`
 
 </details>
 
-### /root/Main/TesterMenu/@Control@1327/@TextureRect@1330
-class `TextureRect` · script `-`  
+### /root/Main/Arena/Skin/Drift202
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/MenuLogo
-class `TextureRect` · script `-`  
+### /root/Main/Arena/Skin/Drift203
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@Label@1331
-class `Label` · script `-`  
+### /root/Main/Arena/Skin/Drift206
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@ColorRect@1332
-class `ColorRect` · script `-`  
+### /root/Main/Arena/Skin/Drift207
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333
-class `VBoxContainer` · script `-`  
+### /root/Main/Arena/Skin/Drift224
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1334
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift225
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1335
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift226
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1336
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift231
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1337
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift248
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1338
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift249
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Control@1339
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift250
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1340
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift251
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Button@1341
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift253
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Control@1342
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift254
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Label@1343
-class `Label` · script `-`  
+### /root/Main/Arena/Skin/Drift272
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1333/@Label@1344
-class `Label` · script `-`  
+### /root/Main/Arena/Skin/Drift273
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1345
-class `VBoxContainer` · script `-`  
+### /root/Main/Arena/Skin/Drift274
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1345/@Label@1346
-class `Label` · script `-`  
+### /root/Main/Arena/Skin/Drift275
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1345/@Control@1347
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift276
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1345/@HBoxContainer@1402
-class `HBoxContainer` · script `-`  
+### /root/Main/Arena/Skin/Drift277
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1345/@Control@1405
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift278
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1345/@Button@1406
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift296
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407
-class `VBoxContainer` · script `-`  
+### /root/Main/Arena/Skin/Drift297
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Label@1408
-class `Label` · script `-`  
+### /root/Main/Arena/Skin/Drift298
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Control@1409
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift299
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@MarginContainer@1411
-class `MarginContainer` · script `-`  
+### /root/Main/Arena/Skin/Drift300
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Control@1412
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift301
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Button@1413
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift302
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Button@1414
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift320
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Control@1415
-class `Control` · script `-`  
+### /root/Main/Arena/Skin/Drift321
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1407/@Button@1416
-class `Button` · script `-`  
+### /root/Main/Arena/Skin/Drift322
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@ScrollContainer@1420
-class `ScrollContainer` · script `-`  
+### /root/Main/Arena/Skin/Drift323
+class `MeshInstance3D` · script `-`  
 0 properties · 0 methods · signals: none
 
-### /root/Main/TesterMenu/@Control@1327/@ScrollContainer@1420/@MarginContainer@1421
-class `MarginContainer` · script `-`  
-1 properties · 2 methods · signals: none
+### /root/Main/Arena/Skin/Drift324
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Drift325
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Drift346
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Drift347
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Drift348
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Drift371
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts5
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts6
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts7
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts8
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts9
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts10
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Skin/Tufts11
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### None
+class `None` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns
+class `Node3D` · script `res://scripts/world/trench_runs.gd`  
+99 properties · 211 methods · signals: none
 
 <details><summary>properties</summary>
 
 | property | type | value at dump |
 |---|---|---|
-| `solid` | float | `0.0` |
+| `half` | float | `300.0` |
+| `nt` | int | `19` |
+| `works` | Object | `<RefCounted>` |
+| `loops` | Array | `Array[12]` |
+| `build_ms` | 32 | `[45.060001373291, 7.23400020599365, 84.8970031738281, 194.57` |
+| `verts` | int | `123204` |
+| `_f` | Dictionary | `Dict[18]` |
+| `_near` | Dictionary | `Dict[18]` |
+| `_pieces` | Array | `Array[261]` |
+| `_tile_pieces` | Dictionary | `Dict[18]` |
+| `_f2` | Dictionary | `Dict[0]` |
+| `_near2` | Dictionary | `Dict[0]` |
+| `_raw` | Array | `Array[12]` |
+| `_raw_closed` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1]` |
+| `_loop_closed` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1]` |
+| `_chunk_st` | Dictionary | `Dict[9]` |
+| `_chunk_sites` | Dictionary | `Dict[9]` |
+| `_chunk_steps` | Dictionary | `Dict[9]` |
+| `_chunk_raw` | Dictionary | `Dict[9]` |
+| `_chunk_nodes` | Dictionary | `Dict[9]` |
+| `_chunk_verts` | Dictionary | `Dict[9]` |
+| `_run_boxes` | Array | `Array[29]` |
+| `_extra` | Dictionary | `Dict[0]` |
+| `_synth` | Array | `Array[0]` |
+| `_last_mat` | Object | `<ShaderMaterial>` |
+| `_last_rects` | Array | `Array[0]` |
+| `_bufs` | Dictionary | `Dict[0]` |
+| `_holes` | Array | `Array[9]` |
+| `_deck_meshes` | Array | `Array[18]` |
+| `_seed` | int | `426525` |
+| `_style` | int | `3` |
+| `_sunlit` | float | `0.6` |
+| `_mat` | Object | `<ShaderMaterial>` |
+| `_sec_fillet` | float | `0.16` |
+| `_sec_batter` | float | `0.055` |
+| `_sec_drop` | float | `0.09` |
+| `_sec_mid` | float | `0.5` |
+| `_sec_sod` | float | `0.0` |
+| `_st_indexed` | bool | `true` |
+| `_blent` | Dictionary | `Dict[12]` |
+| `_ft` | Dictionary | `Dict[12]` |
+| `_ft_mark` | Dictionary | `Dict[12]` |
+| `works_dressed_to` | int | `29` |
+| `_far_now` | bool | `false` |
+| `_far_meshes` | Array | `Array[16]` |
+| `_deck_tiles` | Dictionary | `Dict[18]` |
+| `cuts` | Array | `Array[0]` |
+| `water` | Array | `Array[0]` |
+| `_picture_owed` | Dictionary | `Dict[0]` |
+| `_pic_ok` | int | `1` |
+| `_walls_k` | Dictionary | `Dict[16]` |
+| `_prof_ok` | int | `1` |
+| `_prof_game` | Object | `<Node3D>` |
+| `_bare_frame` | int | `1704` |
+| `_bare_n` | int | `4` |
+| `_dug` | Dictionary | `Dict[128]` |
+| `_dead` | 36 | `[(16.0, 0.0, -236.0), (17.0, 0.0, -236.0), (18.0, 0.0, -236.` |
+| `_st_pos` | 35 | `[(18.40472, -236.0), (18.65268, -235.5), (18.90064, -235.0),` |
+| `_st_nrm` | 35 | `[(0.907903, -0.41918), (0.895884, -0.444289), (0.977498, -0.` |
+| `_st_run` | 30 | `[2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
+| `_st_loop` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1,` |
+| `_st_prof` | 32 | `[0.03341905400157, 0.0, 0.30000001192093, 0.0, 0.31000000238` |
+| `_st_board` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_st_grid` | Dictionary | `Dict[395]` |
+| `_dead_by_tile` | Dictionary | `Dict[18]` |
+| `_bend_geo` | Dictionary | `Dict[18]` |
+| `_chunk_ver` | Dictionary | `Dict[9]` |
+| `bend_found` | int | `64` |
+| `bend_proved` | int | `35` |
+| `bend_laid` | int | `35` |
+| `bend_fail` | Dictionary | `Dict[3]` |
+| `_dead_cells` | 30 | `[17052, 17053, 17054, 17453, 17454, 17455, 17854, 17855, 178` |
+| `_dead_cells_for` | int | `401` |
+| `_dead_cells_n` | int | `549` |
+| `_dug_tex` | Object | `<ImageTexture>` |
+| `_dug_mats` | Array | `Array[3]` |
+| `_dug_bytes` | 29 | `[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,` |
+| `_dug_px` | int | `600` |
+| `_bufs_floor` | Dictionary | `Dict[0]` |
+| `_bufs_detail` | Dictionary | `Dict[0]` |
+| `_bags_detail` | Dictionary | `Dict[0]` |
+| `_gen_ck` | 6 | `(2, 5)` |
+| `_bufs_lip` | Dictionary | `Dict[0]` |
+| `_lip_meshes` | Array | `Array[8]` |
+| `_detail_nodes` | Array | `Array[33]` |
+| `_detail_on` | bool | `true` |
+| `verts_floor` | int | `14784` |
+| `verts_detail` | int | `61092` |
+| `bar` | Object | `<RefCounted>` |
+| `_gp` | 35 | `[(-4.377416, -206.2082), (-3.193411, -206.9368), (-2.009406,` |
+| `_gadj` | Array | `Array[409]` |
+| `_gsys` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_ggrid` | Dictionary | `Dict[110]` |
+| `_grun` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `graph_ms` | float | `0.707` |
+| `_g_ok` | bool | `true` |
+| `_g_mx` | Object | `<Mutex>` |
+| `roofs` | Array | `Array[1]` |
+| `planks` | Object | `<null>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `winterise(mat, style_v)`
+- `build(w, map_half, map_seed, style_v)`
+- `_section_style()`
+- `_gen_chunk(ck)`
+- `_run_bounds()`
+- `facing_run(p)`
+- `_front_n()`
+- `_ensure_synth()`
+- `_run(ri)`
+- `_chunk_of(p)`
+- `set_extra(boxes)`
+- `_same_box(a, b)`
+- `painted_from()`
+- `is_painted(ri)`
+- `add_run(r)`
+- `_box_of(pts)`
+- `add_pieces(ri, pts)`
+- `_file_piece(rec)`
+- `remove_run(ri)`
+- `cut(r)`
+- `ridge_point(p, reach)`
+- `_update_rect(r)`
+- `_update_rect_inner(r, _us)`
+- `_chunk_rect(ck)`
+- `summary()`
+- `_rasterise()`
+- `_stamp_piece(rec, only)`
+- `_piece_rect(rec)`
+- `_tiles_only(lo, hi, only)`
+- `_blend_pairs(only)`
+- `_top_field(only)`
+- `_face_dist(k, f, gx0, gz0, i, j, off)`
+- `_node_f(gx, gz, k, f)`
+- `_seg_d2(p, a, b)`
+- `top_sdf(x, z)`
+- `_tile_of(p)`
+- `_roughen(only)`
+- `_wob_table(period, cells, weights, sd)`
+- `_tiles_over(lo, hi)`
+- `_stamp_segment(a, b, hw, ri, only)`
+- `_stamp_disc(c, r, ri, only)`
+- `_stamp_box(pts, ri, only)`
+- `_centroid(pts)`
+- `sdf(x, z)`
+- `contains(p)`
+- `floor_y(p)`
+- `tile_d(p, r)`
+- `near(p, r)`
+- `normal_at(x, z)`
+- `run_at(p)`
+- `_trace_chunk(ck)`
+- `_trace_tile(k, nxt, pos)`
+- `_cell(gx, gz, v0, v1, v2, v3, m, nxt, pos)`
+- `_edge_key(gx, gz, e)`
+- `_edge_point(x0, z0, e, v0, v1, v2, v3)`
+- `_simplify(pts)`
+- `_resample(pts, step)`
+- `_simplify_open(pts)`
+- `_resample_open(pts, step)`
+- `_sweep(pts, closed, loop_i, ck)`
+- `_dressed(ri, pf)`
+- `_dress(s0, s1, sites)`
+- `_own_timber(ri)`
+- `_log_patch(p, share)`
+- `_log_panel(a2, b2, na2, nb2, on_step, plumb, works)`
+- `_under_base(p)`
+- `_foot_bags(p2, n2)`
+- `_bag(ck, xf, shape)`
+- `_shape(h)`
+- `_slump(along, into, h)`
+- `_lip_stack(a2, b2, A, B, t, into, share)`
+- `_foot_stack(p2, n2)`
+- `_log(buf, p0, p1, r, col)`
+- `_sack(buf, c, yaw, h)`
+- `section(s, board)`
+- `_revet_kind(s)`
+- `_revet_colour(k)`
+- `_sweep_detail(pts, closed, nrm, seg_n, board, rows, fnrm, scar, fillet_c, foot_c, wall_c, kind, buf, lip)`
+- `_boarded(s, m, ri)`
+- `_room(s, m, full, top)`
+- `_lip_flat(lip, a4, b4, b5, a5)`
+- `_meet(s, m)`
+- `_floors(ck)`
+- `_post_floor(style_v)`
+- `_post_pits(ck)`
+- `_in_pits(pits, p)`
+- `_duckboards(ck)`
+- `_buf_at(ck)`
+- `_vnoise(x, z, sd)`
+- `_hp(p, sd)`
+- `_buf(p)`
+- `_commit()`
+- `_commit_chunk(ck)`
+- `_chunk_mesh(b, nm, shadows)`
+- `_lip_mesh(b, nm)`
+- `_nv(mi)`
+- `_count_verts()`
+- `use_material(m)`
+- `skip_to(m)`
+- `_far_arg(key, d)`
+- `_iota_to(n)`
+- `_own_list(n)`
+- `_flat_plain(a4, b4, b5, a5)`
+- `_off2(p, a, b)`
+- `_far_piece(pts, rows, nrm, seg_n, fv, fl, fok, fkd, buf, lip)`
+- `_far_ok(pts, rows, n, i, k, fok, kd)`
+- `_far_lay(rows, nrm, seg_n, n, i, k, fv, fl, fok, plumb, buf, lip)`
+- `_far_quad(out, a0, a1, b0, b1, toward)`
+- `_far_prove(v, a0, a1, b0, b1, pa0, pa1, pb0, pb1)`
+- `_far_list(b)`
+- `_far_keep(mi)`
+- `_far_span(span)`
+- `_region(k, iso, sgn, y, top)`
+- `_whole_in(whole_at, i0, j0, s)`
+- `_whole_squares(out, whole_at, gx0, gz0, i0, j0, s, y)`
+- `_cell_poly(out, x0, z0, g0, g1, g2, g3, y, mid)`
+- `_cross_pt(pa, ga, pb, gb)`
+- `_cell_mid(out, x0, z0, g0, g1, g2, g3, gm, y)`
+- `lay_deck(mat, rects)`
+- `_file_walls()`
+- `_file_walls_chunk(ck)`
+- `_file_wall_piece(li)`
+- `_pb()`
+- `_game_node()`
+- `_pe(key, t0)`
+- `_lay_tile(k, mat, clip, whole, sig)`
+- `_bare_now(old_mi)`
+- `_lay_picture(k, mat, clip, whole)`
+- `_picture_ok()`
+- `picture_owed()`
+- `pay_picture(all, until_us)`
+- `_next_owed(eye)`
+- `_eye_ground()`
+- `flush_picture()`
+- `_inside_rects(tris, rects)`
+- `_clip_half(poly, axis, v, keep_less)`
+- `_top_tangent()`
+- `_hole_rects()`
+- `minus_tiles(rects)`
+- `_minus_rects(rects, cut_by)`
+- `owns(x, z)`
+- `_h(a, b)`
+- `_wood(base, h)`
+- `_index_dug()`
+- `_index_dug_tile(k)`
+- `_gather_dead()`
+- `_index_stations()`
+- `_reindex_chunks(old_st)`
+- `_station_near(p)`
+- `near_dug(p, r)`
+- `bank_y(p)`
+- `lip_height(at, out)`
+- `crossing(from, to, inside_now, probe)`
+- `open_way_in(from, toward)`
+- `wall_side(p, facing, side, reach, wc)`
+- `make_slots()`
+- `_bend_slots(out)`
+- `_bends_of(r)`
+- `_along(pts, s, d)`
+- `_prove_bend(g)`
+- `_bend_no(why)`
+- `_all_channel(a, b)`
+- `stamp_defilade(map)`
+- `apply_to(mat)`
+- `_bake_dug()`
+- `_bake_dug_tile(k)`
+- `_site_slots(s0, s1)`
+- `_arc_to_end(s0, s1)`
+- `_fire_steps(sites, ck)`
+- `_posts(s0, s1, sites, ck)`
+- `_litter(s0, s1, sites, ck)`
+- `_litter_more(q, s, m3, al, basis, foot, h2, h3, buf)`
+- `_pit_bags(s0, s1, ck)`
+- `_dugout_roofs(ck)`
+- `_floor(p)`
+- `_detail(p)`
+- `_layer(bufs, p)`
+- `_layer_at(bufs, ck)`
+- `set_view_span(span)`
+- `graph_ready()`
+- `warm(g)`
+- `_build_graph()`
+- `_gjoin(id)`
+- `_gnode(p, key_of, ri)`
+- `_glink(a, b)`
+- `_gnearest(p, reach, visible)`
+- `_gnearest_in(p, reach, visible)`
+- `route(from, to, team)`
+- `system_at(p)`
+- `nodes_near(p, r)`
+- `under_roof(feet, burst)`
+- `gate(sys, inside, outside)`
+- `_gate_once(sys, inside, outside, shut)`
+- `_astar(s, t, bl)`
+- `_straighten(pts)`
+- `_lane(pts)`
+- `_ease(p)`
+- `_turn_at(a, b, c)`
+- `_despike(pts)`
+- `_unfold(lane, pts, dirs)`
+- `line_dips(a, b)`
+- `_clear(a, b, margin)`
+- `_wall_dist(p, dirv)`
+- `lip_site(p, prefer, reach)`
+- `bag_material()`
+- `bag_tone()`
+- `barred_at(p, slack)`
+- `tangent_at(p)`
+- `junction_near(p, r)`
+- `mark_roof(b)`
+- `roof_off(b)`
+
+</details>
+
+### /root/Main/Arena/TrenchRuns/Works_4_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_4_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Detail_4_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_4_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_4_1_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_4_1_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_4_1_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_4_1_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_5_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_5_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Detail_5_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_5_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_1_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_1_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_1_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_1_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_4_0
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_4_0
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_4_0
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_3_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_3_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Detail_3_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_3_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_1_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_1_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_1_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_1_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_3_2
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_3_2
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Detail_3_2
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_3_2
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_2_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_2_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_2_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_3_2_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_5_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_5_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Detail_5_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_5_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_7_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_7_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_7_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_5_7_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_6_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Floor_6_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Detail_6_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Lip_6_7
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_6_7_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Bags_6_7_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/TrenchRuns/Works_2_5
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### None
+class `None` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1941
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1943
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1945
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1947
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1949
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1951
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1953
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1955
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1957
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1959
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1961
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1963
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1965
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1967
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1969
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1971
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1973
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1975
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1977
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1979
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/FloorBody/@CollisionShape3D@1981
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1983
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1983/@CollisionShape3D@1982
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1985
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1985/@CollisionShape3D@1984
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1987
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1987/@CollisionShape3D@1986
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1989
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1989/@CollisionShape3D@1988
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1991
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1991/@CollisionShape3D@1990
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1993
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1993/@CollisionShape3D@1992
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1995
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1995/@CollisionShape3D@1994
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1997
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1997/@CollisionShape3D@1996
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1999
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@1999/@CollisionShape3D@1998
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2001
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2001/@CollisionShape3D@2000
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2003
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2003/@CollisionShape3D@2002
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2005
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2005/@CollisionShape3D@2004
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2007
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2007/@CollisionShape3D@2006
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2009
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2009/@CollisionShape3D@2008
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2011
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2011/@CollisionShape3D@2010
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2013
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2013/@CollisionShape3D@2012
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2015
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2015/@CollisionShape3D@2014
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2017
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2017/@CollisionShape3D@2016
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2019
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2019/@CollisionShape3D@2018
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2021
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2021/@CollisionShape3D@2020
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2023
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2023/@CollisionShape3D@2022
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2025
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2025/@CollisionShape3D@2024
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2027
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2027/@CollisionShape3D@2026
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2029
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2029/@CollisionShape3D@2028
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2031
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2031/@CollisionShape3D@2030
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2033
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2033/@CollisionShape3D@2032
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2035
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2035/@CollisionShape3D@2034
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2037
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2037/@CollisionShape3D@2036
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2039
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2039/@CollisionShape3D@2038
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2041
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2041/@CollisionShape3D@2040
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2043
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2043/@CollisionShape3D@2042
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2045
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2045/@CollisionShape3D@2044
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2047
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2047/@CollisionShape3D@2046
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2049
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2049/@CollisionShape3D@2048
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2051
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2051/@CollisionShape3D@2050
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2053
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2053/@CollisionShape3D@2052
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2055
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2055/@CollisionShape3D@2054
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Rocks0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Rocks1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Rocks2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/Rocks3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2057
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2057/@CollisionShape3D@2056
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2059
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2059/@CollisionShape3D@2058
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2061
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2061/@CollisionShape3D@2060
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2063
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2063/@CollisionShape3D@2062
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2065
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2065/@CollisionShape3D@2064
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2067
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Arena/@StaticBody3D@2067/@CollisionShape3D@2066
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### None
+class `None` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Cover
+class `Node` · script `res://scripts/ai/cover_system.gd`  
+21 properties · 30 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `points` | Array | `Array[4552]` |
+| `moving` | Array | `Array[66]` |
+| `_solids` | Array | `Array[2755]` |
+| `_solid_at` | Dictionary | `Dict[2755]` |
+| `_solid_at_n` | int | `2755` |
+| `_bounds` | float | `298.9` |
+| `_bins` | Dictionary | `Dict[827]` |
+| `_cur_box` | int | `2839` |
+| `_cur_window` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_scope` | Array | `Array[0]` |
+| `_scoped` | bool | `false` |
+| `_of_box` | Dictionary | `Dict[1802]` |
+| `_scope_grid` | Dictionary | `Dict[145]` |
+| `_scope_grid_ok` | bool | `true` |
+| `_trench_solids` | Array | `Array[0]` |
+| `_solid_bins` | Dictionary | `Dict[903]` |
+| `_solid_bins_ok` | bool | `false` |
+| `_dug_at` | int | `4443` |
+| `_dug_list` | Array | `Array[112]` |
+| `_dug_prev` | Object | `<RefCounted>` |
+| `_binned` | int | `4552` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `generate(boxes, bounds, extra, extra_points, sliced)`
+- `rebuild_boxes(all_boxes, ids)`
+- `_take_out(p)`
+- `_grid_add(s)`
+- `_scope_build()`
+- `set_solids(hit)`
+- `_set_solid(s, b)`
+- `_generate_for_box(b)`
+- `_tree_slot(b)`
+- `add_static(pts)`
+- `remove_static(pts)`
+- `_try_add(pos, normal, kind, lean, hw, top, edge, thick, standoff)`
+- `_blocked(p)`
+- `_bin_solids()`
+- `_scope_to(hit)`
+- `_scope_within(list, zone)`
+- `_dedupe()`
+- `update_trench(boxes, pts)`
+- `_unbin_all(list)`
+- `_old_refile()`
+- `_index()`
+- `_bin_key(p)`
+- `_bin(p)`
+- `_unbin(p)`
+- `_reindex_solids()`
+- `near(at, radius, team)`
+- `attach(who, slots, team)`
+- `detach(who)`
+- `release_all_for(who)`
+- `_now()`
+
+</details>
+
+### /root/Main/Map
+class `Node` · script `res://scripts/ai/tactical_map.gd`  
+143 properties · 172 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `N` | int | `1201` |
+| `CN` | int | `401` |
+| `HN` | int | `301` |
+| `ORIGIN` | float | `-300.1` |
+| `idle_weights` | bool | `true` |
+| `_push_row` | Dictionary | `Dict[0]` |
+| `_row_hash` | Dictionary | `Dict[2]` |
+| `grids` | Dictionary | `Dict[2]` |
+| `_active` | Object | `<AStarGrid2D>` |
+| `mass_pathing` | bool | `false` |
+| `water_detours` | bool | `false` |
+| `_coarse_grids` | Dictionary | `Dict[1]` |
+| `_active_coarse` | Object | `<null>` |
+| `_coarse_walkable` | 29 | `[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
+| `_coarse_rep` | 32 | `[-298.480010986328, -298.480010986328, -297.100006103516, -2` |
+| `_coarse_links` | 30 | `[0, 1, 0, 301, 0, 302, 1, 2, 1, 302, 1, 303, 1, 301, 2, 3, 2` |
+| `_coarse_components` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_active_team` | int | `1` |
+| `_coarse_cache` | Dictionary | `Dict[0]` |
+| `fine_budget` | int | `3` |
+| `veh_budget` | int | `1` |
+| `fine_spent_us` | int | `0` |
+| `path_fine_worst_us` | int | `0` |
+| `path_fine_total_us` | int | `0` |
+| `want_exact` | bool | `false` |
+| `last_path_deferred` | bool | `false` |
+| `last_path_failed` | bool | `false` |
+| `last_path_ok` | bool | `true` |
+| `last_path_partial` | bool | `false` |
+| `path_direct` | int | `0` |
+| `path_coarse` | int | `0` |
+| `path_cache_hits` | int | `0` |
+| `path_fine` | int | `53` |
+| `path_local_repair` | int | `0` |
+| `path_exact_rescue` | int | `0` |
+| `path_defer` | int | `0` |
+| `path_coarse_rejects` | int | `0` |
+| `path_disconnected` | int | `0` |
+| `path_mass_direct` | int | `0` |
+| `path_mass_reject` | int | `0` |
+| `solid` | 29 | `[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
+| `veh_solid` | 29 | `[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
+| `veh_only` | 29 | `[]` |
+| `block_mask` | 29 | `[]` |
+| `inf_only` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `clearance` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
+| `_veh_grid` | Object | `<AStarGrid2D>` |
+| `veh_paths` | int | `1` |
+| `veh_fallbacks` | int | `0` |
+| `drivable` | float | `0.90817047409146` |
+| `sight_block` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `danger` | Dictionary | `Dict[2]` |
+| `hazard` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
+| `hazard_owner` | int | `-1` |
+| `fire` | Dictionary | `Dict[0]` |
+| `defilade` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_bounds` | float | `298.9` |
+| `_dirty` | Dictionary | `Dict[2]` |
+| `_applied` | Dictionary | `Dict[2]` |
+| `_next_push` | Dictionary | `Dict[2]` |
+| `_fire_t` | float | `0.21666666666667` |
+| `_boxes` | Array | `Array[2633]` |
+| `_danger_seen` | 30 | `[]` |
+| `_danger_sweep_id` | int | `0` |
+| `_danger_dx` | 30 | `[-1, 0, 1, -1, 1, -1, 0, 1, -2, -1, 0, 1, 2, -2, 2, -2, 2, -` |
+| `_danger_dy` | 30 | `[-1, -1, -1, 0, 0, 1, 1, 1, -2, -2, -2, -2, -2, -1, -1, 0, 0` |
+| `_danger_parent_dx` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, 1, 1, -1, 1, -1, 1, -1, ` |
+| `_danger_parent_dy` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, 0, 0, 1` |
+| `_danger_weight` | 33 | `[0.86357864376269, 0.9025, 0.86357864376269, 0.9025, 0.9025,` |
+| `_danger_jobs` | Dictionary | `Dict[0]` |
+| `_danger_job_order` | Array | `Array[0]` |
+| `_danger_job_cursor` | int | `0` |
+| `big` | bool | `false` |
+| `_mb_n` | int | `0` |
+| `_mb_near` | 29 | `[]` |
+| `_sb_n` | int | `0` |
+| `_sb_solid` | 29 | `[]` |
+| `_sb_tight` | 29 | `[]` |
+| `_hier_node` | 30 | `[]` |
+| `_hull_node` | 30 | `[]` |
+| `build_ms` | Dictionary | `Dict[7]` |
+| `path_window` | int | `0` |
+| `path_long` | int | `0` |
+| `path_partial` | int | `0` |
+| `path_leg_fix` | int | `0` |
+| `_lanes` | Array | `Array[0]` |
+| `box_index` | Object | `<Node3D>` |
+| `_comp_alias` | Dictionary | `Dict[0]` |
+| `sync_spent_us` | int | `0` |
+| `_route_short` | bool | `false` |
+| `_fine_cache` | Dictionary | `Dict[0]` |
+| `VN` | int | `301` |
+| `_hull_graph` | Object | `<AStar2D>` |
+| `_hull_rep` | 32 | `[inf, inf, inf, inf, inf, inf, inf, inf, inf, inf, inf, inf,` |
+| `_hull_room` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
+| `_hull_comp` | 30 | `[-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,` |
+| `_hull_alias` | Dictionary | `Dict[0]` |
+| `_hull_next_label` | int | `229` |
+| `_hull_refused` | Dictionary | `Dict[0]` |
+| `_hull_unreachable` | bool | `false` |
+| `_hull_miss` | 21 | `` |
+| `_hull_exact_cells` | int | `0` |
+| `_hull_exact_reached` | bool | `false` |
+| `_hull_partial` | bool | `false` |
+| `_hull_refuge` | Dictionary | `Dict[0]` |
+| `_hull_relabel_active` | bool | `false` |
+| `_hull_relabel_start` | int | `-1` |
+| `_hull_relabel_queue` | 30 | `[]` |
+| `_hull_relabel_head` | int | `0` |
+| `_hull_relabel_mark` | 30 | `[]` |
+| `_hull_relabel_pass` | int | `0` |
+| `_hull_relabel_us` | int | `0` |
+| `_hull_relabel_slices` | int | `0` |
+| `hull_route_partial` | int | `0` |
+| `hull_relabels` | int | `0` |
+| `hull_routes` | int | `1` |
+| `hull_route_us` | int | `2045` |
+| `hull_route_worst_us` | int | `2045` |
+| `hull_route_misses` | int | `0` |
+| `hull_route_refused` | int | `0` |
+| `hull_build_ms` | float | `482.042` |
+| `hull_exact_n` | int | `0` |
+| `hull_exact_us` | int | `0` |
+| `hull_exact_worst_us` | int | `0` |
+| `_fire_live` | Dictionary | `Dict[0]` |
+| `_fire_seen` | Dictionary | `Dict[0]` |
+| `_hull_merged` | 29 | `[]` |
+| `_hier_merged` | 29 | `[]` |
+| `_hier_bn` | int | `0` |
+| `_nonunit` | Dictionary | `Dict[0]` |
+| `_danger_touch` | Dictionary | `Dict[0]` |
+| `_danger_spare` | Dictionary | `Dict[0]` |
+| `_danger_spare_touch` | Dictionary | `Dict[0]` |
+| `_hazard_live` | 30 | `[]` |
+| `_hazard_seen` | 29 | `[]` |
+| `_wmark` | 30 | `[]` |
+| `_wmark_id` | int | `0` |
+| `_big_pass` | Dictionary | `Dict[0]` |
+| `_big_pass_team` | int | `-1` |
+| `_win` | Object | `<null>` |
+| `_win_veh` | Object | `<null>` |
+| `_win_partial` | bool | `false` |
+| `win_us` | 30 | `[0, 0, 0, 0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_notification(what)`
+- `hier_kept()`
+- `build(boxes, bounds, carve, block)`
+- `release_step()`
+- `_build_vehicle_grid()`
+- `_block(r, clip)`
+- `close_to_hulls(r)`
+- `_block_veh(r, clip)`
+- `_block_band(pts, clip)`
+- `_block_cliff(pts, hw, clip, hws, lanes)`
+- `_ramp_lanes(block)`
+- `_lanes_near(lanes, rect)`
+- `_in_lanes(c, lanes)`
+- `_block_oriented(at, basis, size)`
+- `_oriented_bounds(at, basis, size)`
+- `carve_lane(a, b, hw)`
+- `shut_lane(a, b, hw)`
+- `_carve(r)`
+- `_spine(centre)`
+- `_carve_spine(r)`
+- `_rebuild_vehicle_region(i0, j0, i1, j1)`
+- `open_rects(rects, boxes)`
+- `_still_solid(p, boxes, r)`
+- `_breach_boxes(boxes, lo, hi, padding, sight)`
+- `dig_update(boxes, carve, region, block, veh)`
+- `rebuild_vehicle_patch(region)`
+- `_open_sight(rects, boxes)`
+- `_still_blocks_sight(p, boxes)`
+- `_grid_for(team)`
+- `prepare_mass_pathing(_teams)`
+- `_coarse_id(c)`
+- `_ensure_coarse_topology()`
+- `_build_coarse_components()`
+- `_comp_root(label)`
+- `_comp_of(id)`
+- `open_hierarchy_region(centre, radius)`
+- `_coarse_connected(aid, bid)`
+- `_coarse_link_live(aid, bid, a, b)`
+- `_merge_components(aid, bid)`
+- `_coarse_union_root(parent, at)`
+- `_coarse_grid_for(team)`
+- `_set_hierarchy_field_weight(ci, cj, weight)`
+- `_stamp_solid(c, s)`
+- `_stamp_sight(c, s)`
+- `fine_to_world(i, j)`
+- `world_to_fine(p)`
+- `world_to_coarse(p)`
+- `coarse_to_world(i, j)`
+- `world_to_hier(p)`
+- `hier_to_world(i, j)`
+- `_hier_rep_for(i, j)`
+- `covers(p)`
+- `is_solid_world(p)`
+- `nearest_free(p)`
+- `_via_the_ways(from, to, first)`
+- `find_path(from, to)`
+- `_buried(to)`
+- `_find_path_inner(from, to)`
+- `fine_key(a, b)`
+- `fine_key_10(a, b)`
+- `_fine_key(a, b)`
+- `_find_fine_path(from, to)`
+- `search_half(a, b, wide)`
+- `_bound_search(a, b, grid, blocked, wide)`
+- `_close_cell(grid, blocked, x, y, closed)`
+- `_release_bound(closed, grid)`
+- `_find_fine_path_uncached(from, to)`
+- `_nearest_free_coarse(p)`
+- `_coarse_cache_key(a, b)`
+- `warm_coarse()`
+- `warm_grids(teams)`
+- `coarse_route(from, to, _team)`
+- `led_length(from, to)`
+- `sight_clear(a, b)`
+- `_find_coarse_path(from, to)`
+- `_sidestep(a, b)`
+- `path_telemetry()`
+- `is_vehicle_blocked(p)`
+- `use_vehicle_grid()`
+- `use_hull_hierarchy()`
+- `room_at(p)`
+- `drive_clear(a, b)`
+- `_hull_line_clear(ax, az, bx, bz)`
+- `_hull_line_room(ax, az, bx, bz, need)`
+- `drive_reach(from, dir, max_d)`
+- `nearest_free_vehicle(p)`
+- `hull_route_line()`
+- `_road_field()`
+- `hull_road_k(x, z)`
+- `_hull_block_spot(bi, bj)`
+- `hull_road_weights()`
+- `_build_hull_hierarchy()`
+- `_hull_place(g, ci, cj)`
+- `_hull_link_ok(a, b)`
+- `_hull_comp_of(id)`
+- `_rebuild_hull_region(i0, j0, i1, j1)`
+- `_hull_entry(p, spots, radii)`
+- `_hull_nearest_in(p, comp)`
+- `_find_hull_route(start, goal)`
+- `_road_marks(flat)`
+- `_road_pull_ok(road, on_road, at, j, ax, az, flat)`
+- `_hull_pull(start, flat)`
+- `hull_route_round(from, to, spots, radii)`
+- `_in_spots(x, z, spots, radii)`
+- `find_vehicle_path(from, to)`
+- `_find_vehicle_path_exact(from, to, start, goal, wide)`
+- `_probe_hull_print(from, to, start, goal, hier_us, ex_us, exact, wide)`
+- `_probe_hull_rescue(from, to, start, goal, hier_us)`
+- `_probe_hull_weights(a, b)`
+- `_hull_relabel_begin(from)`
+- `hull_relabel_due()`
+- `_hull_merged_at(id)`
+- `step_hull_relabel(budget_us)`
+- `walk_clear(a, b)`
+- `update_danger(team, threats, focus)`
+- `queue_danger_update(team, threats, focus)`
+- `step_danger_updates(max_threats, budget_us)`
+- `pending_danger_threats()`
+- `_empty_danger_field()`
+- `_commit_danger(team, field)`
+- `_remove_danger_job(team)`
+- `_accumulate_danger_threat(field, tc)`
+- `_ensure_danger_stencil()`
+- `_unique_threat_cells(threats, focus)`
+- `stamp_fire(team, at, weight)`
+- `decay_fire(delta)`
+- `fire_at_point(team, p)`
+- `route_risk(team, a, b)`
+- `apply_weights(team)`
+- `_push_due(team)`
+- `_push_rows(team, j0, j1)`
+- `idle_push_weights(budget_us)`
+- `stamp_hazard(p, w, radius)`
+- `clear_hazard(owner)`
+- `clear_defilade()`
+- `stamp_defilade(p)`
+- `stamp_defilade_cells(cells)`
+- `exposure_at(team, p)`
+- `_coarse_clear(a, b)`
+- `_reset_big()`
+- `_mark(i0, j0, i1, j1)`
+- `_init_solid_big()`
+- `_near_runs()`
+- `_build_vehicle_grid_big()`
+- `_union(parent, a, b)`
+- `_hull_pid(id)`
+- `_build_hull_hierarchy_big(t0)`
+- `_split_hull_block(bi, bj)`
+- `_hier_pid(id)`
+- `_hier_block_merged(bi, bj)`
+- `_ensure_coarse_topology_big()`
+- `_split_hier_blocks(i0, j0, i1, j1)`
+- `_danger_buffer(team)`
+- `_accumulate_danger_threat_big(field, touch, tc)`
+- `_commit_danger_big(team, field, touch)`
+- `_push_weights_big(team)`
+- `_idle_push_big(deadline_us)`
+- `_big_pass_start(team)`
+- `_big_pass_step(team, deadline_us)`
+- `_window_grid(veh)`
+- `_window_rect(a, b, half)`
+- `_load_window(g, rect, blocked)`
+- `_weight_window(g, rect, team)`
+- `_weight_window_inner(g, rect, team)`
+- `_room_window(g, rect)`
+- `window_raw_path(a, b, team, half)`
+- `_big_half(a, b, wide)`
+- `_window_fine(a, b)`
+- `_toward(a, b)`
+- `_window_hull(a, b, wide)`
+- `_find_big(from, to)`
+- `_leg_fix(from, pts, idx)`
+
+</details>
+
+### /root/Main/Trench
+class `Node3D` · script `res://scripts/world/trench.gd`  
+93 properties · 270 methods · signals: work_finished
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `half` | float | `300.0` |
+| `origin` | float | `-300.6` |
+| `gn` | int | `167` |
+| `cells` | Dictionary | `Dict[0]` |
+| `cells_erased` | int | `0` |
+| `works` | Dictionary | `Dict[1]` |
+| `net_cells` | nil | `<null>` |
+| `ramps` | Dictionary | `Dict[0]` |
+| `netting` | Dictionary | `Dict[10]` |
+| `net_torn` | Dictionary | `Dict[0]` |
+| `net_team` | Dictionary | `Dict[10]` |
+| `net_hit_point` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_nets` | Object | `<Node3D>` |
+| `traps` | Dictionary | `Dict[0]` |
+| `nests` | Dictionary | `Dict[0]` |
+| `wire` | Dictionary | `Dict[0]` |
+| `mines` | Dictionary | `Dict[0]` |
+| `carves` | Array | `Array[0]` |
+| `holes` | Array | `Array[0]` |
+| `_work_mesh` | Object | `<MeshInstance3D>` |
+| `_footprint` | Object | `<MeshInstance3D>` |
+| `_work_dirty` | bool | `false` |
+| `_assign_t` | float | `0.16666666666667` |
+| `_work_t` | float | `-7.18333333333332` |
+| `slots` | Array | `Array[112]` |
+| `blockers` | Array | `Array[0]` |
+| `field` | Object | `<RefCounted>` |
+| `_mesh` | Object | `<MeshInstance3D>` |
+| `_body` | Object | `<StaticBody3D>` |
+| `_trap_mm` | Object | `<MultiMeshInstance3D>` |
+| `_trap_sig` | int | `178204988` |
+| `_solid_boxes` | Array | `Array[0]` |
+| `_solid_cells` | Dictionary | `Dict[0]` |
+| `_mat` | Object | `<ShaderMaterial>` |
+| `_prof_ok` | int | `1` |
+| `strokes` | Dictionary | `Dict[0]` |
+| `_stroke_next` | int | `1` |
+| `last_cut_ms` | float | `0.0` |
+| `last_cut_total_ms` | float | `0.0` |
+| `lines` | Dictionary | `Dict[14]` |
+| `_line_next` | int | `15` |
+| `_line_jobs` | Dictionary | `Dict[4]` |
+| `_line_grid` | Dictionary | `Dict[83]` |
+| `_line_argc` | Dictionary | `Dict[3]` |
+| `_wire_lines` | nil | `<RefCounted>` |
+| `_wire_taxed` | bool | `true` |
+| `_dig` | Object | `<RefCounted>` |
+| `_assign_since` | float | `0.33333333333333` |
+| `_near_at` | 36 | `[(100.8, 0.0, 241.2)]` |
+| `_near_reach2` | 33 | `[1600.0]` |
+| `_near_flags` | 29 | `[1]` |
+| `_near_cap` | 30 | `[6]` |
+| `_near_grid` | Dictionary | `Dict[1]` |
+| `_near_far` | Dictionary | `Dict[1]` |
+| `_near_seen` | 30 | `[0]` |
+| `_near_mark` | int | `0` |
+| `_dig_owed` | Array | `Array[0]` |
+| `runs` | Object | `<Node3D>` |
+| `fixtures` | Dictionary | `Dict[0]` |
+| `blast_tears` | int | `0` |
+| `_net_lines` | nil | `<RefCounted>` |
+| `rebuild_count` | int | `1` |
+| `_absorb_boxes` | Dictionary | `Dict[0]` |
+| `_absorb_hint` | Array | `Array[0]` |
+| `_absorb_partial` | bool | `false` |
+| `front` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_centre_cache` | Vector2 | `(0.0, 0.0)` |
+| `_centre_cache_for` | int | `-1` |
+| `_wire_rolls` | Array | `Array[0]` |
+| `_wire_mm` | Dictionary | `Dict[0]` |
+| `_wire_sig` | int | `0` |
+| `_mine_mm` | Array | `Array[2]` |
+| `_mine_sig` | int | `0` |
+| `_work_tiles` | Dictionary | `Dict[1]` |
+| `_tile_dirty` | Dictionary | `Dict[0]` |
+| `_work_redraw` | bool | `false` |
+| `_tile_of` | Dictionary | `Dict[1]` |
+| `_work_nbr` | Dictionary | `Dict[1]` |
+| `_dr_ok` | bool | `true` |
+| `_dr_keys` | Array | `Array[0]` |
+| `_dr_carves` | Array | `Array[0]` |
+| `_dr_holes` | Array | `Array[0]` |
+| `_dr_gn` | int | `167` |
+| `_dr_origin` | float | `-300.6` |
+| `_dr_half` | float | `300.0` |
+| `_dr_out` | Array | `Array[1]` |
+| `wall_contact` | Object | `<RefCounted>` |
+| `bunkers` | Array | `Array[1]` |
+| `bunker_slots` | Array | `Array[3]` |
+| `_run_slots` | Dictionary | `Dict[111]` |
+| `parapets` | Array | `Array[0]` |
+| `_parapet_works` | Dictionary | `Dict[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `deck_reach(bounds)`
+- `setup(g, bounds)`
+- `_physics_process(delta)`
+- `_pb()`
+- `_pe(key, t0)`
+- `_tick_mines(delta)`
+- `_tick_vehicle_mines(blown)`
+- `plan(c, team, meta)`
+- `plan_keyed(key, team, meta)`
+- `section_key(id, k)`
+- `is_section(c)`
+- `is_tunnel(c)`
+- `is_dug_key(c)`
+- `stroke_of(c)`
+- `plan_stroke(line, kind, front, team, meta)`
+- `dig_stroke_now(id, terrain)`
+- `dig_strokes_now(ids, terrain)`
+- `_dig_section(s, k)`
+- `_cut_stroke_ground(rect, terrain)`
+- `unplan_stroke(id)`
+- `last_hand_strokes(team)`
+- `section_near(p, reach)`
+- `stroke_order(id, near)`
+- `_section_point(c, i, focus, from)`
+- `_section_dig_point(s, k, i, focus)`
+- `_stand_shut(p)`
+- `_clear_of_stroke(s, p, need)`
+- `_stroke_clearance(s, p)`
+- `section_footing(c, here, stand)`
+- `_section_inside_end(s, k, from)`
+- `line_key(id, k)`
+- `is_line_key(c)`
+- `line_of(c)`
+- `register_line_job(job, handler)`
+- `line_handler(job)`
+- `_argc(handler, method)`
+- `plan_line(line, job, team, meta)`
+- `lay_line_now(line, job, team, meta)`
+- `lay_line_checked(pts, job, team, meta)`
+- `_plan_line(line, job, team, meta, stake)`
+- `unplan_line(id)`
+- `remove_line_section(id, k)`
+- `remove_line_sections(list, restamp)`
+- `_drop_line_if_empty(L)`
+- `line_near(p, reach, laid)`
+- `line_crowds(p, reach, job)`
+- `_line_section_at(L, a)`
+- `_grid_keys(p, reach)`
+- `_index_line(L)`
+- `_unindex_line(L)`
+- `line_order(id, near)`
+- `_line_mid(c)`
+- `_line_axis(c)`
+- `_line_point(c, i, focus, _from)`
+- `nav_blocks()`
+- `_announce_lines(rect, ids)`
+- `_line_patch(patches, r, ids)`
+- `_draw_line_section(c, done, v, n, cl)`
+- `plan_site(c, team, meta, within)`
+- `plan_job(c, kind, team, extra, judged)`
+- `_crew_cap(c)`
+- `_call_range(c)`
+- `_work_rate()`
+- `site_hands(n, meta)`
+- `build_follow()`
+- `_chosen(c)`
+- `_crowds(c)`
+- `can_place_job(c, kind)`
+- `_staked_job(c, kind)`
+- `staked_wall(c)`
+- `job_at(c)`
+- `_finish_job(c, meta)`
+- `unplan(c)`
+- `staked(c)`
+- `work_progress(c)`
+- `dig_stand(c, i, from)`
+- `dig_focus(c, i, from)`
+- `_site_stand(c)`
+- `can_dig_from_inside(c, from)`
+- `_inside_work_neighbor(c, from)`
+- `_inside_dig_point(c, n, i, focus)`
+- `_dig_point(c, i, offset)`
+- `_work_axis(c)`
+- `crew_index(c, s)`
+- `_release_crew(c)`
+- `_assign_crews()`
+- `_crew_open(live, hiring)`
+- `_crew_free(s, live, hiring)`
+- `_crew_pick_old(s, br, open)`
+- `_crew_near(open)`
+- `_crew_pick(s, br, open)`
+- `_crew_take(s, br, c, follows)`
+- `next_work(team, at, r)`
+- `_same_storey_work(c, at, order_at)`
+- `_is_site(c)`
+- `_ordered_to(br, c)`
+- `_tick_works(delta)`
+- `machine_work(c, amount)`
+- `machine_site(c, hands, delta)`
+- `machine_on(c)`
+- `build_now(keys)`
+- `finish_owed(one)`
+- `finish_works(done)`
+- `cell_of(p)`
+- `centre_of(c)`
+- `_section_mid(c)`
+- `_section_axis(c)`
+- `has(c)`
+- `in_bounds(c)`
+- `contains_point(p)`
+- `floor_y(p)`
+- `has_channels()`
+- `traversal_between(from, to, inside_now, probe)`
+- `_lattice_traversal(from, to, inside_now, probe)`
+- `_runs_clear(c, clear)`
+- `can_place(c)`
+- `_box_near(w, r)`
+- `dead_box_fix()`
+- `blocked_at(w, r)`
+- `_on_point(w, r)`
+- `_on_way(w, r)`
+- `place(c)`
+- `erase_cell(c)`
+- `remove_traps(c)`
+- `old_trap_bugs()`
+- `can_place_surface(c, ignore_walls, ignore_traps, way_ok)`
+- `can_place_nest(c, over_ok)`
+- `nest_over_channel(c)`
+- `nest_lip(at, team, prefer, ignore)`
+- `plan_lip_nest(site, team, yaw)`
+- `can_place_netting(c)`
+- `place_wire(c)`
+- `place_mine(c, team)`
+- `place_netting(c, team)`
+- `place_traps(c)`
+- `_register_traps(c)`
+- `material()`
+- `dump_error(at, team)`
+- `dump_anchor(at, team)`
+- `plan_dump(at, team, work, crew)`
+- `_make_dump(c, team, meta)`
+- `sync_fixtures()`
+- `finish_dump_now(d)`
+- `fixture_at(c)`
+- `dumps_of(team)`
+- `clear_fixtures()`
+- `note_nest(c, nest)`
+- `remove_nest(c)`
+- `_traps_axis(c)`
+- `net_hit(a, b)`
+- `strip_net(c)`
+- `take_net(c)`
+- `net_blast(at, breach_r)`
+- `blast_nets(at, reach)`
+- `nets()`
+- `net_lines()`
+- `net_barred(p, slack)`
+- `net_leg_barred(a, b)`
+- `net_off_band(p)`
+- `net_band_opened(rects)`
+- `nets_changed(c)`
+- `nets_owed()`
+- `pay_nets()`
+- `nets_near(at, reach)`
+- `under_net(feet)`
+- `net_between(feet, at)`
+- `hides_from_above(feet, at)`
+- `speed_scale_at(p)`
+- `blast_shelter(burst, feet)`
+- `_earth_shelter(burst, feet)`
+- `sheltered(feet)`
+- `under_roof(feet, burst)`
+- `near_dug(p, r)`
+- `cells_near(p, r)`
+- `nearest_cell(p, r)`
+- `passable(c)`
+- `route(from, to, budget)`
+- `_route_scan(from, to, budget)`
+- `pieces(of)`
+- `line(a, b)`
+- `rebuild()`
+- `_absorb(hint, partial)`
+- `_rect_pts(x, z, ex, ez)`
+- `stamp_fields()`
+- `_degree(c)`
+- `_components()`
+- `_build_floor(c, w, v, n, cl, shapes)`
+- `_build_wall(c, w, di, v, n, cl, shapes)`
+- `step_side(c)`
+- `_build_fire_step(c, di, w, out, along, v, n, cl, shapes)`
+- `_build_parapet(c, di, w, out, along, v, n, cl)`
+- `_profile_at(flat, out, along, u, di)`
+- `_ridge(run, di)`
+- `_has_wall(c, di)`
+- `mount_cap_top(di)`
+- `_build_revetment(c, di, w, out, along, v, n, cl)`
+- `_build_sandbags(c, di, foot, out, along, v, n, cl)`
+- `_build_traps(c, w, v, n, cl, frac)`
+- `_trap_spots(c, w, frac)`
+- `_setup_traps()`
+- `_flush_traps()`
+- `_trap_xf(t)`
+- `_build_hedgehog(at, yaw, h, v, n, cl)`
+- `_build_tooth(at, yaw, h, v, n, cl)`
+- `_build_coil(c, w, ax, phase01, v, n, cl)`
+- `_wire_roll(variant)`
+- `_flush_wire()`
+- `_flush_mines()`
+- `_wire_axis(c)`
+- `_mine_shape(spotted)`
+- `_mine_lie(c)`
+- `_push_mine(v, n, cl, w, lie, col)`
+- `_push_band(v, n, cl, w, lie, a, b, col, segs, kind)`
+- `_rebuild_works()`
+- `_work_tile(c)`
+- `_mark_work(c)`
+- `_mark_staked(c, staked)`
+- `_mark_line(L)`
+- `_nbr_sig(c)`
+- `_commit_tile(t, v, n, cl)`
+- `_works_mesh(v, n, cl)`
+- `works_arrays(keys)`
+- `works_meshes()`
+- `_draw_work(c, v, n, cl)`
+- `_draw_section(c, done, v, n, cl)`
+- `_draw_job(c, w, job, done, v, n, cl)`
+- `_wood(base, h)`
+- `_hash01(a, b, c)`
+- `_axis_size(out, _along, t, h, l)`
+- `_build_slots(c, w)`
+- `_straight(open)`
+- `_commit(v, n, cl, shapes)`
+- `_index_solids(shapes)`
+- `solids_near(at, radius)`
+- `walkable_rects()`
+- `deck_rects()`
+- `deck_rects_ref()`
+- `_minus_carves(rects)`
+- `on_carve(p)`
+- `_carve_near(w, pad)`
+- `_push_quad(v, n, cl, a, b, c, d, col, want, kind)`
+- `_push_cap(v, n, cl, pts, col, want, kind)`
+- `_push_box(v, n, cl, centre, size, col, basis, kind)`
+- `wall_beside(p, facing, side, reach)`
+- `lip_grip_height(_at, out)`
+- `drawn_ground_y(p)`
+- `_bank_y(c, di, p, w)`
+- `_station_run(w, ox, oz, k)`
+- `_ridge4(run, di)`
+- `_taper(k, lo_cap, hi_cap)`
+- `_profile_y(r, x, f)`
+- `add_bunker(b)`
+- `drop_bunker(b)`
+- `refresh_bunker_slots()`
+- `_under_bunker(p)`
+- `plan_sandbags(at, team)`
+- `stake_sandbags(at, team)`
+- `_parapet_for(c)`
+- `_make_parapet(c, meta, team)`
+- `parapet_progress(c, f)`
+- `_raise_parapet(c, meta)`
+- `_drop_parapet_work(c)`
+- `add_parapet(p)`
+- `drop_parapet(p)`
+- `parapet_at(pos)`
+- `parapet_near(p, r)`
+- `gun_near(p, r)`
+- `_exit_tree()`
+- `clear_parapets()`
+- `bunker_over(feet)`
+
+</details>
+
+### /root/Main/Trench/TrenchMesh
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrenchWorks
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrenchWorks/Tile_4_10
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WorkFootprint
+class `MeshInstance3D` · script `res://scripts/world/work_footprint.gd`  
+9 properties · 21 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `_key` | int | `47309904` |
+| `_v` | 36 | `[]` |
+| `_cl` | 37 | `[]` |
+| `_fill_of` | Dictionary | `Dict[0]` |
+| `_fill_order` | Array | `Array[0]` |
+| `_edges_sig` | 30 | `[]` |
+| `_edges_v` | 36 | `[]` |
+| `_edges_cl` | 37 | `[]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(g)`
+- `_viewer()`
+- `rebuild(t)`
+- `accent(team)`
+- `_draw_all(t, who)`
+- `_collect(t, who, c, runs_seen, fills, edges)`
+- `_sig_of(t, who)`
+- `_draw_kept(t, who)`
+- `_group(meta)`
+- `_site_node(meta)`
+- `_site_size(o)`
+- `_tri(a, b, c, col)`
+- `_quad(a, b, c, d, col)`
+- `_rect_fill(r, done, col)`
+- `_rect_edges(r, open, col)`
+- `_normals(pts)`
+- `_band(pts, nrm, off0, off1, col)`
+- `_section_fill(s, k, done, col, fills)`
+- `_line_plan(t, c, done, col, fills, edges)`
+- `_ribbon_edges(pts, hw, col, cap_a, cap_b)`
+- `_closed(s, done, col, fills, edges)`
+
+</details>
+
+### /root/Main/Trench/TrenchMines
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrenchMinesFound
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TankTraps
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrenchBody
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16748
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16749
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16750
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16751
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16752
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16753
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16754
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16755
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16756
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16757
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16758
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16759
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16760
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16761
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/TrapLines/@CollisionShape3D@16762
+class `CollisionShape3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/DitchLines
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Ditches
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WireLine_2_1_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WireLine_2_1_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WireLine_3_4_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WireLine_3_4_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WireLine_1_3_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/WireLine_1_3_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Nets
+class `Node3D` · script `res://scripts/world/run_nets.gd`  
+12 properties · 35 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `tn` | Object | `<Node3D>` |
+| `_mis` | Dictionary | `Dict[4]` |
+| `_dirty` | Dictionary | `Dict[0]` |
+| `_wip` | Object | `<null>` |
+| `_wip_sig` | String | `` |
+| `_wip_t` | int | `0` |
+| `_box` | 7 | `[P: (-136.6501, -232.5565), S: (192.7771, 419.5554)]` |
+| `_box_dirty` | bool | `false` |
+| `builds` | int | `7` |
+| `last_build_us` | int | `8` |
+| `worst_build_us` | int | `3618` |
+| `total_build_us` | int | `10162` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(t)`
+- `_lines()`
+- `_chunk(c)`
+- `is_lattice(c)`
+- `_has(c)`
+- `axis_of(c)`
+- `_ax(axis)`
+- `front_of(c, axis)`
+- `_opts(c, axis)`
+- `cloth_y(c, p)`
+- `_bounds()`
+- `_far(p)`
+- `cover_at(p, torn_too)`
+- `under(feet)`
+- `over(burst)`
+- `side_of(burst)`
+- `shelters(burst, feet)`
+- `torn_by(at, reach)`
+- `hides(feet, at)`
+- `hit(a, b, at)`
+- `changed(c)`
+- `changed_all()`
+- `_deferred()`
+- `owed()`
+- `pay()`
+- `pay_all()`
+- `_style()`
+- `_faction(team)`
+- `_build_chunk(ck)`
+- `_peg_ok(p)`
+- `_wip_sig_now()`
+- `_wip_owed()`
+- `_build_wip()`
+- `near(at, reach)`
+- `meshes()`
+
+</details>
+
+### /root/Main/Trench/Nets/NetChunk_5_1
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Nets/NetChunk_3_2
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Nets/NetChunk_6_8
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Nets/NetChunk_2_5
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Rats
+class `Node3D` · script `res://scripts/world/trench_rats.gd`  
+48 properties · 59 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `runs` | Object | `<Node3D>` |
+| `rats` | Array | `Array[10]` |
+| `_b_hole` | 36 | `[(18.8968, -0.963641, -228.5001), (14.947, -0.971576, -233.9` |
+| `_b_door` | 36 | `[(19.09265, -1.2, -228.5949), (15.16255, -1.2, -234.0987), (` |
+| `_b_nrm` | 35 | `[(-0.900049, 0.435788), (-0.899991, 0.435908), (-0.334445, -` |
+| `_b_want` | 30 | `[3, 1, 2, 1, 1, 1, 1, 3, 3, 1, 3, 3, 3, 3, 2, 1, 3, 2, 1, 1,` |
+| `_b_ready` | 32 | `[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,` |
+| `_b_chunk` | Array | `Array[31]` |
+| `_b_alive` | 29 | `[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,` |
+| `_b_key` | Dictionary | `Dict[31]` |
+| `_door_grid` | Dictionary | `Dict[31]` |
+| `_mm` | Object | `<MultiMesh>` |
+| `_mmi` | Object | `<MultiMeshInstance3D>` |
+| `_holes` | Object | `<MultiMesh>` |
+| `_holes_mi` | Object | `<MultiMeshInstance3D>` |
+| `_mat` | Object | `<ShaderMaterial>` |
+| `_hole_mat` | Object | `<ShaderMaterial>` |
+| `_finding_home` | bool | `false` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_chunk_seen` | Dictionary | `Dict[9]` |
+| `_redo` | Array | `Array[0]` |
+| `_redo_at` | int | `0` |
+| `_redo_hot` | int | `0` |
+| `_scan_at` | float | `76.827` |
+| `_rehome_at` | float | `77.608` |
+| `_sync_at` | float | `77.133` |
+| `_log_at` | float | `0.0` |
+| `_holes_due` | float | `inf` |
+| `_first_fill` | bool | `false` |
+| `_threats` | 38 | `[]` |
+| `_food` | 36 | `[]` |
+| `_last_pos` | Dictionary | `Dict[0]` |
+| `_sound_seen` | Dictionary | `Dict[0]` |
+| `_next` | int | `0` |
+| `_dirty` | bool | `false` |
+| `_buf` | 32 | `[-0.60539942979813, 0.0, -0.91839301586151, -62.103424072265` |
+| `plans` | int | `25` |
+| `plan_us` | int | `1474` |
+| `scares` | int | `0` |
+| `heard_n` | int | `0` |
+| `uploads` | int | `24` |
+| `_stage` | String | `` |
+| `_stage_at` | Vector3 | `(inf, inf, inf)` |
+| `_stage_t` | float | `0.0` |
+| `_stage_every` | float | `7.0` |
+| `_stage_zoom` | float | `7.5` |
+| `_staged` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `now()`
+- `setup(g, r, map_seed)`
+- `_build_draw()`
+- `_find_burrows(first)`
+- `_key(p)`
+- `_evict(r)`
+- `_add_burrow(i, ck, ready_at)`
+- `_upload_holes()`
+- `_live(b, t)`
+- `_rehome(t)`
+- `_spare(fx, reach)`
+- `_home_on(r, b, t)`
+- `_out_already(r, b, t)`
+- `_focus()`
+- `_view_reach()`
+- `_on_screen(p)`
+- `_nrm(p)`
+- `_tangent(p, side)`
+- `_lane_at(p)`
+- `_along(p, side, lane, step)`
+- `_across(p)`
+- `_yaw_of(dir)`
+- `_wall_seen(p)`
+- `_set_leg(r, from, yaw, t, dur, dist, rise, act, ease)`
+- `_stride(pace)`
+- `_ease_s(u, ease)`
+- `pos_at(r, t)`
+- `_run_on(r, t, pace)`
+- `_step_to(r, t, to, pace)`
+- `_idle(r, t, food)`
+- `idle_step()`
+- `_decide(r, t)`
+- `_decide_in(r, t)`
+- `_decide_out(r, t)`
+- `_decide_flee(r, t)`
+- `_decide_home(r, t)`
+- `_hole_along(p, side, reach, t)`
+- `_door_near(q, t, r)`
+- `_at_door(r, t)`
+- `_go_in(r, t)`
+- `_nearest_burrow(p)`
+- `_scan(t)`
+- `_frighten(r, t, from, loud)`
+- `_blocked(p, side)`
+- `_danger_at(p, extra)`
+- `_food_near(p)`
+- `heard(at, loud)`
+- `_upload()`
+- `out_count()`
+- `burrow_count()`
+- `summary()`
+- `_hash2(a, b)`
+- `rat_mesh()`
+- `_band(idx, a, b, n)`
+- `_cap(idx, ring, tip, n)`
+- `hole_mesh()`
+- `_stage_args()`
+- `_process(delta)`
+- `_stage_frame()`
+
+</details>
+
+### /root/Main/Trench/Rats/Rats
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Trench/Rats/RatHoles
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Helipads
+class `Node3D` · script `res://scripts/world/helipad.gd`  
+3 properties · 8 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_mats` | Dictionary | `Dict[0]` |
+| `pads` | Array | `Array[0]` |
+| `spots` | 36 | `[]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `mark(at, team)`
+- `nearest(to, _team)`
+- `move(from, to)`
+- `clear()`
+- `_material(team)`
+- `_shared_tex()`
+- `_band(t, lo, hi, soft)`
+- `_step(limit, t, soft)`
+
+</details>
+
+### /root/Main/Walls
+class `Node3D` · script `res://scripts/world/wall_net.gd`  
+4 properties · 28 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `trench` | Object | `<Node3D>` |
+| `segs` | Dictionary | `Dict[0]` |
+| `_dirty` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(g, t)`
+- `has(c)`
+- `team_of(c)`
+- `target_at(c)`
+- `cell_of_body(body)`
+- `face_normal(c)`
+- `can_place(c)`
+- `raise_wall(c, team)`
+- `_rebuild_around(c)`
+- `_arms(c)`
+- `_drawn_arms(c)`
+- `_rebuild(c)`
+- `_slab(batch, mat, at, size, top, chamfer, from)`
+- `_wire_run(batch, mat, start, dir, length, top, _c)`
+- `_bracket(batch, mat, mid, d, top)`
+- `_spall(batch, mid, arms, h, bite, trim)`
+- `_lone_axis(c)`
+- `_centre(c)`
+- `_volumes(arms, h)`
+- `_register(c, s, arms, h)`
+- `_drop_boxes(s)`
+- `_evict(c)`
+- `_rects_near(c)`
+- `take_blast(at, radius, power)`
+- `_crumble(c)`
+- `hits_on(c)`
+- `demolish(c)`
+- `tally()`
+
+</details>
+
+### /root/Main/Tunnels
+class `Node3D` · script `res://scripts/world/tunnel_net.gd`  
+34 properties · 106 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `trench` | Object | `<Node3D>` |
+| `cells` | Dictionary | `Dict[0]` |
+| `entrances` | Array | `Array[0]` |
+| `fixtures` | Dictionary | `Dict[0]` |
+| `tmap` | Object | `<Node>` |
+| `cover` | Object | `<Node>` |
+| `view_below` | bool | `false` |
+| `fog` | Object | `<RefCounted>` |
+| `dig` | Object | `<RefCounted>` |
+| `_mat` | Object | `<null>` |
+| `_mat_above` | Object | `<null>` |
+| `_cells_node` | Object | `<Node3D>` |
+| `_lamps` | Object | `<Node3D>` |
+| `_body` | Object | `<StaticBody3D>` |
+| `_plate` | Object | `<MeshInstance3D>` |
+| `_foot` | Object | `<null>` |
+| `_dust` | Object | `<GPUParticles3D>` |
+| `_plan` | Object | `<null>` |
+| `_plan_hash` | int | `-1` |
+| `_tick_t` | float | `0.023819` |
+| `_lamp_lights` | Array | `Array[0]` |
+| `_lamp_seed` | 32 | `[]` |
+| `_cell_mesh` | Dictionary | `Dict[0]` |
+| `_cell_shapes` | Dictionary | `Dict[0]` |
+| `_lamp_at` | Dictionary | `Dict[0]` |
+| `_rubble` | Dictionary | `Dict[0]` |
+| `collapsed` | int | `0` |
+| `blown` | int | `0` |
+| `_lamp_pool` | Array | `Array[0]` |
+| `_gutter` | Dictionary | `Dict[0]` |
+| `vents` | int | `0` |
+| `_spotted_traps` | Dictionary | `Dict[0]` |
+| `_traps_dirty` | bool | `true` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(g, tr)`
+- `key_of(c)`
+- `is_key(k)`
+- `cell_of_key(k)`
+- `fixture_key(c)`
+- `is_fixture(k)`
+- `centre_of(c)`
+- `centre_of_key(k)`
+- `cell_of(p)`
+- `has(c)`
+- `staked(c)`
+- `below(p)`
+- `under_deck(p)`
+- `set_river(w)`
+- `in_cut(p)`
+- `same_storey(a, b)`
+- `reaches(at, s)`
+- `storey_below(from, at)`
+- `apart(a_below, b_below)`
+- `fx_layer(at)`
+- `relayer(n, layer)`
+- `relight(l, layer)`
+- `team_of(c)`
+- `can_plan(c, team, pending)`
+- `can_hold(c)`
+- `_joins(c, team, pending)`
+- `plan_cell(c, team)`
+- `dig_crew()`
+- `dig_speed()`
+- `shaft_speed()`
+- `erase_at(c)`
+- `diggable(k)`
+- `fixture_anchor(c)`
+- `_face_from(c, from)`
+- `dig_stand(k, i, from)`
+- `dig_focus(k, i, from)`
+- `_fourth_side(c, n)`
+- `_on_work_finished(k, meta)`
+- `open(c, team)`
+- `finish_now(c, team)`
+- `finish_entrance_now(e)`
+- `clear()`
+- `sync_entrances()`
+- `sync_fixtures()`
+- `_make_fixture(c, team, meta)`
+- `fixture_error(at, team)`
+- `plan_fixture(at, team, meta, work, crew)`
+- `finish_fixture_now(f)`
+- `fixture_at(c)`
+- `dumps_of(team)`
+- `quarters_of(team)`
+- `aid_posts_of(team)`
+- `_make_entrance(team, c, cellar, off, on_trench, toward, landing)`
+- `build_entrance(at, team)`
+- `build_exit(c, team)`
+- `exit_dig_stand(c, i)`
+- `exit_dig_focus(c, _i)`
+- `dig_from_below(k)`
+- `entrance_at(p, team)`
+- `entrance_for(c, near)`
+- `ladder_for(a, b)`
+- `blow_charge(c)`
+- `_is_hatch_cell(c)`
+- `collapse(list, team, notify)`
+- `_make_rubble(c)`
+- `_drop_rubble(c)`
+- `rubble_count()`
+- `in_channel(p, inset)`
+- `line_in_channel(a, b, inset)`
+- `cell_near(p)`
+- `nearest_channel_point(p, inset)`
+- `cell_route(a, b)`
+- `capacity_for(e)`
+- `_distances_from(a)`
+- `bounds()`
+- `material()`
+- `material_above()`
+- `hole_material()`
+- `push_box(v, n, cl, centre, size, col, kind, basis, kind_cut, inner)`
+- `_mesh_of(v, n, cl, mat)`
+- `_refresh_cell(c)`
+- `_framed_join(c, d)`
+- `_drop_cell_nodes(c)`
+- `_make_cover_all()`
+- `_shape(centre, size)`
+- `_lamp(c)`
+- `register_light(l)`
+- `_pool_lamp(c)`
+- `_make_cover(walls, earth)`
+- `_make_plate()`
+- `_make_dust()`
+- `_make_footprints()`
+- `_redraw_plan()`
+- `set_view(below_now)`
+- `_douse()`
+- `_notification(what)`
+- `_process(delta)`
+- `_any_work()`
+- `fixture_staked(c)`
+- `_level_tick()`
+- `blast_below(at, radius)`
+- `_gutter_k(i, now)`
+- `spring_traps_near(at)`
+- `traps_changed()`
+- `spotted_traps(team)`
+- `first_spotted_trap_on(route, team)`
+
+</details>
+
+### /root/Main/Tunnels/TunnelMap
+class `Node` · script `res://scripts/ai/tunnel_map.gd`  
+149 properties · 198 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `net` | Object | `<Node3D>` |
+| `_surface` | Object | `<Node>` |
+| `last_trap_stop` | bool | `false` |
+| `trap_stops` | int | `0` |
+| `path_refused` | int | `0` |
+| `_route_team` | int | `-1` |
+| `N` | int | `84` |
+| `CN` | int | `28` |
+| `HN` | int | `42` |
+| `ORIGIN` | float | `-21.0` |
+| `idle_weights` | bool | `false` |
+| `_push_row` | Dictionary | `Dict[0]` |
+| `_row_hash` | Dictionary | `Dict[0]` |
+| `grids` | Dictionary | `Dict[0]` |
+| `_active` | Object | `<null>` |
+| `mass_pathing` | bool | `false` |
+| `water_detours` | bool | `false` |
+| `_coarse_grids` | Dictionary | `Dict[0]` |
+| `_active_coarse` | Object | `<null>` |
+| `_coarse_walkable` | 29 | `[]` |
+| `_coarse_rep` | 32 | `[]` |
+| `_coarse_links` | 30 | `[]` |
+| `_coarse_components` | 30 | `[]` |
+| `_active_team` | int | `0` |
+| `_coarse_cache` | Dictionary | `Dict[0]` |
+| `fine_budget` | int | `3` |
+| `veh_budget` | int | `2` |
+| `fine_spent_us` | int | `0` |
+| `path_fine_worst_us` | int | `0` |
+| `path_fine_total_us` | int | `0` |
+| `want_exact` | bool | `false` |
+| `last_path_deferred` | bool | `false` |
+| `last_path_failed` | bool | `false` |
+| `last_path_ok` | bool | `false` |
+| `last_path_partial` | bool | `false` |
+| `path_direct` | int | `0` |
+| `path_coarse` | int | `0` |
+| `path_cache_hits` | int | `0` |
+| `path_fine` | int | `0` |
+| `path_local_repair` | int | `0` |
+| `path_exact_rescue` | int | `0` |
+| `path_defer` | int | `0` |
+| `path_coarse_rejects` | int | `0` |
+| `path_disconnected` | int | `0` |
+| `path_mass_direct` | int | `0` |
+| `path_mass_reject` | int | `0` |
+| `solid` | 29 | `[]` |
+| `veh_solid` | 29 | `[]` |
+| `veh_only` | 29 | `[]` |
+| `block_mask` | 29 | `[]` |
+| `inf_only` | 29 | `[]` |
+| `clearance` | 32 | `[]` |
+| `_veh_grid` | Object | `<null>` |
+| `veh_paths` | int | `0` |
+| `veh_fallbacks` | int | `0` |
+| `drivable` | float | `0.0` |
+| `sight_block` | 29 | `[]` |
+| `danger` | Dictionary | `Dict[0]` |
+| `hazard` | 32 | `[]` |
+| `hazard_owner` | int | `-1` |
+| `fire` | Dictionary | `Dict[0]` |
+| `defilade` | 29 | `[]` |
+| `_bounds` | float | `19.9` |
+| `_dirty` | Dictionary | `Dict[0]` |
+| `_applied` | Dictionary | `Dict[0]` |
+| `_next_push` | Dictionary | `Dict[0]` |
+| `_fire_t` | float | `0.0` |
+| `_boxes` | Array | `Array[0]` |
+| `_danger_seen` | 30 | `[]` |
+| `_danger_sweep_id` | int | `0` |
+| `_danger_dx` | 30 | `[]` |
+| `_danger_dy` | 30 | `[]` |
+| `_danger_parent_dx` | 30 | `[]` |
+| `_danger_parent_dy` | 30 | `[]` |
+| `_danger_weight` | 33 | `[]` |
+| `_danger_jobs` | Dictionary | `Dict[0]` |
+| `_danger_job_order` | Array | `Array[0]` |
+| `_danger_job_cursor` | int | `0` |
+| `big` | bool | `false` |
+| `_mb_n` | int | `0` |
+| `_mb_near` | 29 | `[]` |
+| `_sb_n` | int | `0` |
+| `_sb_solid` | 29 | `[]` |
+| `_sb_tight` | 29 | `[]` |
+| `_hier_node` | 30 | `[]` |
+| `_hull_node` | 30 | `[]` |
+| `build_ms` | Dictionary | `Dict[0]` |
+| `path_window` | int | `0` |
+| `path_long` | int | `0` |
+| `path_partial` | int | `0` |
+| `path_leg_fix` | int | `0` |
+| `_lanes` | Array | `Array[0]` |
+| `box_index` | Object | `<null>` |
+| `_comp_alias` | Dictionary | `Dict[0]` |
+| `sync_spent_us` | int | `0` |
+| `_route_short` | bool | `false` |
+| `_fine_cache` | Dictionary | `Dict[0]` |
+| `VN` | int | `0` |
+| `_hull_graph` | Object | `<null>` |
+| `_hull_rep` | 32 | `[]` |
+| `_hull_room` | 32 | `[]` |
+| `_hull_comp` | 30 | `[]` |
+| `_hull_alias` | Dictionary | `Dict[0]` |
+| `_hull_next_label` | int | `0` |
+| `_hull_refused` | Dictionary | `Dict[0]` |
+| `_hull_unreachable` | bool | `false` |
+| `_hull_miss` | 21 | `` |
+| `_hull_exact_cells` | int | `0` |
+| `_hull_exact_reached` | bool | `false` |
+| `_hull_partial` | bool | `false` |
+| `_hull_refuge` | Dictionary | `Dict[0]` |
+| `_hull_relabel_active` | bool | `false` |
+| `_hull_relabel_start` | int | `-1` |
+| `_hull_relabel_queue` | 30 | `[]` |
+| `_hull_relabel_head` | int | `0` |
+| `_hull_relabel_mark` | 30 | `[]` |
+| `_hull_relabel_pass` | int | `0` |
+| `_hull_relabel_us` | int | `0` |
+| `_hull_relabel_slices` | int | `0` |
+| `hull_route_partial` | int | `0` |
+| `hull_relabels` | int | `0` |
+| `hull_routes` | int | `0` |
+| `hull_route_us` | int | `0` |
+| `hull_route_worst_us` | int | `0` |
+| `hull_route_misses` | int | `0` |
+| `hull_route_refused` | int | `0` |
+| `hull_build_ms` | float | `0.0` |
+| `hull_exact_n` | int | `0` |
+| `hull_exact_us` | int | `0` |
+| `hull_exact_worst_us` | int | `0` |
+| `_fire_live` | Dictionary | `Dict[0]` |
+| `_fire_seen` | Dictionary | `Dict[0]` |
+| `_hull_merged` | 29 | `[]` |
+| `_hier_merged` | 29 | `[]` |
+| `_hier_bn` | int | `0` |
+| `_nonunit` | Dictionary | `Dict[0]` |
+| `_danger_touch` | Dictionary | `Dict[0]` |
+| `_danger_spare` | Dictionary | `Dict[0]` |
+| `_danger_spare_touch` | Dictionary | `Dict[0]` |
+| `_hazard_live` | 30 | `[]` |
+| `_hazard_seen` | 29 | `[]` |
+| `_wmark` | 30 | `[]` |
+| `_wmark_id` | int | `0` |
+| `_big_pass` | Dictionary | `Dict[0]` |
+| `_big_pass_team` | int | `-1` |
+| `_win` | Object | `<null>` |
+| `_win_veh` | Object | `<null>` |
+| `_win_partial` | bool | `false` |
+| `win_us` | 30 | `[0, 0, 0, 0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(n, surface)`
+- `_sync()`
+- `find_path_team(from, to, team)`
+- `floor_clear(p, r)`
+- `line_clear(a, b, r, legs)`
+- `leg_floor(p, r)`
+- `cell_for(p)`
+- `floor_near(p, c, toward)`
+- `off_walls(p, r, c)`
+- `_refuse(out)`
+- `find_path(from, to)`
+- `_find_path_old(from, to)`
+- `walk_clear(a, b)`
+- `sight_clear(a, b)`
+- `is_solid_world(p)`
+- `nearest_free(p)`
+- `covers(p)`
+- `exposure_at(_team, _p)`
+- `route_risk(_team, _a, _b)`
+- `fire_at_point(_team, _p)`
+- `apply_weights(_team)`
+- `update_danger(_team, _threats, _focus)`
+- `queue_danger_update(_team, _threats, _focus)`
+- `stamp_fire(_team, _at, _weight)`
+- `stamp_hazard(_p, _w, _radius)`
+- `clear_hazard(_owner)`
+- `_notification(what)`
+- `hier_kept()`
+- `build(boxes, bounds, carve, block)`
+- `release_step()`
+- `_build_vehicle_grid()`
+- `_block(r, clip)`
+- `close_to_hulls(r)`
+- `_block_veh(r, clip)`
+- `_block_band(pts, clip)`
+- `_block_cliff(pts, hw, clip, hws, lanes)`
+- `_ramp_lanes(block)`
+- `_lanes_near(lanes, rect)`
+- `_in_lanes(c, lanes)`
+- `_block_oriented(at, basis, size)`
+- `_oriented_bounds(at, basis, size)`
+- `carve_lane(a, b, hw)`
+- `shut_lane(a, b, hw)`
+- `_carve(r)`
+- `_spine(centre)`
+- `_carve_spine(r)`
+- `_rebuild_vehicle_region(i0, j0, i1, j1)`
+- `open_rects(rects, boxes)`
+- `_still_solid(p, boxes, r)`
+- `_breach_boxes(boxes, lo, hi, padding, sight)`
+- `dig_update(boxes, carve, region, block, veh)`
+- `rebuild_vehicle_patch(region)`
+- `_open_sight(rects, boxes)`
+- `_still_blocks_sight(p, boxes)`
+- `_grid_for(team)`
+- `prepare_mass_pathing(_teams)`
+- `_coarse_id(c)`
+- `_ensure_coarse_topology()`
+- `_build_coarse_components()`
+- `_comp_root(label)`
+- `_comp_of(id)`
+- `open_hierarchy_region(centre, radius)`
+- `_coarse_connected(aid, bid)`
+- `_coarse_link_live(aid, bid, a, b)`
+- `_merge_components(aid, bid)`
+- `_coarse_union_root(parent, at)`
+- `_coarse_grid_for(team)`
+- `_set_hierarchy_field_weight(ci, cj, weight)`
+- `_stamp_solid(c, s)`
+- `_stamp_sight(c, s)`
+- `fine_to_world(i, j)`
+- `world_to_fine(p)`
+- `world_to_coarse(p)`
+- `coarse_to_world(i, j)`
+- `world_to_hier(p)`
+- `hier_to_world(i, j)`
+- `_hier_rep_for(i, j)`
+- `covers(p)`
+- `is_solid_world(p)`
+- `nearest_free(p)`
+- `_via_the_ways(from, to, first)`
+- `find_path(from, to)`
+- `_buried(to)`
+- `_find_path_inner(from, to)`
+- `fine_key(a, b)`
+- `fine_key_10(a, b)`
+- `_fine_key(a, b)`
+- `_find_fine_path(from, to)`
+- `search_half(a, b, wide)`
+- `_bound_search(a, b, grid, blocked, wide)`
+- `_close_cell(grid, blocked, x, y, closed)`
+- `_release_bound(closed, grid)`
+- `_find_fine_path_uncached(from, to)`
+- `_nearest_free_coarse(p)`
+- `_coarse_cache_key(a, b)`
+- `warm_coarse()`
+- `warm_grids(teams)`
+- `coarse_route(from, to, _team)`
+- `led_length(from, to)`
+- `sight_clear(a, b)`
+- `_find_coarse_path(from, to)`
+- `_sidestep(a, b)`
+- `path_telemetry()`
+- `is_vehicle_blocked(p)`
+- `use_vehicle_grid()`
+- `use_hull_hierarchy()`
+- `room_at(p)`
+- `drive_clear(a, b)`
+- `_hull_line_clear(ax, az, bx, bz)`
+- `_hull_line_room(ax, az, bx, bz, need)`
+- `drive_reach(from, dir, max_d)`
+- `nearest_free_vehicle(p)`
+- `hull_route_line()`
+- `_road_field()`
+- `hull_road_k(x, z)`
+- `_hull_block_spot(bi, bj)`
+- `hull_road_weights()`
+- `_build_hull_hierarchy()`
+- `_hull_place(g, ci, cj)`
+- `_hull_link_ok(a, b)`
+- `_hull_comp_of(id)`
+- `_rebuild_hull_region(i0, j0, i1, j1)`
+- `_hull_entry(p, spots, radii)`
+- `_hull_nearest_in(p, comp)`
+- `_find_hull_route(start, goal)`
+- `_road_marks(flat)`
+- `_road_pull_ok(road, on_road, at, j, ax, az, flat)`
+- `_hull_pull(start, flat)`
+- `hull_route_round(from, to, spots, radii)`
+- `_in_spots(x, z, spots, radii)`
+- `find_vehicle_path(from, to)`
+- `_find_vehicle_path_exact(from, to, start, goal, wide)`
+- `_probe_hull_print(from, to, start, goal, hier_us, ex_us, exact, wide)`
+- `_probe_hull_rescue(from, to, start, goal, hier_us)`
+- `_probe_hull_weights(a, b)`
+- `_hull_relabel_begin(from)`
+- `hull_relabel_due()`
+- `_hull_merged_at(id)`
+- `step_hull_relabel(budget_us)`
+- `walk_clear(a, b)`
+- `update_danger(team, threats, focus)`
+- `queue_danger_update(team, threats, focus)`
+- `step_danger_updates(max_threats, budget_us)`
+- `pending_danger_threats()`
+- `_empty_danger_field()`
+- `_commit_danger(team, field)`
+- `_remove_danger_job(team)`
+- `_accumulate_danger_threat(field, tc)`
+- `_ensure_danger_stencil()`
+- `_unique_threat_cells(threats, focus)`
+- `stamp_fire(team, at, weight)`
+- `decay_fire(delta)`
+- `fire_at_point(team, p)`
+- `route_risk(team, a, b)`
+- `apply_weights(team)`
+- `_push_due(team)`
+- `_push_rows(team, j0, j1)`
+- `idle_push_weights(budget_us)`
+- `stamp_hazard(p, w, radius)`
+- `clear_hazard(owner)`
+- `clear_defilade()`
+- `stamp_defilade(p)`
+- `stamp_defilade_cells(cells)`
+- `exposure_at(team, p)`
+- `_coarse_clear(a, b)`
+- `_reset_big()`
+- `_mark(i0, j0, i1, j1)`
+- `_init_solid_big()`
+- `_near_runs()`
+- `_build_vehicle_grid_big()`
+- `_union(parent, a, b)`
+- `_hull_pid(id)`
+- `_build_hull_hierarchy_big(t0)`
+- `_split_hull_block(bi, bj)`
+- `_hier_pid(id)`
+- `_hier_block_merged(bi, bj)`
+- `_ensure_coarse_topology_big()`
+- `_split_hier_blocks(i0, j0, i1, j1)`
+- `_danger_buffer(team)`
+- `_accumulate_danger_threat_big(field, touch, tc)`
+- `_commit_danger_big(team, field, touch)`
+- `_push_weights_big(team)`
+- `_idle_push_big(deadline_us)`
+- `_big_pass_start(team)`
+- `_big_pass_step(team, deadline_us)`
+- `_window_grid(veh)`
+- `_window_rect(a, b, half)`
+- `_load_window(g, rect, blocked)`
+- `_weight_window(g, rect, team)`
+- `_weight_window_inner(g, rect, team)`
+- `_room_window(g, rect)`
+- `window_raw_path(a, b, team, half)`
+- `_big_half(a, b, wide)`
+- `_window_fine(a, b)`
+- `_toward(a, b)`
+- `_window_hull(a, b, wide)`
+- `_find_big(from, to)`
+- `_leg_fix(from, pts, idx)`
+
+</details>
+
+### /root/Main/Tunnels/TunnelCover
+class `Node` · script `res://scripts/ai/cover_system.gd`  
+21 properties · 30 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `points` | Array | `Array[0]` |
+| `moving` | Array | `Array[0]` |
+| `_solids` | Array | `Array[0]` |
+| `_solid_at` | Dictionary | `Dict[0]` |
+| `_solid_at_n` | int | `0` |
+| `_bounds` | float | `300.0` |
+| `_bins` | Dictionary | `Dict[0]` |
+| `_cur_box` | int | `-1` |
+| `_cur_window` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_scope` | Array | `Array[0]` |
+| `_scoped` | bool | `false` |
+| `_of_box` | Dictionary | `Dict[0]` |
+| `_scope_grid` | Dictionary | `Dict[0]` |
+| `_scope_grid_ok` | bool | `true` |
+| `_trench_solids` | Array | `Array[0]` |
+| `_solid_bins` | Dictionary | `Dict[0]` |
+| `_solid_bins_ok` | bool | `true` |
+| `_dug_at` | int | `-1` |
+| `_dug_list` | Array | `Array[0]` |
+| `_dug_prev` | Object | `<null>` |
+| `_binned` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `generate(boxes, bounds, extra, extra_points, sliced)`
+- `rebuild_boxes(all_boxes, ids)`
+- `_take_out(p)`
+- `_grid_add(s)`
+- `_scope_build()`
+- `set_solids(hit)`
+- `_set_solid(s, b)`
+- `_generate_for_box(b)`
+- `_tree_slot(b)`
+- `add_static(pts)`
+- `remove_static(pts)`
+- `_try_add(pos, normal, kind, lean, hw, top, edge, thick, standoff)`
+- `_blocked(p)`
+- `_bin_solids()`
+- `_scope_to(hit)`
+- `_scope_within(list, zone)`
+- `_dedupe()`
+- `update_trench(boxes, pts)`
+- `_unbin_all(list)`
+- `_old_refile()`
+- `_index()`
+- `_bin_key(p)`
+- `_bin(p)`
+- `_unbin(p)`
+- `_reindex_solids()`
+- `near(at, radius, team)`
+- `attach(who, slots, team)`
+- `detach(who)`
+- `release_all_for(who)`
+- `_now()`
+
+</details>
+
+### /root/Main/Tunnels/Cells
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Tunnels/Lamps
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Tunnels/TunnelBody
+class `StaticBody3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Tunnels/Plate
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Tunnels/Dust
+class `GPUParticles3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/RoofView
+class `Node` · script `res://scripts/ui/roof_view.gd`  
+21 properties · 29 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `watcher` | int | `0` |
+| `game` | Object | `<Node3D>` |
+| `_resting` | Dictionary | `Dict[0]` |
+| `_seen` | Dictionary | `Dict[0]` |
+| `_clock` | float | `8.33333333333331` |
+| `_seen_arena` | Object | `<Node3D>` |
+| `_ranked` | Dictionary | `Dict[0]` |
+| `_ghost` | Object | `<RefCounted>` |
+| `_pins` | Dictionary | `Dict[0]` |
+| `_kept` | Dictionary | `Dict[0]` |
+| `old_pass` | bool | `false` |
+| `_grid` | Dictionary | `Dict[70]` |
+| `_order` | Dictionary | `Dict[29]` |
+| `_grid_n` | int | `29` |
+| `_grid_first` | Object | `<RefCounted>` |
+| `_grid_last` | Object | `<RefCounted>` |
+| `_live` | Dictionary | `Dict[0]` |
+| `_low` | Dictionary | `Dict[0]` |
+| `_xrayed` | Dictionary | `Dict[0]` |
+| `_roofless` | Dictionary | `Dict[0]` |
+| `_line_tick` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(g)`
+- `deck_house(b)`
+- `_opens(b)`
+- `roof_over_upper(b)`
+- `pin(b)`
+- `unpin(b)`
+- `shut(b)`
+- `kept(b)`
+- `pinned(b)`
+- `update(delta)`
+- `_update_all(delta)`
+- `_step(b, in_it, delta)`
+- `_index()`
+- `_reset_index()`
+- `set_alpha(m, alpha)`
+- `set_ghost(m, pair, alpha)`
+- `_roof_materials(b)`
+- `_collect(n, out, seen)`
+- `_rank(b)`
+- `_set_roof_part_alpha(part, alpha, b)`
+- `_set_surface_alpha_own(mesh, alpha)`
+- `_update_xray()`
+- `_update_xray_live()`
+- `_xray_one(s, b)`
+- `_tint(s)`
+- `_line_pass()`
+- `open_now()`
+- `is_open(b)`
+- `roofless_now()`
+
+</details>
+
+### /root/Main/CollapseFX
+class `Node3D` · script `res://scripts/fx/collapse_fx.gd`  
+4 properties · 19 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_falls` | Array | `Array[0]` |
+| `_shivers` | Array | `Array[0]` |
+| `_sinks` | Array | `Array[0]` |
+| `_fallers` | Array | `Array[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `shake(nodes, origin, reach)`
+- `_box(n)`
+- `unshake(sh, keep)`
+- `burst(area, y, count, span, mat, rng, up, out, floor_y, wave_from, wave_reach, wave_span, flat_shards, bias, unit_mesh)`
+- `_fracture_shard_mesh()`
+- `_shard_tri(st, a, b, c, normal)`
+- `busy()`
+- `drop(nodes, at, floor_y, toward)`
+- `_process(delta)`
+- `_tick_sinks(delta)`
+- `_gone(n)`
+- `_fall(n, sk)`
+- `_unbody(n)`
+- `_tick_fallers(delta)`
+- `_tick_shivers(delta)`
+- `_tick_falls(delta)`
+- `_integrate(f, delta)`
+- `_write(f)`
+
+</details>
+
+### /root/Main/CollapseFX/BlastDebris
+class `Node3D` · script `res://scripts/fx/blast_debris.gd`  
+32 properties · 56 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `record` | bool | `false` |
+| `recorded` | 32 | `[]` |
+| `recorded_tag` | 29 | `[]` |
+| `dry` | bool | `false` |
+| `game` | Object | `<Node3D>` |
+| `_tmat` | Object | `<ShaderMaterial>` |
+| `_pages` | Array | `Array[3]` |
+| `_fill` | Array | `Array[3]` |
+| `_until` | Array | `Array[3]` |
+| `_ringing` | Array | `Array[3]` |
+| `_box` | Array | `Array[3]` |
+| `_page` | 30 | `[0, 0, 0]` |
+| `_tpages` | Array | `Array[40]` |
+| `_tfill` | 30 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_tuntil` | 33 | `[-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0,` |
+| `_tringing` | 29 | `[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,` |
+| `_tpage` | int | `-1` |
+| `_jobs` | Array | `Array[0]` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_ray` | Object | `<PhysicsRayQueryParameters3D>` |
+| `_wall_cols` | Dictionary | `Dict[0]` |
+| `_puffs` | Array | `Array[0]` |
+| `_puff_next` | float | `inf` |
+| `_s_tl` | float | `0.0` |
+| `_s_n` | Vector3 | `(0.0, 1.0, 0.0)` |
+| `_s_live` | bool | `true` |
+| `_s_sink` | float | `-1.0` |
+| `_t_vel` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_t_air` | int | `0` |
+| `_t_tag` | int | `0` |
+| `_t_edge` | bool | `false` |
+| `_in_room` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `tag_of(i)`
+- `_arg_f(key, fallback)`
+- `now()`
+- `of(g)`
+- `on_blast(g, at, gy, n, size, kind, shock, spray, seat, room)`
+- `_ready()`
+- `_exit_tree()`
+- `material()`
+- `_trail_material()`
+- `puffs()`
+- `_set_scene(snow, wind, dust)`
+- `prewarm_resources()`
+- `burst(at, gy, n, size, kind, shock, spray, seat, room)`
+- `_role()`
+- `_power(kind, size, shock)`
+- `_scene()`
+- `_in_view(c, r)`
+- `_scan(at, gy, n, size, kind, shock, seat)`
+- `_ground(out, at, gy, kind, size, shock, share)`
+- `_tracked(kind)`
+- `_desert()`
+- `_wall_colour(house, at)`
+- `_claim_trails(ground, view, far)`
+- `lay(shape, at, yaw, size, tint, style, heat, flip)`
+- `owed()`
+- `drain(budget_us)`
+- `_build(j)`
+- `_ground_under(j)`
+- `_deal(j, i, space)`
+- `_tame(j, i, at, vel, k0, clr, hero, rogue, sa, sb)`
+- `_room(at, d, half)`
+- `_lies_out(at, vel, k, floor_h, sa, sb)`
+- `_in_map(j, at, vel, k, sa, sb)`
+- `_hash01(a, b, c)`
+- `_size_of(shape)`
+- `_lay_trail(j, shape, scale, at, vel, tl, kind, heat, amount, sink, body, fire, air)`
+- `_slices(at, vel, k, fly, rests, w0, grow, lin, hang)`
+- `_trail_page(j, vel)`
+- `_spark(j, i)`
+- `_write_trail(j, p, at, vel, r1, r2, cd, lasts)`
+- `_claim(fam)`
+- `_expire(fam, page)`
+- `_expire_trails(page)`
+- `_land_puffs()`
+- `_men_near(at)`
+- `_strike_test(j, shape, scale, at, vel, k, tl)`
+- `_strike(s_obj, at, v_imp, weight, reach)`
+- `_solve(space, j, at, vel, k, clr, hero, sa, sb)`
+- `_on_thing(j, p)`
+- `_push_off(space, p, half)`
+- `_land_time(y0, vy0, k, floor_h)`
+- `_fly(at, vel, k, t)`
+- `_vel_at(vel, k, t)`
+- `_path(p0, v0, k, tl, bnc, keep, skid, t)`
+- `chain()`
+- `kit()`
+
+</details>
+
+### /root/Main/CollapseFX/BlastDebris/Pieces0_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces0_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces0_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces0_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces0_4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces1_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces1_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces1_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces1_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces1_4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces2_0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces2_1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces2_2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces2_3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Pieces2_4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails5
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails6
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails7
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails8
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails9
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails10
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails11
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails12
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails13
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails14
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails15
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails16
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails17
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails18
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails19
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails20
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails21
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails22
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails23
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails24
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails25
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails26
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails27
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails28
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails29
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails30
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails31
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails32
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails33
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/CollapseFX/BlastDebris/Trails34
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### None
+class `None` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Snowfall
+class `Node3D` · script `res://scripts/fx/snowfall.gd`  
+10 properties · 12 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `wind` | Vector2 | `(-1.423609, 2.209009)` |
+| `size_scale` | float | `1.0` |
+| `density` | float | `1.0` |
+| `speed` | float | `1.0` |
+| `alpha` | float | `1.0` |
+| `_near` | Object | `<GPUParticles3D>` |
+| `_haze` | Object | `<GPUParticles3D>` |
+| `_layers` | Array | `Array[2]` |
+| `_at` | Vector3 | `(-108.0, 0.0, -252.0)` |
+| `_reach` | float | `53.0010586084972` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(preset)`
+- `follow(at, view_m)`
+- `set_size(k)`
+- `set_density(k)`
+- `set_speed(k)`
+- `set_alpha(k)`
+- `_apply(restart)`
+- `take_wind()`
+- `set_tint(k)`
+- `set_falling(on)`
+- `_layer(n, fall, size, a0, depth_off)`
+- `_flake_texture()`
+
+</details>
+
+### /root/Main/Snowfall/Flakes2477
+class `GPUParticles3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Snowfall/Flakes7429
+class `GPUParticles3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply
+class `Node` · script `res://scripts/logistics/supply_net.gd`  
+79 properties · 316 methods · signals: supply_changed, bought, fob_built, fob_lost, fob_captured, delivered, ammo_truck_delivered, radar_called, tank_called, main_lorry_made, crossings_changed, base_relinked, site_called_off, manpower_changed, town_taken, lorry_lost
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `cfg` | Object | `<RefCounted>` |
+| `supply` | Array | `Array[2]` |
+| `gates` | Array | `Array[2]` |
+| `fobs` | Array | `Array[2]` |
+| `posts` | Array | `Array[0]` |
+| `facilities` | Array | `Array[1]` |
+| `links` | Dictionary | `Dict[2]` |
+| `_live` | Dictionary | `Dict[2]` |
+| `_runs` | Dictionary | `Dict[2]` |
+| `_going_home` | Array | `Array[0]` |
+| `extra_trucks` | 30 | `[0, 2]` |
+| `_lost_own` | Dictionary | `Dict[0]` |
+| `_main_fob` | Dictionary | `Dict[2]` |
+| `_main_lorry_due` | Dictionary | `Dict[0]` |
+| `link_to_gate` | bool | `false` |
+| `main_lorries_made` | int | `0` |
+| `_t` | float | `0.06666666666667` |
+| `_base_roads` | int | `414` |
+| `_gate_roads` | Array | `Array[8]` |
+| `_cut_sections` | int | `0` |
+| `_wrecks` | Array | `Array[0]` |
+| `_tally` | Object | `<CanvasLayer>` |
+| `_had_base` | Dictionary | `Dict[2]` |
+| `river` | Object | `<null>` |
+| `rock_roads` | Object | `<null>` |
+| `_cross_sig` | String | `` |
+| `_cross_t` | float | `0.0` |
+| `rerouted` | int | `0` |
+| `cut_by_water` | int | `0` |
+| `_rg_pts` | 35 | `[(-283.6431, -99.76328), (-256.3225, -112.1563), (-229.1613,` |
+| `_rg_adj` | Array | `Array[417]` |
+| `_rg_built` | bool | `true` |
+| `_road_cost` | float | `inf` |
+| `_route_flat` | Dictionary | `Dict[0]` |
+| `_haul_len` | Dictionary | `Dict[1]` |
+| `strikes` | Dictionary | `Dict[0]` |
+| `nukes` | Dictionary | `Dict[0]` |
+| `_prod_frame` | int | `2765` |
+| `_prod_counts` | Dictionary | `Dict[1]` |
+| `spurs` | int | `0` |
+| `_road_owed` | Dictionary | `Dict[0]` |
+| `roads_retried` | int | `0` |
+| `relinked` | int | `0` |
+| `sites_called_off` | int | `0` |
+| `_fob_trucks` | Dictionary | `Dict[1]` |
+| `_fob_ammo` | Dictionary | `Dict[0]` |
+| `_digger_paid` | Dictionary | `Dict[0]` |
+| `_digger_force` | Dictionary | `Dict[0]` |
+| `_ammo_paid` | Dictionary | `Dict[0]` |
+| `_ammo_force` | Dictionary | `Dict[0]` |
+| `_calls` | Dictionary | `Dict[0]` |
+| `_arriving` | Dictionary | `Dict[0]` |
+| `_joiner_calls` | Dictionary | `Dict[0]` |
+| `_last_radar_spot` | Dictionary | `Dict[0]` |
+| `fsupply` | Dictionary | `Dict[0]` |
+| `fmen` | Dictionary | `Dict[0]` |
+| `camp_purses` | Dictionary | `Dict[0]` |
+| `camp_men` | Dictionary | `Dict[0]` |
+| `camp_spent` | Dictionary | `Dict[0]` |
+| `camp_men_spent` | Dictionary | `Dict[0]` |
+| `earned` | Dictionary | `Dict[0]` |
+| `manpower` | Array | `Array[2]` |
+| `men_lost` | Dictionary | `Dict[0]` |
+| `men_bought` | Dictionary | `Dict[0]` |
+| `men_back` | Dictionary | `Dict[0]` |
+| `points` | Object | `<Node>` |
+| `rts_conquest` | Object | `<Node>` |
+| `_posted` | Dictionary | `Dict[0]` |
+| `_posted_f` | int | `-1` |
+| `unit_buys` | Dictionary | `Dict[0]` |
+| `shared_buys` | Dictionary | `Dict[0]` |
+| `_unit_turn` | Dictionary | `Dict[0]` |
+| `towns` | Array | `Array[1]` |
+| `town_seconds` | Dictionary | `Dict[0]` |
+| `_own_free` | Dictionary | `Dict[0]` |
+| `lorry_refunds` | int | `0` |
+| `lorry_refunded` | float | `0.0` |
+| `lorries_lost_total` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `rule_on(flag)`
+- `had_base(team)`
+- `since_tick()`
+- `_hud_text()`
+- `_ours()`
+- `announce(at, rows)`
+- `setup(g)`
+- `survival_rules()`
+- `campaign_rules()`
+- `hunt_rules()`
+- `_dry_gate(gate, out)`
+- `_campaign_rear(t)`
+- `_lay_gate_roads()`
+- `_road_between(from, to, width)`
+- `_bowed(from, to, width, houses, dry, flat)`
+- `_route(from, to, depth, houses)`
+- `_road_graph()`
+- `_rg_vertex(index, p)`
+- `_rg_near(p, bx)`
+- `_road_way(from, to, bx)`
+- `_route_across(from, to, _depth, houses)`
+- `_no_route(from, to, houses)`
+- `_obstacles(from, to)`
+- `_square(at, side)`
+- `_hits(from, to, bx)`
+- `_unpack(houses)`
+- `_first_hit(from, to, houses)`
+- `_in_any(p, houses)`
+- `_grade(roads, skip, owe)`
+- `_grade_run(roads, skip, owe)`
+- `_regrade(cleared)`
+- `_owe_regrade(cleared, owe)`
+- `_patches(feet)`
+- `_publish_roads(roads, owe)`
+- `_pay_road()`
+- `off_road(p, pad)`
+- `off_supply_road(p, pad)`
+- `rect_clear_of_supply_roads(rect, pad)`
+- `road_words()`
+- `haul_path(f)`
+- `_haul_home(f)`
+- `_append_road_points(into, roads)`
+- `min_spacing()`
+- `spacing_raw()`
+- `enemy_spacing()`
+- `own_depot_clear()`
+- `own_spacing()`
+- `start_lane()`
+- `placement_error(at, team, own_rule, ignore_cap)`
+- `_on_trench(rect)`
+- `rock_error(at, ground)`
+- `_forget_tops()`
+- `_road_up_error(at, team)`
+- `ground_y(at)`
+- `base_ground(at, team)`
+- `_has_base(team)`
+- `can_place(at, team, own_rule)`
+- `base_cap()`
+- `_zone_limit()`
+- `at_base_cap(team)`
+- `cap_words(team)`
+- `bases_counted(team)`
+- `men_near(at, team, r)`
+- `nearest_man(at, team, enough)`
+- `digger_stakes(team)`
+- `can_stake(s, team)`
+- `stakers(team)`
+- `stake_error(at, team)`
+- `area_value(at)`
+- `delivery_base(f)`
+- `delivery_game(f)`
+- `haul_length(f)`
+- `haul_k_at(metres)`
+- `haul_near_k_at(metres)`
+- `haul_k(f)`
+- `rate_at(at, team, guess)`
+- `delivery_value(f)`
+- `delivery_load(f)`
+- `ammo_load()`
+- `run_secs(metres)`
+- `ammo_haul_k_at(metres)`
+- `ammo_for(f)`
+- `fob_cost()`
+- `fob_price_at(team, at)`
+- `fob_price(team)`
+- `fobs_owned(team)`
+- `build_facility(at, team, kind)`
+- `on_facility_lost(f)`
+- `_on_produced(who, kind, unit)`
+- `_produce(who, kind, unit)`
+- `strikes_ready(team)`
+- `stock_strike(team, n)`
+- `take_strike(team)`
+- `nukes_ready(team)`
+- `stock_nuke(team, n)`
+- `take_nuke(team)`
+- `nuke_pending(team)`
+- `scud_over_cap(team)`
+- `hinds_over_pads(team, force)`
+- `aircraft_unit(u)`
+- `train_at(team, at, unit, cost)`
+- `train(team, kind, unit, cost, below, want)`
+- `cancel_unit(team, t)`
+- `_rfind_mine(p, unit, mine)`
+- `_cancel_call(team, kind, t)`
+- `_cancel_ammo_truck(team)`
+- `producer(team, kind, need_room, below, prefer_force, own_only, want)`
+- `_pad_taken(f)`
+- `shed_force(team, layer_force)`
+- `ally_force(team, force)`
+- `allies_apart(team)`
+- `counts_for(bf, mine)`
+- `own_base_error(team, f, force)`
+- `quarters(team)`
+- `adopt_quarters(q)`
+- `researched(team, force)`
+- `tech_open(team, force)`
+- `radar_feed(team, force)`
+- `facility_count(team, kind, force)`
+- `prod_sheds(team)`
+- `price_factor(team)`
+- `unit_price(team, tool)`
+- `speed_factor(team, kind)`
+- `cycle_of(team, kind)`
+- `prod_note(team)`
+- `build_fob(at, team, own_rule)`
+- `dug_hosts()`
+- `build_post(at, team)`
+- `build_outpost(at, team, front, base, found)`
+- `outpost_error(at, team)`
+- `_ring_points(at, r)`
+- `post_error(at, team)`
+- `_nearest_node(at, team, skip)`
+- `_haul_now(f)`
+- `_spur_for(f, entrance, parent)`
+- `_road_fallbacks(f, parent)`
+- `on_fob_built(f, owe)`
+- `has_road(f)`
+- `no_road(f)`
+- `_house_road(f, parent)`
+- `_tick_road_retry(step)`
+- `relink_orphans(f)`
+- `relink_reach()`
+- `_nearest_live(at, team, skip, guess)`
+- `_relink_base(f, publish, owe)`
+- `_mend_near(f, owe)`
+- `_river_road(from, to, width, obs)`
+- `_grid_road(rr, from, to, width, obs)`
+- `_painted(roads)`
+- `_land_runs(roads)`
+- `_crossings_of(roads)`
+- `_crossings_ok(link)`
+- `_wet_cut(link)`
+- `_apron_at(at, team)`
+- `_way(from, to)`
+- `_way_guess(from, to, tips)`
+- `_nearest_by_road(at, team, skip, live_only, guess)`
+- `_chain_order()`
+- `on_crossings_changed()`
+- `water_cut_bases(team)`
+- `lay_tank_bridge(at, axis, team, army)`
+- `_crossing_opened(was, now)`
+- `_reroute(f, shorter_only)`
+- `_length_of(roads)`
+- `_divert_lorries()`
+- `_drives_on(f, truck)`
+- `_way_back(v, f, inbound)`
+- `_route_cut(pts, skip)`
+- `_claim_ground(f)`
+- `call_off_site(o)`
+- `_stand_down(o)`
+- `_new_run(slot)`
+- `fob_count(team, force)`
+- `force_used(team)`
+- `force_cap(team)`
+- `has_force_room(team, weight)`
+- `truck_cap(team)`
+- `extra_lorries()`
+- `trucks_bought(team)`
+- `fob_trucks(f)`
+- `lorries_of(f)`
+- `own_lorry_lost(f)`
+- `lorries_lost(team)`
+- `lorry_wanted(team)`
+- `truck_error(team, f)`
+- `ammo_truck_error(team, f)`
+- `ammo_truck_base(team)`
+- `buy_ammo_truck(team, f)`
+- `_deliver_ammo_truck(f)`
+- `_tick_ammo_trucks()`
+- `instant_ammo_truck()`
+- `call_lead()`
+- `radar_of(team)`
+- `radar_error(team, at)`
+- `call_radar(at, team)`
+- `tank_call_error(team, kind)`
+- `no_men_words(team, n)`
+- `_tool_of(kind)`
+- `call_tank(team, kind, cost)`
+- `pending_calls(team)`
+- `joiner_called(team, kind)`
+- `_joiner_out(team)`
+- `pending_calls_of(team, kind)`
+- `call_head_kind(team)`
+- `call_progress(team)`
+- `_tick_calls(step)`
+- `_gate_clear(gate)`
+- `ammo_points(team)`
+- `ammo_points_of(g, team, below)`
+- `ammo_trucks(team)`
+- `truck_base(team)`
+- `buy_truck(team, f)`
+- `on_fob_lost(f, quiet)`
+- `_rebake_roads()`
+- `_recompute_live()`
+- `is_live(f)`
+- `articulation_points(team)`
+- `camp_who(team, force)`
+- `camp_balance(team, f, men)`
+- `_camp_note(team, f, amount, men)`
+- `side_balance(team)`
+- `forces_of(team)`
+- `_parse_stand_in()`
+- `split(team)`
+- `two_forces()`
+- `purses_of(team)`
+- `force_of(team, force)`
+- `_spread(team, delta)`
+- `mine_now(o)`
+- `mine(game, o)`
+- `squad_force(sq)`
+- `purse_words(team)`
+- `spend(team, amount, force)`
+- `credit(team, amount, force)`
+- `earned_total(team)`
+- `balance(team, force)`
+- `manpower_enabled()`
+- `men_for(trainer, unit)`
+- `men_for_tool(t)`
+- `men(team, force)`
+- `men_pools_of(team)`
+- `_men_cap_force(team)`
+- `_spread_men(team, delta)`
+- `men_max(team, force)`
+- `men_base_rate(team)`
+- `point_rate(team)`
+- `village_share()`
+- `towns_posted()`
+- `posted_towns()`
+- `town_posted(i)`
+- `town_bonus_each()`
+- `towns_bonus(n)`
+- `town_step(k)`
+- `point_bonus_each()`
+- `point_bonus_text()`
+- `_mirror_towns(step)`
+- `_mirror_many(t, ps)`
+- `men_rate(team)`
+- `has_men(team, n, force)`
+- `spend_men(team, n, force)`
+- `credit_men(team, n, force)`
+- `men_eta(team, n)`
+- `note_man_lost(team)`
+- `men_summary(team)`
+- `_tick_manpower(step)`
+- `_physics_process(delta)`
+- `base_capture_time()`
+- `_tick_capture(step)`
+- `capture_fob(f, team)`
+- `_side_owns(team)`
+- `_unit_payer(team, cost)`
+- `_camp_force_in(f, team)`
+- `_force_in(f, team)`
+- `_build_towns()`
+- `_town_unflagged(t)`
+- `_one_flag_a_square()`
+- `_raise_flag(t)`
+- `_flag_spot(t)`
+- `_sync_flags()`
+- `flag_state(holder, taker, clock, need)`
+- `town_word()`
+- `towns_held(team)`
+- `town_mul(team)`
+- `town_note(team)`
+- `town_state(team)`
+- `town_held_s(team)`
+- `town_summary(team)`
+- `town_on(at)`
+- `_tick_towns(step)`
+- `town_rule(holder, taking, clock, by, step, need)`
+- `_on_town_taken(t, old)`
+- `_refresh_town_label(t)`
+- `_tag_town(t)`
+- `_tick_runs(delta)`
+- `on_side_out(team)`
+- `_size_runs(f, runs)`
+- `_tick_run(f, run, delta)`
+- `_at_base(f, run, truck, delta)`
+- `_lose_run(f, run)`
+- `_refund_lorry(f, bought)`
+- `main_bases()`
+- `hq_due(team, force)`
+- `hq_due_now(team)`
+- `_main_alive(key)`
+- `_same_key(a, b)`
+- `is_main_fob(f)`
+- `_main_key(f)`
+- `main_lorry_due(f)`
+- `_check_main_lorry(f)`
+- `_tick_main_lorry(delta)`
+- `net_set_lorries(f, bought, own_lost)`
+- `_deliver(f)`
+- `_retire_wreck(truck)`
+- `_despawn(truck)`
+- `_tick_wrecks(delta)`
+- `_spawn_truck(f)`
+
+</details>
+
+### /root/Main/Supply/DeliveryTally
+class `CanvasLayer` · script `res://scripts/ui/delivery_tally.gd`  
+3 properties · 15 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `_live` | Array | `Array[0]` |
+| `_surface` | Object | `<Control>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `add(at, rows, k)`
+- `clear()`
+- `_process(delta)`
+- `_tick_sound(e)`
+- `_shown(e, r)`
+- `_draw_all()`
+- `_draw_one(font, origin, e)`
+- `_draw_row(font, left, vw, row, shown, t, a)`
+- `_haloed(font, at, s, size, col)`
+- `_alpha(t)`
+- `_ease(u)`
+- `_base_at(at)`
+- `_draw_pane(origin, e)`
+- `_look_ink(col)`
+
+</details>
+
+### /root/Main/Supply/DeliveryTally/@Control@16764
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints
+class `Node` · script `res://scripts/logistics/capture_points.gd`  
+7 properties · 35 methods · signals: point_taken
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `net` | Object | `<Node>` |
+| `game` | Object | `<Node3D>` |
+| `points` | Array | `Array[3]` |
+| `_shell_every` | float | `0.0` |
+| `_shell_t` | float | `2.0` |
+| `_shell_n` | int | `0` |
+| `_shell_max` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `ground_error(g, at, half)`
+- `enabled()`
+- `setup(n)`
+- `_stage()`
+- `_process(delta)`
+- `site(g, plain)`
+- `_site_map(g, plain)`
+- `flat(p)`
+- `ring_order(g)`
+- `sides_of(g)`
+- `three_sided(g)`
+- `_walks(g, spots)`
+- `homes(g, spots)`
+- `race(g, spots)`
+- `_three_fair(g, out)`
+- `_site_campaign(g)`
+- `slide_to_ground(g, want, taken)`
+- `plan_sites(g)`
+- `posts_take_towns(g)`
+- `_site_villages(g)`
+- `_find(g, ideal, across, a, b, taken, strict)`
+- `_ok(g, p, taken, strict)`
+- `held(team)`
+- `worth(p, team)`
+- `held_worth(team)`
+- `all_worth(team)`
+- `counts_for_flag(v)`
+- `tick(step)`
+- `_sync_flags()`
+- `_on_taken(p, old)`
+- `_news(p, old)`
+- `blast(at, radius, power, ramming)`
+- `pack(t)`
+- `unpack(b)`
+- `apply(arr)`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointA
+class `Node3D` · script `res://scripts/world/capture_post.gd`  
+17 properties · 45 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `letter` | String | `A` |
+| `facing` | Vector3 | `(-0.751431, 0.0, -0.659812)` |
+| `runs` | Array | `Array[0]` |
+| `crates` | Array | `Array[2]` |
+| `flag` | Object | `<Node3D>` |
+| `hits` | int | `0` |
+| `breached` | int | `0` |
+| `bare` | bool | `true` |
+| `plain` | bool | `false` |
+| `_sign` | Object | `<Node3D>` |
+| `_sign_down` | bool | `false` |
+| `_cans` | Array | `Array[2]` |
+| `_bags` | Array | `Array[5]` |
+| `_dress_bags` | Array | `Array[8]` |
+| `_reach` | float | `7.2` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build(g, at, toward, letter_, seed_, kind, keep)`
+- `_lay_ring()`
+- `_run_clear(r)`
+- `_register_run(r)`
+- `_run_bags(r, out)`
+- `_bag_xf(p, yaw, tilt, sc)`
+- `_lay_dressing()`
+- `_lay_loose(kind)`
+- `_loose_spot(used, r)`
+- `_off_cover(p, r)`
+- `_bank_under(p, r)`
+- `_off_road(p, r)`
+- `_dry(p, r)`
+- `_plinth_bags()`
+- `_ground_free(at, r)`
+- `_ours(bb)`
+- `_box_by(a, b, at, r, gap)`
+- `_crate_team()`
+- `_make_crate(c)`
+- `_jerrycans(at, along)`
+- `_raise_flag()`
+- `plinth_foot()`
+- `_put_sign()`
+- `_scar_ground(keep)`
+- `_redraw()`
+- `blast(at, radius, power, ramming, out)`
+- `_knock(r, stand, at, ramming, rng)`
+- `_smash(c, at, rng)`
+- `_taken(skip)`
+- `_near(list, at, r)`
+- `_bag_cap(xf, burst)`
+- `_box_cap(xf, size)`
+- `_sign_cap()`
+- `_hits(shape, list)`
+- `_clear(s1, s2)`
+- `_corners(r)`
+- `_in_rect(p, r)`
+- `_seg_rect_gap(a, b, r)`
+- `_rect_gap(r1, r2)`
+- `_seg_gap(p1, q1, p2, q2)`
+- `_v2(v)`
+- `_run_gap(r, at)`
+- `_run_rect(r)`
+- `integrity()`
+- `box_ids()`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointA/@MeshInstance3D@16765
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/@MeshInstance3D@16767
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/crate
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/@Node3D@16773
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/TownFlag
+class `Node3D` · script `res://scripts/world/town_flag.gd`  
+6 properties · 13 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `team` | int | `-1` |
+| `height` | float | `0.0` |
+| `want_team` | int | `-1` |
+| `want_height` | float | `0.0` |
+| `_fly` | Object | `<Node3D>` |
+| `_cloth` | Object | `<MeshInstance3D>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build(wind, snow)`
+- `set_state(t, h)`
+- `snap(t, h)`
+- `_process(delta)`
+- `_travel()`
+- `_place()`
+- `_apply_team()`
+- `_mat_for(t)`
+- `_pole_mesh(snow)`
+- `_cyl(st, at, y0, y1, r0, r1, col)`
+- `_box(st, c, size, col, top_col)`
+- `_strand(st, a, b, w, col)`
+- `_ball(st, c, r, col)`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointA/sign
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/bags0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/bags1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/bags2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/bags3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointA/bags4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB
+class `Node3D` · script `res://scripts/world/capture_post.gd`  
+17 properties · 45 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `letter` | String | `B` |
+| `facing` | Vector3 | `(-0.503561, 0.0, -0.86396)` |
+| `runs` | Array | `Array[16]` |
+| `crates` | Array | `Array[4]` |
+| `flag` | Object | `<Node3D>` |
+| `hits` | int | `0` |
+| `breached` | int | `0` |
+| `bare` | bool | `false` |
+| `plain` | bool | `false` |
+| `_sign` | Object | `<Node3D>` |
+| `_sign_down` | bool | `false` |
+| `_cans` | Array | `Array[2]` |
+| `_bags` | Array | `Array[5]` |
+| `_dress_bags` | Array | `Array[14]` |
+| `_reach` | float | `9.36175361633301` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build(g, at, toward, letter_, seed_, kind, keep)`
+- `_lay_ring()`
+- `_run_clear(r)`
+- `_register_run(r)`
+- `_run_bags(r, out)`
+- `_bag_xf(p, yaw, tilt, sc)`
+- `_lay_dressing()`
+- `_lay_loose(kind)`
+- `_loose_spot(used, r)`
+- `_off_cover(p, r)`
+- `_bank_under(p, r)`
+- `_off_road(p, r)`
+- `_dry(p, r)`
+- `_plinth_bags()`
+- `_ground_free(at, r)`
+- `_ours(bb)`
+- `_box_by(a, b, at, r, gap)`
+- `_crate_team()`
+- `_make_crate(c)`
+- `_jerrycans(at, along)`
+- `_raise_flag()`
+- `plinth_foot()`
+- `_put_sign()`
+- `_scar_ground(keep)`
+- `_redraw()`
+- `blast(at, radius, power, ramming, out)`
+- `_knock(r, stand, at, ramming, rng)`
+- `_smash(c, at, rng)`
+- `_taken(skip)`
+- `_near(list, at, r)`
+- `_bag_cap(xf, burst)`
+- `_box_cap(xf, size)`
+- `_sign_cap()`
+- `_hits(shape, list)`
+- `_clear(s1, s2)`
+- `_corners(r)`
+- `_in_rect(p, r)`
+- `_seg_rect_gap(a, b, r)`
+- `_rect_gap(r1, r2)`
+- `_seg_gap(p1, q1, p2, q2)`
+- `_v2(v)`
+- `_run_gap(r, at)`
+- `_run_rect(r)`
+- `integrity()`
+- `box_ids()`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointB/@MeshInstance3D@16818
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/@MeshInstance3D@16820
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/crate
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/@Node3D@16826
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/@Node3D@16831
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/@Node3D@16834
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/TownFlag
+class `Node3D` · script `res://scripts/world/town_flag.gd`  
+6 properties · 13 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `team` | int | `-1` |
+| `height` | float | `0.0` |
+| `want_team` | int | `-1` |
+| `want_height` | float | `0.0` |
+| `_fly` | Object | `<Node3D>` |
+| `_cloth` | Object | `<MeshInstance3D>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build(wind, snow)`
+- `set_state(t, h)`
+- `snap(t, h)`
+- `_process(delta)`
+- `_travel()`
+- `_place()`
+- `_apply_team()`
+- `_mat_for(t)`
+- `_pole_mesh(snow)`
+- `_cyl(st, at, y0, y1, r0, r1, col)`
+- `_box(st, c, size, col, top_col)`
+- `_strand(st, a, b, w, col)`
+- `_ball(st, c, r, col)`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointB/sign
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/bags0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/bags1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/bags2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/bags3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointB/bags4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC
+class `Node3D` · script `res://scripts/world/capture_post.gd`  
+17 properties · 45 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `letter` | String | `C` |
+| `facing` | Vector3 | `(0.073302, 0.0, -0.99731)` |
+| `runs` | Array | `Array[4]` |
+| `crates` | Array | `Array[3]` |
+| `flag` | Object | `<Node3D>` |
+| `hits` | int | `0` |
+| `breached` | int | `0` |
+| `bare` | bool | `true` |
+| `plain` | bool | `false` |
+| `_sign` | Object | `<Node3D>` |
+| `_sign_down` | bool | `false` |
+| `_cans` | Array | `Array[0]` |
+| `_bags` | Array | `Array[5]` |
+| `_dress_bags` | Array | `Array[11]` |
+| `_reach` | float | `7.2` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build(g, at, toward, letter_, seed_, kind, keep)`
+- `_lay_ring()`
+- `_run_clear(r)`
+- `_register_run(r)`
+- `_run_bags(r, out)`
+- `_bag_xf(p, yaw, tilt, sc)`
+- `_lay_dressing()`
+- `_lay_loose(kind)`
+- `_loose_spot(used, r)`
+- `_off_cover(p, r)`
+- `_bank_under(p, r)`
+- `_off_road(p, r)`
+- `_dry(p, r)`
+- `_plinth_bags()`
+- `_ground_free(at, r)`
+- `_ours(bb)`
+- `_box_by(a, b, at, r, gap)`
+- `_crate_team()`
+- `_make_crate(c)`
+- `_jerrycans(at, along)`
+- `_raise_flag()`
+- `plinth_foot()`
+- `_put_sign()`
+- `_scar_ground(keep)`
+- `_redraw()`
+- `blast(at, radius, power, ramming, out)`
+- `_knock(r, stand, at, ramming, rng)`
+- `_smash(c, at, rng)`
+- `_taken(skip)`
+- `_near(list, at, r)`
+- `_bag_cap(xf, burst)`
+- `_box_cap(xf, size)`
+- `_sign_cap()`
+- `_hits(shape, list)`
+- `_clear(s1, s2)`
+- `_corners(r)`
+- `_in_rect(p, r)`
+- `_seg_rect_gap(a, b, r)`
+- `_rect_gap(r1, r2)`
+- `_seg_gap(p1, q1, p2, q2)`
+- `_v2(v)`
+- `_run_gap(r, at)`
+- `_run_rect(r)`
+- `integrity()`
+- `box_ids()`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointC/crate
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/@Node3D@16859
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/@Node3D@16864
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/TownFlag
+class `Node3D` · script `res://scripts/world/town_flag.gd`  
+6 properties · 13 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `team` | int | `-1` |
+| `height` | float | `0.0` |
+| `want_team` | int | `-1` |
+| `want_height` | float | `0.0` |
+| `_fly` | Object | `<Node3D>` |
+| `_cloth` | Object | `<MeshInstance3D>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build(wind, snow)`
+- `set_state(t, h)`
+- `snap(t, h)`
+- `_process(delta)`
+- `_travel()`
+- `_place()`
+- `_apply_team()`
+- `_mat_for(t)`
+- `_pole_mesh(snow)`
+- `_cyl(st, at, y0, y1, r0, r1, col)`
+- `_box(st, c, size, col, top_col)`
+- `_strand(st, a, b, w, col)`
+- `_ball(st, c, r, col)`
+
+</details>
+
+### /root/Main/Supply/CapturePoints/PointC/sign
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/bags0
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/bags1
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/bags2
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/bags3
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/CapturePoints/PointC/bags4
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/RtsConquest
+class `Node` · script `res://scripts/modes/rts_conquest.gd`  
+17 properties · 41 methods · signals: news
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `net` | Object | `<Node>` |
+| `start` | float | `150.0` |
+| `tickets` | Array | `Array[2]` |
+| `bleed` | Array | `Array[2]` |
+| `lost` | Array | `Array[2]` |
+| `out` | int | `-1` |
+| `_charged` | Dictionary | `Dict[5]` |
+| `_out_said` | Dictionary | `Dict[0]` |
+| `_low_said` | Array | `Array[2]` |
+| `_lead` | int | `-1` |
+| `_hull_t` | float | `0.8` |
+| `_classic` | bool | `true` |
+| `_log_t` | float | `0.0` |
+| `_clock` | float | `8.26666666666667` |
+| `hud` | Object | `<CanvasLayer>` |
+| `_town_flags` | Array | `Array[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `classic(cfg)`
+- `flags_wanted()`
+- `on(cfg)`
+- `rts_on(cfg)`
+- `front_on(cfg)`
+- `of(g)`
+- `start_tickets(cfg, half)`
+- `setup(n)`
+- `_stage_test()`
+- `_flags()`
+- `_war_towns()`
+- `read_towns()`
+- `flags_summary()`
+- `speed(net_men)`
+- `rule(holder, taker, clock, by, step, need)`
+- `held(team)`
+- `tick(step)`
+- `_over()`
+- `bleed_full_s()`
+- `in_it(team)`
+- `_per_side(v)`
+- `best_other(team)`
+- `_log_line()`
+- `man_lost(who)`
+- `hull_cost(v)`
+- `_scan_hulls()`
+- `_on_base_lost(f)`
+- `_on_base_taken(_f, from_team)`
+- `_charge_base(team)`
+- `_on_flag(i, team, from_team)`
+- `_say_state()`
+- `_tell(team, ours, theirs)`
+- `_me()`
+- `alive(team, bases, men, fielded)`
+- `reason(team)`
+- `ai_pull(team)`
+- `want_flags(team)`
+- `summary(team)`
+- `pack(b)`
+- `skip(b)`
+- `unpack(b)`
+
+</details>
+
+### /root/Main/Supply/RtsConquest/ConquestHud
+class `CanvasLayer` · script `res://scripts/ui/conquest_hud.gd`  
+7 properties · 18 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `cq` | Object | `<Node>` |
+| `top` | float | `12.0` |
+| `feed` | Array | `Array[0]` |
+| `_plate` | Object | `<Control>` |
+| `_sig` | String | `0\|150\|0\|1\|150\|0\|1\|-1:0:0\|-1:0:0\|-1:0:0` |
+| `_rw` | float | `0.0` |
+| `_rw_key` | int | `-1` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(c)`
+- `_exit_tree()`
+- `_on_news(words, tone)`
+- `me()`
+- `three()`
+- `watching()`
+- `side_word(t)`
+- `word_col(t)`
+- `others()`
+- `_ui_on()`
+- `_process(delta)`
+- `plate_w()`
+- `many()`
+- `col_w(t)`
+- `right_w()`
+- `flags_mid(plate_w_now)`
+- `_signature()`
+- `_col(team)`
+
+</details>
+
+### /root/Main/Supply/RtsConquest/ConquestHud/@Control@16877
+class `Control` · script `-`  
+1 properties · 5 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `hud` | Object | `<CanvasLayer>` |
 
 </details>
 
@@ -6462,404 +10283,4428 @@ class `MarginContainer` · script `-`
 
 - `_ready()`
 - `_draw()`
+- `_three_right(cq, f, c, b, start, y)`
+- `_flag(p, at)`
+- `_chevron(at, col)`
 
 </details>
 
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@Label@1531
-class `Label` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@Control@1532
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@HBoxContainer@1533
-class `HBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@Control@1628
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@MarginContainer@1630
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@Control@1631
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1530/@Button@1632
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Label@1634
-class `Label` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Control@1635
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@VBoxContainer@1636
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@VBoxContainer@1641
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@VBoxContainer@1646
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Control@1651
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1653
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Control@1654
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1656
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1658
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1659
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1661
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1663
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1664
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1666
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1667
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1669
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1671
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1673
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1675
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Control@1676
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1678
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Control@1679
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Button@1680
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@MarginContainer@1682
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@Control@1683
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1633/@HBoxContainer@1684
-class `HBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@Label@1689
-class `Label` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@Control@1690
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@VBoxContainer@1691
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@MarginContainer@1693
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@LineEdit@1694
-class `LineEdit` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@Button@1695
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@MarginContainer@1697
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@Button@1698
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@MarginContainer@1700
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@Control@1701
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1688/@Button@1702
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703
-class `VBoxContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Label@1704
-class `Label` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Control@1705
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Button@1707
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@MarginContainer@1709
-class `MarginContainer` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Button@1710
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@LineEdit@1711
-class `LineEdit` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Button@1712
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Control@1713
-class `Control` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Button@1714
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Button@1715
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1703/@Button@1716
-class `Button` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/@VBoxContainer@1717
-class `VBoxContainer` · script `res://scripts/ui/lobby_page.gd`  
-16 properties · 36 methods · signals: back_pressed, rebuilt
+### /root/Main/Supply/SkirmishNote
+class `CanvasLayer` · script `res://scripts/ui/skirmish_note.gd`  
+13 properties · 31 methods · signals: none
 
 <details><summary>properties</summary>
 
 | property | type | value at dump |
 |---|---|---|
-| `lobby` | Object | `<null>` |
-| `make_button` | 25 | `null::null` |
-| `make_option` | 25 | `CanvasLayer(TesterMenu)::_option` |
-| `open_army` | 25 | `CanvasLayer(TesterMenu)::open_hunt_army` |
-| `open_sandbox` | 25 | `CanvasLayer(TesterMenu)::open_sandbox_for_lobby` |
-| `_head` | Object | `<null>` |
-| `_body` | Object | `<null>` |
-| `_scroll` | Object | `<null>` |
-| `_foot` | Object | `<null>` |
-| `_avail` | float | `0.0` |
-| `_chat_edit` | Object | `<null>` |
-| `_chat_lines` | Object | `<null>` |
-| `_primary` | Object | `<null>` |
-| `_was_in` | bool | `false` |
-| `_loading_armed` | bool | `false` |
-| `_beside` | bool | `false` |
+| `game` | Object | `<Node3D>` |
+| `live` | int | `0` |
+| `c` | nil | `<CanvasLayer>` |
+| `panel` | Object | `<Control>` |
+| `edit` | Object | `<TextEdit>` |
+| `name_edit` | Object | `<LineEdit>` |
+| `asking` | bool | `false` |
+| `toast` | Object | `<Control>` |
+| `sent_n` | int | `0` |
+| `head_parts` | Array | `Array[0]` |
+| `_ctx` | Dictionary | `Dict[0]` |
+| `_shot` | Object | `<null>` |
+| `_was_paused` | bool | `false` |
 
 </details>
 
 <details><summary>methods</summary>
 
-- `_init(l, factory)`
+- `for_match(g)`
+- `attach(g, host)`
+- `of(g)`
+- `report_word()`
+- `mode_word()`
+- `log_tag()`
+- `map_words(g)`
+- `context()`
+- `notes_path()`
+- `_save_war()`
+- `setup(campaign)`
+- `is_open()`
+- `report_word()`
+- `log_tag()`
+- `_input(e)`
+- `may_open()`
+- `_battle_wants_l()`
+- `_asks_name()`
+- `text_top()`
+- `open()`
+- `send()`
+- `_keep_shot(notes, n)`
+- `cancel()`
+- `_close()`
+- `context()`
+- `_puppet()`
+- `_from_snap(s, at, me, units, men, hulls, near, radio)`
+- `_clock_of(w, t)`
+- `notes_path()`
+- `_append(path, rec)`
+- `_save_war()`
+
+</details>
+
+### /root/Main/Supply/SkirmishNote/@Control@16878
+class `Control` · script `-`  
+3 properties · 8 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `note` | Object | `<CanvasLayer>` |
+| `age` | float | `99.0` |
+| `hover` | String | `` |
+
+</details>
+
+<details><summary>methods</summary>
+
 - `_ready()`
+- `show_note()`
+- `_process(delta)`
+- `_close_rect()`
+- `_send_rect()`
+- `_gui_input(e)`
+- `_notification(what)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Supply/SkirmishNote/@Control@16878/Words
+class `TextEdit` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/SkirmishNote/@Control@16878/Who
+class `LineEdit` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/SkirmishNote/@Control@16884
+class `Control` · script `-`  
+2 properties · 4 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `parts` | Array | `Array[0]` |
+| `t` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `say(words)`
+- `_process(delta)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Supply/SkirmishNote/ReportGuide
+class `CanvasLayer` · script `res://scripts/ui/report_guide.gd`  
+13 properties · 23 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `note` | Object | `<CanvasLayer>` |
+| `game` | Object | `<Node3D>` |
+| `card` | Object | `<Control>` |
+| `name_edit` | Object | `<LineEdit>` |
+| `mode` | String | `` |
+| `asking` | bool | `false` |
+| `_pending` | bool | `false` |
+| `_clear_t` | float | `0.0` |
+| `_was_paused` | bool | `false` |
+| `_side_t` | float | `-1.0` |
+| `_look_t` | float | `0.0` |
+| `_moving` | bool | `false` |
+| `_move_to` | Vector2 | `(0.0, 0.0)` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `arm(n)`
+- `of(g)`
+- `note_of(g)`
+- `tutorial(g, on)`
+- `seen()`
+- `_ready()`
+- `_first_time()`
+- `_process(delta)`
+- `_clear()`
+- `words()`
+- `show_first()`
+- `put_away()`
+- `show_side(on)`
+- `side_spot(sz)`
+- `_cover(r, lit, keys)`
+- `_standing()`
+- `_on_parts(r, stand)`
+- `_tutorial()`
+- `_lit()`
+- `_keys_rect()`
+- `side_rect()`
+- `_side_watch(delta, snap)`
+- `_input(e)`
+
+</details>
+
+### /root/Main/Supply/SkirmishNote/ReportGuide/@Control@16885
+class `Control` · script `-`  
+10 properties · 9 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `guide` | Object | `<CanvasLayer>` |
+| `age` | float | `99.0` |
+| `hover` | bool | `false` |
+| `lines` | Array | `Array[0]` |
+| `wide` | float | `520.0` |
+| `body_px` | int | `13` |
+| `body_h` | float | `20.0` |
+| `keys_y` | float | `0.0` |
+| `name_y` | float | `0.0` |
+| `give` | float | `1.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `show_card()`
+- `shade()`
+- `_wrap(s, w)`
+- `_process(delta)`
+- `_ok_rect()`
+- `_gui_input(e)`
+- `_notification(what)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Supply/FOB0
+class `Node3D` · script `res://scripts/logistics/fob.gd`  
+59 properties · 98 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `net` | Object | `<Node>` |
+| `team` | int | `0` |
+| `force` | int | `-1` |
+| `hp` | float | `1440.0` |
+| `invulnerable` | bool | `false` |
+| `last_hit_ms` | int | `0` |
+| `ammo` | float | `0.0` |
+| `capture_team` | int | `-1` |
+| `capture_t` | float | `0.0` |
+| `defenders` | int | `8` |
+| `contested` | bool | `false` |
+| `halted` | bool | `false` |
+| `builders` | int | `0` |
+| `pad_cells` | Array | `Array[1]` |
+| `site_cell` | 6 | `(49, 16)` |
+| `_growing` | bool | `false` |
+| `pad_left` | int | `0` |
+| `built` | bool | `true` |
+| `_boxes` | Array | `Array[0]` |
+| `bunker` | Object | `<null>` |
+| `house_b` | nil | `<null>` |
+| `house` | Object | `<null>` |
+| `dug` | Object | `<null>` |
+| `hesco` | Object | `<RefCounted>` |
+| `post` | bool | `false` |
+| `outpost` | Object | `<null>` |
+| `facing` | Vector2 | `(0.0, 0.0)` |
+| `og` | bool | `true` |
+| `_lay` | Dictionary | `Dict[19]` |
+| `_door` | Vector3 | `(0.75, 0.0, -19.55)` |
+| `evicted` | int | `0` |
+| `_here` | Array | `Array[0]` |
+| `_lanes_owed` | bool | `false` |
+| `_here_checked` | bool | `false` |
+| `_readout` | Object | `<Node3D>` |
+| `_site` | Object | `<null>` |
+| `_structure` | Object | `<Node3D>` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_dish` | Object | `<null>` |
+| `_dish_tilt` | Object | `<null>` |
+| `_dish_want_yaw` | float | `0.0` |
+| `_dish_want_tilt` | float | `0.0` |
+| `_dish_dwell` | float | `0.0` |
+| `ammo_train_t` | float | `-1.0` |
+| `digger_train_t` | float | `-1.0` |
+| `_reload_line` | Dictionary | `Dict[0]` |
+| `_stoves` | Object | `<null>` |
+| `_paints` | Array | `Array[1]` |
+| `_cloths` | Array | `Array[1]` |
+| `_capture_label` | Object | `<null>` |
+| `tag_words` | String | `` |
+| `tag_ink` | Color | `(1.0, 1.0, 1.0, 1.0)` |
+| `tag_bar` | Color | `(0.0, 0.0, 0.0, 0.0)` |
+| `_smoke_t` | float | `0.0` |
+| `_batches` | Dictionary | `Dict[0]` |
+| `_section` | String | `` |
+| `_sections` | Dictionary | `Dict[1]` |
+| `_shed_next` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build_work()`
+- `crew_on()`
+- `ammo_max()`
+- `ammo_drain()`
+- `ammo_warn()`
+- `ammo_low()`
+- `max_hp()`
+- `faction()`
+- `model_for(f, dug_in)`
+- `layout_for(f)`
+- `layout()`
+- `shed_order()`
+- `_v(a)`
+- `delivery_point()`
+- `set_door(off)`
+- `traffic_rect()`
+- `pad()`
+- `foot_half(main)`
+- `door_off(main)`
+- `door()`
+- `pad_for(main)`
+- `road_rect()`
+- `fix_on()`
+- `west_fill()`
+- `in_zone(p, pad)`
+- `issue_gap(p)`
+- `issue_point(from)`
+- `approach_point(from, clear)`
+- `_ring_point(from, out)`
+- `_ring_at(c, h, side, u)`
+- `crew_points()`
+- `_evict()`
+- `_evict_ok(c, rects, room, map)`
+- `_register_west_fill(arena)`
+- `lanes()`
+- `pump_lanes(fobs)`
+- `_clear_of_map(ls)`
+- `_find_lanes()`
+- `_alley_lanes(rects, off)`
+- `pockets_of(map, margin)`
+- `_seg_hits(r, a, b)`
+- `setup(g, n, in_team, at)`
+- `_stake()`
+- `count_builders()`
+- `set_halted(on)`
+- `on_cell_built(_cell)`
+- `_raise(owe)`
+- `deliver(crates)`
+- `tick(delta, connected)`
+- `training_ammo_truck()`
+- `ammo_train_cycle()`
+- `ammo_train_progress()`
+- `ammo_train_left()`
+- `can_issue()`
+- `issue()`
+- `ammo_fraction()`
+- `crates()`
+- `reload_turn(who, cost)`
+- `leave_reload_line(who)`
+- `readout_point()`
+- `_refresh_readout()`
+- `take_blast(amount, _from)`
+- `integrity()`
+- `_crumble()`
+- `_drop_section_boxes(name)`
+- `_exit_tree()`
+- `release()`
+- `_build_site()`
+- `_build_structure()`
+- `_light_stoves()`
+- `style_key()`
+- `earth_tint()`
+- `_earth_material(src)`
+- `_snow_material(src, tint)`
+- `_snow_cap_material()`
+- `_place_snow(half)`
+- `_lay_winter()`
+- `_canvas_spec(lay, name)`
+- `_canvas_material(spec)`
+- `_accent()`
+- `in_capture_zone(p)`
+- `being_taken_by(t)`
+- `capture_left()`
+- `change_team(t)`
+- `_refresh_capture_label()`
+- `_tag_capture(on)`
+- `_begin_growth()`
+- `_grow()`
+- `site_words()`
+- `_end_growth()`
+- `_process(delta)`
+- `_smoke(delta)`
+- `_register_boxes()`
+- `_physics_box(centre, size, parent)`
+- `_box(under, at, size, mat, basis)`
+- `_flush(under)`
+- `section_node(name)`
+- `_mat(col, rough, metallic)`
+
+</details>
+
+### /root/Main/Supply/FOB0/Structure
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/FOB0/Structure/mastSection
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/FOB1
+class `Node3D` · script `res://scripts/logistics/fob.gd`  
+59 properties · 98 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `net` | Object | `<Node>` |
+| `team` | int | `1` |
+| `force` | int | `-1` |
+| `hp` | float | `1440.0` |
+| `invulnerable` | bool | `false` |
+| `last_hit_ms` | int | `0` |
+| `ammo` | float | `0.0` |
+| `capture_team` | int | `-1` |
+| `capture_t` | float | `0.0` |
+| `defenders` | int | `8` |
+| `contested` | bool | `false` |
+| `halted` | bool | `false` |
+| `builders` | int | `0` |
+| `pad_cells` | Array | `Array[1]` |
+| `site_cell` | 6 | `(113, 139)` |
+| `_growing` | bool | `false` |
+| `pad_left` | int | `0` |
+| `built` | bool | `true` |
+| `_boxes` | Array | `Array[0]` |
+| `bunker` | Object | `<null>` |
+| `house_b` | nil | `<null>` |
+| `house` | Object | `<null>` |
+| `dug` | Object | `<null>` |
+| `hesco` | Object | `<RefCounted>` |
+| `post` | bool | `false` |
+| `outpost` | Object | `<null>` |
+| `facing` | Vector2 | `(0.0, 0.0)` |
+| `og` | bool | `true` |
+| `_lay` | Dictionary | `Dict[19]` |
+| `_door` | Vector3 | `(-0.75, 0.0, 19.55)` |
+| `evicted` | int | `0` |
+| `_here` | Array | `Array[0]` |
+| `_lanes_owed` | bool | `false` |
+| `_here_checked` | bool | `false` |
+| `_readout` | Object | `<Node3D>` |
+| `_site` | Object | `<null>` |
+| `_structure` | Object | `<Node3D>` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_dish` | Object | `<null>` |
+| `_dish_tilt` | Object | `<null>` |
+| `_dish_want_yaw` | float | `0.0` |
+| `_dish_want_tilt` | float | `0.0` |
+| `_dish_dwell` | float | `0.0` |
+| `ammo_train_t` | float | `-1.0` |
+| `digger_train_t` | float | `-1.0` |
+| `_reload_line` | Dictionary | `Dict[0]` |
+| `_stoves` | Object | `<null>` |
+| `_paints` | Array | `Array[1]` |
+| `_cloths` | Array | `Array[1]` |
+| `_capture_label` | Object | `<null>` |
+| `tag_words` | String | `` |
+| `tag_ink` | Color | `(1.0, 1.0, 1.0, 1.0)` |
+| `tag_bar` | Color | `(0.0, 0.0, 0.0, 0.0)` |
+| `_smoke_t` | float | `0.0` |
+| `_batches` | Dictionary | `Dict[0]` |
+| `_section` | String | `` |
+| `_sections` | Dictionary | `Dict[1]` |
+| `_shed_next` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `build_work()`
+- `crew_on()`
+- `ammo_max()`
+- `ammo_drain()`
+- `ammo_warn()`
+- `ammo_low()`
+- `max_hp()`
+- `faction()`
+- `model_for(f, dug_in)`
+- `layout_for(f)`
+- `layout()`
+- `shed_order()`
+- `_v(a)`
+- `delivery_point()`
+- `set_door(off)`
+- `traffic_rect()`
+- `pad()`
+- `foot_half(main)`
+- `door_off(main)`
+- `door()`
+- `pad_for(main)`
+- `road_rect()`
+- `fix_on()`
+- `west_fill()`
+- `in_zone(p, pad)`
+- `issue_gap(p)`
+- `issue_point(from)`
+- `approach_point(from, clear)`
+- `_ring_point(from, out)`
+- `_ring_at(c, h, side, u)`
+- `crew_points()`
+- `_evict()`
+- `_evict_ok(c, rects, room, map)`
+- `_register_west_fill(arena)`
+- `lanes()`
+- `pump_lanes(fobs)`
+- `_clear_of_map(ls)`
+- `_find_lanes()`
+- `_alley_lanes(rects, off)`
+- `pockets_of(map, margin)`
+- `_seg_hits(r, a, b)`
+- `setup(g, n, in_team, at)`
+- `_stake()`
+- `count_builders()`
+- `set_halted(on)`
+- `on_cell_built(_cell)`
+- `_raise(owe)`
+- `deliver(crates)`
+- `tick(delta, connected)`
+- `training_ammo_truck()`
+- `ammo_train_cycle()`
+- `ammo_train_progress()`
+- `ammo_train_left()`
+- `can_issue()`
+- `issue()`
+- `ammo_fraction()`
+- `crates()`
+- `reload_turn(who, cost)`
+- `leave_reload_line(who)`
+- `readout_point()`
+- `_refresh_readout()`
+- `take_blast(amount, _from)`
+- `integrity()`
+- `_crumble()`
+- `_drop_section_boxes(name)`
+- `_exit_tree()`
+- `release()`
+- `_build_site()`
+- `_build_structure()`
+- `_light_stoves()`
+- `style_key()`
+- `earth_tint()`
+- `_earth_material(src)`
+- `_snow_material(src, tint)`
+- `_snow_cap_material()`
+- `_place_snow(half)`
+- `_lay_winter()`
+- `_canvas_spec(lay, name)`
+- `_canvas_material(spec)`
+- `_accent()`
+- `in_capture_zone(p)`
+- `being_taken_by(t)`
+- `capture_left()`
+- `change_team(t)`
+- `_refresh_capture_label()`
+- `_tag_capture(on)`
+- `_begin_growth()`
+- `_grow()`
+- `site_words()`
+- `_end_growth()`
+- `_process(delta)`
+- `_smoke(delta)`
+- `_register_boxes()`
+- `_physics_box(centre, size, parent)`
+- `_box(under, at, size, mat, basis)`
+- `_flush(under)`
+- `section_node(name)`
+- `_mat(col, rough, metallic)`
+
+</details>
+
+### /root/Main/Supply/FOB1/Structure
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/FOB1/Structure/mastSection
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0
+class `Node3D` · script `res://scripts/logistics/facility.gd`  
+65 properties · 83 methods · signals: finished, produced
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `net` | Object | `<Node>` |
+| `team` | int | `1` |
+| `force` | int | `-1` |
+| `kind` | int | `0` |
+| `hp` | float | `700.0` |
+| `built` | bool | `false` |
+| `_footprint` | 7 | `[P: (95.20578, 233.7656), S: (13.0, 13.0)]` |
+| `_footprint_kept` | bool | `true` |
+| `pad_cells` | Array | `Array[1]` |
+| `pad_left` | int | `1` |
+| `_cycle_t` | float | `0.0` |
+| `_clock_on` | bool | `false` |
+| `queue` | Array | `Array[0]` |
+| `queue_paid` | 35 | `[]` |
+| `last_paid` | Vector2 | `(-1.0, -1.0)` |
+| `queue_force` | 30 | `[]` |
+| `last_force` | int | `-1` |
+| `cancel_force` | int | `-1` |
+| `auto` | bool | `false` |
+| `rally` | Vector3 | `(inf, inf, inf)` |
+| `rally_sent` | int | `0` |
+| `rally_seq` | int | `0` |
+| `_boxes` | Array | `Array[0]` |
+| `_site` | Object | `<Node3D>` |
+| `site_cell` | 6 | `(111, 150)` |
+| `_growing` | bool | `true` |
+| `_structure` | Object | `<Node3D>` |
+| `_factory_visual` | Object | `<null>` |
+| `_barracks_visual` | Object | `<RefCounted>` |
+| `_research_visual` | Object | `<null>` |
+| `_medic_visual` | Object | `<null>` |
+| `_docks` | Object | `<null>` |
+| `_silo_visual` | Object | `<null>` |
+| `silo` | Object | `<null>` |
+| `medic_tent` | Object | `<null>` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_door` | Object | `<null>` |
+| `_door_leaves` | Array | `Array[0]` |
+| `_fans` | Array | `Array[0]` |
+| `_turbines` | Array | `Array[0]` |
+| `_dishes` | Array | `Array[0]` |
+| `_radar_tilt` | Object | `<null>` |
+| `_windsock` | Object | `<null>` |
+| `_radar_time` | float | `7.31210033333333` |
+| `_stacks` | Array | `Array[0]` |
+| `_door_t` | float | `0.0` |
+| `_door_want` | bool | `false` |
+| `_door_hold` | float | `0.0` |
+| `_departures` | Array | `Array[0]` |
+| `host` | Object | `<Node3D>` |
+| `builders` | int | `0` |
+| `_offline` | Object | `<null>` |
+| `tag_words` | String | `` |
+| `tag_ink` | Color | `(0.98, 0.7, 0.36, 1.0)` |
+| `tag_high` | float | `5.04999995231628` |
+| `medics` | Array | `Array[0]` |
+| `net_medics` | int | `-1` |
+| `net_patients` | int | `-1` |
+| `_smoke_t` | float | `0.0` |
+| `evicted` | int | `0` |
+| `evict_failed` | int | `0` |
+| `_batches` | Dictionary | `Dict[0]` |
+| `_bands` | Dictionary | `Dict[4]` |
+| `_shed_next` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `cost(k)`
+- `max_hp()`
+- `unit_cost(k)`
+- `cycle_time()`
+- `_own_unit_men()`
+- `_own_unit_cost()`
+- `@rally_setter(v)`
+- `setup(g, n, in_team, in_kind, at)`
+- `shed_ground(at, kind)`
+- `stands_alone(kind)`
+- `shed_ground_error(g, at, kind)`
+- `placement_error(g, at, team, kind)`
+- `_stake()`
+- `build_work()`
+- `work_for(k)`
+- `on_cell_built(_cell)`
+- `_raise(owe)`
+- `supplied()`
+- `orphaned()`
+- `host_for(g, at, team, reach, force)`
+- `order(unit, paid, men, by_force)`
+- `cancel_at(i)`
+- `queued()`
+- `_count_builders()`
+- `site_done()`
+- `site_words()`
+- `lock_words()`
+- `_refresh_offline()`
+- `tick(delta)`
+- `spawn_point()`
+- `door_point()`
+- `patient_count()`
+- `medic_count()`
+- `medic_room()`
+- `vehicle_exit_point()`
+- `register_departure(vehicle)`
+- `departure_active()`
+- `_begin_growth()`
+- `_grow()`
+- `_end_growth()`
+- `_process(delta)`
+- `_set_running(on)`
+- `progress()`
+- `take_blast(amount, _from)`
+- `integrity()`
+- `_smoke(delta)`
+- `_crumble()`
+- `release()`
+- `_build_site()`
+- `_build_structure()`
+- `_build_barracks()`
+- `_build_medic_tent()`
+- `_build_factory()`
+- `_build_chimney_smoke(tops)`
+- `_build_helipad()`
+- `_build_windsock(at)`
+- `_build_research()`
+- `_build_silo()`
+- `_flag_at(at, yaw, w, h)`
+- `_build_marking()`
+- `_register_boxes()`
+- `_evict(size, at)`
+- `_evict_all()`
+- `_evict_clear(at, rects, r, map)`
+- `_register_kit_solids(v)`
+- `_hull_at()`
+- `hull_size()`
+- `_hull()`
+- `docks_work_point()`
+- `footprint_rect()`
+- `blast_gap(at)`
+- `target_centre()`
+- `_docks_settle()`
+- `_evict_docks()`
+- `_build_docks_site(peg, tape)`
+- `_box(under, at, size, mat, basis)`
+- `_flush(under)`
+- `_band_for(y)`
+- `_prune_parts()`
+- `_bandify_loose()`
+- `_stands_at(n)`
+- `_band_node(name)`
+- `_mat(col, rough, metallic)`
+
+</details>
+
+### /root/Main/Supply/BARRACKS0/Site
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Site/@MeshInstance3D@17902
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Site/@MeshInstance3D@17903
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Site/@MeshInstance3D@17904
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Structure
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Structure/roof
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Structure/mid
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Structure/low
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Supply/BARRACKS0/Structure/upper
+class `Node3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/RtsCommander
+class `Node` · script `res://scripts/logistics/rts_commander.gd`  
+75 properties · 181 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `net` | Object | `<Node>` |
+| `engineer` | Object | `<RefCounted>` |
+| `fires` | Object | `<RefCounted>` |
+| `armour` | Object | `<RefCounted>` |
+| `generals` | Dictionary | `Dict[2]` |
+| `_t` | float | `0.73333333333333` |
+| `_plan` | Dictionary | `Dict[2]` |
+| `pictures` | Dictionary | `Dict[1]` |
+| `opponents` | Dictionary | `Dict[1]` |
+| `ops` | Object | `<RefCounted>` |
+| `air` | Object | `<RefCounted>` |
+| `nuke_ai` | nil | `<RefCounted>` |
+| `ground` | Object | `<RefCounted>` |
+| `tunnel` | Object | `<RefCounted>` |
+| `_due` | Dictionary | `Dict[1]` |
+| `_task` | Dictionary | `Dict[1]` |
+| `_cost` | Dictionary | `Dict[1]` |
+| `_pass_us` | Dictionary | `Dict[1]` |
+| `_step_us` | Dictionary | `Dict[1]` |
+| `_step_acc` | Dictionary | `Dict[1]` |
+| `_pass_started` | Dictionary | `Dict[1]` |
+| `_pass_period` | Dictionary | `Dict[1]` |
+| `_attacks` | Dictionary | `Dict[1]` |
+| `_last_note` | Dictionary | `Dict[1]` |
+| `_last_expand` | Dictionary | `Dict[0]` |
+| `_last_best` | Dictionary | `Dict[0]` |
+| `_last_sites` | Dictionary | `Dict[0]` |
+| `_last_why` | Dictionary | `Dict[0]` |
+| `_spend_note` | Dictionary | `Dict[1]` |
+| `front_off` | bool | `false` |
+| `hook_off` | bool | `false` |
+| `war` | Object | `<RefCounted>` |
+| `scout` | Object | `<RefCounted>` |
+| `build_once_off` | bool | `false` |
+| `mounted` | nil | `<RefCounted>` |
+| `empty_base` | nil | `<RefCounted>` |
+| `hq_home` | nil | `<RefCounted>` |
+| `brain` | Object | `<RefCounted>` |
+| `knows` | nil | `<RefCounted>` |
+| `book` | nil | `<RefCounted>` |
+| `_book_closed` | bool | `false` |
+| `_prof_t` | float | `0.0` |
+| `foe` | Object | `<RefCounted>` |
+| `economy` | Object | `<RefCounted>` |
+| `strikes_seen` | Dictionary | `Dict[0]` |
+| `_beaten_since` | Dictionary | `Dict[0]` |
+| `_fort` | Dictionary | `Dict[0]` |
+| `_fort_truck` | Dictionary | `Dict[0]` |
+| `lorries_back` | Dictionary | `Dict[0]` |
+| `answers` | Dictionary | `Dict[0]` |
+| `lorries_held` | Dictionary | `Dict[0]` |
+| `_hit_t` | Dictionary | `Dict[0]` |
+| `_scatter_t` | float | `0.9` |
+| `_earned_hist` | Dictionary | `Dict[1]` |
+| `_income_rate` | Dictionary | `Dict[1]` |
+| `_scout_bearing` | Dictionary | `Dict[0]` |
+| `_last_attack` | Dictionary | `Dict[0]` |
+| `_expand_blocked` | Dictionary | `Dict[0]` |
+| `_stakes` | Dictionary | `Dict[0]` |
+| `_stake_failed` | Dictionary | `Dict[0]` |
+| `_party_ok` | Dictionary | `Dict[0]` |
+| `_party_lost` | Dictionary | `Dict[0]` |
+| `_leap_looked` | Dictionary | `Dict[0]` |
+| `_last_leap` | Dictionary | `Dict[0]` |
+| `leaps` | Dictionary | `Dict[0]` |
+| `_docks_scan` | Dictionary | `Dict[0]` |
+| `_aa_alive` | Dictionary | `Dict[0]` |
+| `_aa_lost_t` | Dictionary | `Dict[0]` |
+| `_hub` | Dictionary | `Dict[1]` |
+| `_hub_rival` | Dictionary | `Dict[0]` |
+| `_hub_asked` | Dictionary | `Dict[1]` |
+| `_fought` | Dictionary | `Dict[0]` |
+| `_hooks` | Dictionary | `Dict[0]` |
+| `_map_t` | Dictionary | `Dict[1]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_owns_base(team)`
+- `setup(g)`
+- `_general_kind(team)`
+- `note_death(who)`
+- `note_air_strike(b)`
+- `strike_threat(team)`
+- `_pic(team)`
+- `_make_picture(team)`
+- `opponent(team)`
+- `note_lorry_lost(team, at, truck, truck_id)`
+- `road_hot(team, f)`
+- `_near_path(p, path, r)`
+- `_armour_threat(team)`
+- `_queued_class(team, kind)`
+- `_anti_armour_want(team)`
+- `_answer_armour(team, p)`
+- `_lorry_hold(team)`
+- `_surrenders(team)`
+- `_can_buy(team)`
+- `_beaten(team)`
+- `_strongest_other(team)`
+- `runs(team)`
+- `on_side_out(team)`
+- `_strength_of(team)`
+- `_fortified_far(team)`
+- `_base_distance(team, at)`
+- `_fort_truck_of(team, trucks, at)`
+- `_fort_spot(at, bearing)`
+- `_truck_away(a)`
+- `_answer_air(team)`
+- `_answer_tank(team, p)`
+- `_tank_answer_due(team)`
+- `_restore_lorry(team)`
+- `note_hit(f, from, amount)`
+- `_log_hit(f, from, amount)`
+- `general(team)`
+- `effective(team)`
+- `close_book()`
+- `_exit_tree()`
+- `_physics_process(delta)`
+- `idle_step(budget_us)`
+- `_step_team(team)`
+- `one_army(team)`
+- `_run_step(team, step)`
+- `_track_income(team)`
+- `income_rate(team)`
+- `_plan_team(team)`
+- `_take_production(team)`
+- `intel(team)`
+- `threat_at(picture, at, r)`
+- `_behind_the_line(team, at)`
+- `_gk(team)`
+- `_deal(team, p)`
+- `_man_nests(team)`
+- `_man_towers(team)`
+- `_man_bunkers(team)`
+- `_executors(team, p)`
+- `_scout_point(team)`
+- `_is_attack(task)`
+- `_deliberate_attack(team, p, jobs, free, from_at)`
+- `_jobs(team, picture, p)`
+- `_storm_targets(team, picture, p)`
+- `_nearest_enemy_cell(team)`
+- `_flat(v)`
+- `_garrison_point(team, f)`
+- `_screen_point(team, focus, from, taken)`
+- `_open_work_near(team, at, r)`
+- `_interdict_points(team)`
+- `_feint_target(team, jobs)`
+- `_assign(sq, job)`
+- `_post_line(sq, f, at)`
+- `_post_screen(sq, at)`
+- `_post_cells(sq, cells, centre)`
+- `post_stance(team, at, m)`
+- `_release_line(sq)`
+- `_release_if_line(sq)`
+- `_lines_held(team)`
+- `_assign_tunnel_party(sq, job, was)`
+- `_party_key(sq, m, face)`
+- `_replace_losses(team, p)`
+- `_open_first_base(team, picture, p)`
+- `_first_barracks(team, p)`
+- `_relink(team, picture, p)`
+- `_by_radar(team)`
+- `_may_build(team, kind)`
+- `_wants_radar(team, p)`
+- `ceiling(team, p)`
+- `at_ceiling(team, p)`
+- `_start_base(team, at)`
+- `staking_party(team)`
+- `stake_point(team)`
+- `_advance_stake(team)`
+- `_stake_short_site(team, at)`
+- `_avoided(team, at)`
+- `_consider_leap(team, picture, p)`
+- `_place_facility(team, kind, p, only)`
+- `_staking(team, kind)`
+- `_first_squad_quick(team, shed)`
+- `_order_infantry(team, p, urgent, hold, room)`
+- `_order_armour(team, p, hold, tank_first, only_role)`
+- `_order_radar(team, hold)`
+- `_radar_site(team)`
+- `_order_ammo_truck(team)`
+- `thin_bases(team, p)`
+- `bases_dry(team, p)`
+- `ammo_short(team, p)`
+- `_place_ammo_trucks(team)`
+- `pad_aircraft(team)`
+- `_specialist_want(team, p)`
+- `_engineer_want(team)`
+- `_aircraft(team)`
+- `_can_produce(team, trainer, unit)`
+- `bridge_tanks(team)`
+- `_docks_site(team)`
+- `_docks_spots(team, arena)`
+- `_air_defence_want(team)`
+- `_air_seen(team)`
+- `_order_unit(team, trainer, unit, hold)`
+- `_class_count(team, kind)`
+- `_pick_weighted(team, weights, trainer)`
+- `_unit_allowed(team, trainer, unit)`
+- `_standing(team, trainer)`
+- `_unit_tool(trainer, unit)`
+- `_unit_cost(trainer, unit, team)`
+- `_best_site(team, picture, p, choosy, bridge, ignore_cap)`
+- `_site_seen_ok(team, at, pre)`
+- `_bridges(at, bridge, reach)`
+- `_spaced_ok(at, team, spacing)`
+- `_road_ok(at)`
+- `_site_score(team, at, picture, home, away, p, spacing, opening, front, pre)`
+- `_site_pre(team)`
+- `_facility_site(team, kind)`
+- `_shed_site(team, kind)`
+- `_ring_site(team, kind, bases, keep_off)`
+- `forward_kind(kind)`
+- `_hub_order(team, kind, bases)`
+- `_hub_proj(team, at)`
+- `forward_hub(team)`
+- `_forward_hub(team, now)`
+- `base_contested(team, f)`
+- `_has_base(team)`
+- `_bases(team)`
+- `_unbuilt(team)`
+- `_has_dark_base(team)`
+- `_dark_bases(team)`
+- `_men(team)`
+- `armour_short(team)`
+- `tank_want(team)`
+- `tank_short(team)`
+- `tank_in_reach(team, hold)`
+- `tank_cost(team)`
+- `_tanks(team)`
+- `_hulls(team)`
+- `battery_unit(team)`
+- `_batteries(team)`
+- `_stocked_base(team, from)`
+- `_my_squads(team)`
+- `_nearest(pool, to)`
+- `_team_centre(team)`
+- `_gate_of(team)`
+- `_enemy_of(team)`
+- `_enemy_ground(team)`
+- `_forward_bearing(team)`
+- `front_line(team)`
+- `line_frame(ours, theirs, spacing)`
+- `_known_enemy_ground(team)`
+- `_line_score(at, front, s)`
+- `_hook_state(team, at)`
+- `_hook_point(team, at, back, sgn)`
+- `_open_side(team, at, back)`
+- `_known_line_near(team, p, r)`
+- `_flank_sign(c, at, want)`
+- `_flank_job(team, sq, target, at, back, sgn, by)`
+- `_fallback_focus(team)`
+- `_now()`
+- `summary(team)`
+- `_summary_own(team)`
+- `mind_summary(team)`
+- `_mind_summary_own(team)`
+- `_print_map(team)`
+- `_work_state(team)`
+
+</details>
+
+### /root/Main/BloodMist
+class `MultiMeshInstance3D` · script `res://scripts/fx/blood_mist.gd`  
+21 properties · 21 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_mm` | Object | `<MultiMesh>` |
+| `_mat` | Object | `<ShaderMaterial>` |
+| `_cur_d` | int | `0` |
+| `_cur_p` | int | `300` |
+| `_now` | float | `0.0` |
+| `_live_until` | float | `-1.0` |
+| `_dies` | 32 | `[-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0,` |
+| `_rng` | Object | `<RandomNumberGenerator>` |
+| `_style` | int | `-1` |
+| `_sun_dir` | Vector3 | `(inf, inf, inf)` |
+| `_wind` | Vector3 | `(inf, inf, inf)` |
+| `_box_a` | 16 | `[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]` |
+| `_box_b` | 16 | `[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)]` |
+| `_has_a` | bool | `false` |
+| `_has_b` | bool | `false` |
+| `_window_end` | float | `0.0` |
+| `_warm` | bool | `false` |
+| `_burst` | nil | `<Node3D>` |
+| `_burst_made` | bool | `true` |
+| `_dust` | nil | `<Node3D>` |
+| `_sun_ray` | Object | `<PhysicsRayQueryParameters3D>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_dust_share(fallback)`
+- `of(g)`
+- `drop(g)`
+- `spray(g, at, dir, dmg, s)`
+- `_init()`
+- `_ready()`
+- `_make_burst()`
+- `_make_dust(host, st)`
 - `_exit_tree()`
 - `_notification(what)`
-- `_inset(c, top, bottom)`
-- `_loading_tick()`
-- `set_open(on)`
-- `primary()`
-- `rebuild()`
-- `_keep_focus()`
-- `_restore_focus(key, caret)`
-- `fit(avail)`
-- `_size_scroll()`
-- `go_back()`
-- `_note(text, colour, w)`
-- `_eyebrow(text)`
-- `_title(text)`
-- `_foot_back()`
-- `_quiet(text, cb)`
-- `_build_list()`
-- `_build_lobby()`
-- `_place_map_card()`
-- `_map_fits_beside()`
-- `_row_w(beside)`
-- `_pair()`
-- `_what_it_makes(mode)`
-- `_army_word(side)`
-- `_layout_seats()`
-- `_seat_row(seat, small)`
-- `_match_card()`
-- `_chat_card()`
-- `_squads()`
-- `_hunt_seats()`
-- `_colour_row(w)`
-- `_army_row(w)`
-- `_hunt_seat(seat, me, w)`
+- `_share_noise()`
+- `_look_up()`
+- `_spray(at, dir, dmg, s)`
+- `_in_shade(p)`
+- `_jitter(r)`
+- `_put(at, vel, kind, size, grow, life, alpha, drag, fall, shade)`
+- `_fit()`
+- `_process(delta)`
+- `warm_speck(at)`
+- `warm_end()`
+- `live_count()`
 
 </details>
 
-### /root/Main/TesterMenu/@Control@1327/@Label@1718
-class `Label` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/Expiry
-class `Label` · script `-`  
-0 properties · 0 methods · signals: none
-
-### /root/Main/TesterMenu/@Control@1327/PatchNotes
-class `Control` · script `res://scripts/ui/patch_notes_view.gd`  
-14 properties · 27 methods · signals: closed
+### /root/Main/Command
+class `Node3D` · script `res://scripts/ui/command.gd`  
+257 properties · 716 methods · signals: none
 
 <details><summary>properties</summary>
 
 | property | type | value at dump |
 |---|---|---|
-| `_card` | Object | `<null>` |
-| `_tab` | Object | `<Control>` |
-| `_rise` | float | `0.0` |
-| `_owed` | bool | `false` |
+| `_hc_alerts` | Object | `<CanvasLayer>` |
+| `_nuke_clock` | Object | `<CanvasLayer>` |
+| `game` | Object | `<Node3D>` |
+| `trench` | Object | `<Node3D>` |
+| `net_mouse` | nil | `<null>` |
+| `net_says` | nil | `<null>` |
+| `stage_pointer` | Vector2 | `(inf, inf)` |
+| `spectating` | bool | `false` |
+| `out_watching` | bool | `false` |
+| `team` | int | `0` |
+| `force` | int | `0` |
+| `orders_only` | bool | `false` |
+| `claim_hulls` | bool | `false` |
+| `free_strikes` | bool | `false` |
+| `build_mode` | bool | `false` |
+| `tool` | int | `5` |
+| `sandbags` | int | `240` |
+| `selected` | int | `0` |
+| `squad_held` | bool | `false` |
+| `verb` | int | `1` |
+| `selected_men` | Array | `Array[8]` |
+| `selected_vehicles` | Array | `Array[0]` |
+| `_boxing` | bool | `false` |
+| `_box_from` | Vector2 | `(838.3333, 481.6667)` |
+| `_box_to` | Vector2 | `(838.3333, 481.6667)` |
+| `_overlay` | Object | `<Control>` |
+| `_site_tags` | Object | `<Control>` |
+| `_ui_overlay` | Object | `<Control>` |
+| `_reticle` | Object | `<Control>` |
+| `_pointer_marks` | Object | `<Control>` |
+| `_picking` | Object | `<null>` |
+| `_pick_radius` | float | `26.0` |
+| `_aiming` | nil | `<null>` |
+| `_aim_smoke` | bool | `false` |
+| `smoke_screens` | int | `0` |
+| `_aim_air` | bool | `false` |
+| `_circle_air` | bool | `false` |
+| `air_circles` | int | `0` |
+| `_dropping` | Array | `Array[0]` |
+| `_aim_radius` | float | `22.0` |
+| `_fire_press` | Vector2 | `(inf, inf)` |
+| `_fire_from` | Vector3 | `(inf, inf, inf)` |
+| `_fire_drag` | bool | `false` |
+| `_fire_bat` | nil | `<null>` |
+| `_standing` | Array | `Array[0]` |
+| `_standing_scan` | float | `76.561` |
+| `_fire_left` | bool | `false` |
+| `_fire_all` | bool | `false` |
+| `tos_plan` | Object | `<null>` |
+| `_fire_pulses` | Array | `Array[0]` |
+| `_fire_on_unit` | Object | `<null>` |
+| `_panel` | Object | `<CanvasLayer>` |
+| `_build_ring` | Object | `<Control>` |
+| `_ride_menu` | Object | `<Control>` |
+| `_fort_menu` | Object | `<Control>` |
+| `_fort_b` | nil | `<null>` |
+| `_fort_men` | Array | `Array[0]` |
+| `_block_look` | int | `-1` |
+| `_block_click` | Vector3 | `(inf, inf, inf)` |
+| `_ride_at` | Object | `<null>` |
+| `_stance_menu` | Object | `<Control>` |
+| `_ghosts` | Object | `<Node3D>` |
+| `_ghost_plan` | Array | `Array[0]` |
+| `_pend_men` | Dictionary | `Dict[0]` |
+| `_pend_hulls` | Dictionary | `Dict[0]` |
+| `_ghost_at` | Vector3 | `(inf, inf, inf)` |
+| `_ghost_face` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_ghost_sel` | int | `0` |
+| `_ghost_ms` | int | `0` |
+| `_defend_press` | Vector3 | `(inf, inf, inf)` |
+| `_defend_screen` | Vector2 | `(inf, inf)` |
+| `_defend_face` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_defend_hulls` | bool | `false` |
+| `_defend_ms` | int | `73433` |
+| `_arrival_cache` | Dictionary | `Dict[0]` |
+| `_arrival_frame` | int | `-1` |
+| `_arrival_left` | int | `0` |
+| `_squad_bar` | Object | `<null>` |
+| `_unit_marks` | Object | `<CanvasLayer>` |
+| `_unit_roster` | Object | `<CanvasLayer>` |
+| `_hull_ghosts` | Object | `<Node3D>` |
+| `_hull_ghost_plan` | Array | `Array[0]` |
+| `_hull_ghost_face` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_hull_ghost_ms` | int | `0` |
+| `_nest_face` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_nest_press` | Vector2 | `(inf, inf)` |
+| `_nest_ghost` | Object | `<null>` |
+| `_nest_ghost_mat` | Object | `<null>` |
+| `_nest_xray_mat` | Object | `<null>` |
+| `_nest_ok` | bool | `true` |
+| `_nest_appear` | float | `1.0` |
+| `_nest_site` | Dictionary | `Dict[0]` |
+| `_nest_site_from` | 6 | `(-9999, -9999)` |
+| `_nest_asked` | Vector3 | `(inf, inf, inf)` |
+| `_nest_ghost_gun` | Object | `<null>` |
+| `_nest_ghost_lip` | bool | `false` |
+| `_nest_why` | String | `` |
+| `_rts_sidebar` | Object | `<CanvasLayer>` |
+| `order_drag` | nil | `<RefCounted>` |
+| `_hold_was_live` | bool | `false` |
+| `atgm_drag` | nil | `<RefCounted>` |
+| `way_back_drag` | nil | `<null>` |
+| `_dragging` | bool | `false` |
+| `_erasing` | bool | `false` |
+| `_rpress` | Vector2 | `(0.0, 0.0)` |
+| `_rdrag` | bool | `false` |
+| `_rdrag_far` | bool | `false` |
+| `_last_click` | Dictionary | `Dict[0]` |
+| `_from` | 6 | `(-9999, -9999)` |
+| `_hover` | 6 | `(-9999, -9999)` |
+| `_brush_raw` | 35 | `[]` |
+| `_erase_path` | 35 | `[]` |
+| `_brush` | Dictionary | `Dict[0]` |
+| `_brush_flags` | 29 | `[]` |
+| `_brush_ok` | bool | `false` |
+| `_brush_cost` | int | `0` |
+| `_brush_kind` | int | `0` |
+| `_brush_style` | int | `0` |
+| `_brush_flip` | bool | `false` |
+| `_brush_t` | float | `0.0` |
+| `_brush_gaps` | Array | `Array[0]` |
+| `_brush_gaps_shown` | bool | `false` |
+| `_brush_fits` | Dictionary | `Dict[1]` |
+| `_brush_hand` | int | `0` |
+| `_defence_raw` | 35 | `[]` |
+| `_defence_face` | Vector2 | `(0.0, 0.0)` |
+| `_defence_kit` | int | `255` |
+| `_defence` | Object | `<RefCounted>` |
+| `_defence_works` | Object | `<RefCounted>` |
+| `_ghost` | Object | `<MeshInstance3D>` |
+| `_marks` | Object | `<MeshInstance3D>` |
+| `_ink` | Object | `<MeshInstance3D>` |
+| `_ghost_mat` | Object | `<StandardMaterial3D>` |
+| `_fob_menu` | Object | `<Control>` |
+| `_post_panel` | Object | `<Control>` |
+| `_tent_menu` | Object | `<Control>` |
+| `_site_menu` | Object | `<Control>` |
+| `_trench_bar` | Object | `<Control>` |
+| `_hover_plate` | Object | `<CanvasLayer>` |
+| `_dossier` | Object | `<CanvasLayer>` |
+| `_army_bar` | Object | `<null>` |
+| `_help_panel` | Object | `<CanvasLayer>` |
+| `_guide` | Object | `<CanvasLayer>` |
+| `_tutorial` | Object | `<null>` |
+| `_glow` | Object | `<MeshInstance3D>` |
+| `build_mask` | Object | `<Node3D>` |
+| `_glow_mat` | Object | `<StandardMaterial3D>` |
+| `_glow_key` | String | `` |
+| `_glow_t` | float | `0.0` |
+| `selected_fob` | Object | `<null>` |
+| `selected_facility` | Object | `<null>` |
+| `selected_radar` | Object | `<null>` |
+| `_rally_was_up` | bool | `false` |
+| `_rearm_was_up` | bool | `false` |
+| `_pen_was_up` | bool | `false` |
+| `_why_was_up` | bool | `false` |
+| `detonated` | int | `0` |
+| `ceases` | int | `0` |
+| `_strike` | bool | `false` |
+| `_strike_from` | Vector3 | `(inf, inf, inf)` |
+| `_strike_press` | Vector2 | `(inf, inf)` |
+| `_strike_drag` | bool | `false` |
+| `_strike_was_up` | bool | `false` |
+| `_strike_to_fixed` | Vector3 | `(inf, inf, inf)` |
+| `_strike_blind_t` | float | `-1000000000.0` |
+| `_strike_clicks` | nil | `<RefCounted>` |
+| `_nuke` | bool | `false` |
+| `_nuke_from` | Vector3 | `(inf, inf, inf)` |
+| `_nuke_press` | Vector2 | `(inf, inf)` |
+| `_nuke_drag` | bool | `false` |
+| `_my_nuke_target` | Vector3 | `(inf, inf, inf)` |
+| `_sf_aim` | Object | `<null>` |
+| `_ride_sent` | Array | `Array[0]` |
+| `_left_ground_at` | float | `72.3` |
+| `_left_told` | int | `0` |
+| `_squad_tap` | Dictionary | `Dict[0]` |
+| `_held_with` | Dictionary | `Dict[1]` |
+| `net_held` | nil | `<null>` |
+| `standing_said` | int | `1` |
+| `_riders_off` | bool | `false` |
+| `direct_plan` | nil | `<null>` |
+| `mount_top_tool` | nil | `<null>` |
+| `go_codes` | nil | `<null>` |
+| `lens` | nil | `<null>` |
+| `_rocket_wait` | Array | `Array[0]` |
+| `_placing` | int | `0` |
+| `_secure_r` | float | `18.0` |
+| `_sec_press` | Vector2 | `(inf, inf)` |
+| `_sec_from` | Vector3 | `(inf, inf, inf)` |
+| `_sec_drag` | bool | `false` |
+| `_standing_pressed` | bool | `false` |
+| `_standing_dragged` | bool | `false` |
+| `_stand_frame` | int | `2772` |
+| `_stand_men` | Array | `Array[0]` |
+| `standing_preview_up` | bool | `false` |
+| `_sec_plan` | Array | `Array[0]` |
+| `_sec_plan_at` | Vector3 | `(inf, inf, inf)` |
+| `_sec_plan_r` | float | `-1.0` |
+| `_sec_plan_ms` | int | `0` |
+| `_sec_plan_sel` | int | `-1` |
+| `_sec_plan_thing` | nil | `<null>` |
+| `secure_plan_us` | int | `0` |
+| `_drone_aim` | bool | `false` |
+| `_shift_press` | Vector2 | `(inf, inf)` |
+| `ghost_plan_us` | int | `0` |
+| `_badges` | Dictionary | `Dict[8]` |
+| `_markers_mode` | int | `2` |
+| `_bubbles` | Object | `<RefCounted>` |
+| `_bubbles_were_live` | bool | `true` |
+| `marker_probe` | nil | `<null>` |
+| `markers_drawn` | int | `0` |
+| `_markers_note_until` | float | `0.0` |
+| `_markers_note` | String | `` |
+| `_line_rows` | int | `1` |
+| `_line_lay` | Dictionary | `Dict[0]` |
+| `_line_pieces` | Array | `Array[0]` |
+| `_line_cost` | int | `0` |
+| `_line_ghost` | Array | `Array[0]` |
+| `_net_ghost` | Object | `<null>` |
+| `_net_ghost_mat` | Object | `<null>` |
+| `_net_ghost_key` | String | `` |
+| `_bg` | Object | `<null>` |
+| `_bg_span` | Object | `<null>` |
+| `_bg_tank` | Object | `<null>` |
+| `_bg_mat` | Object | `<null>` |
+| `_bg_xray` | Object | `<null>` |
+| `_bg_plan` | Dictionary | `Dict[0]` |
+| `_bg_asked` | Vector3 | `(inf, inf, inf)` |
+| `_bg_who` | Object | `<null>` |
+| `_bg_wait` | float | `0.0` |
+| `_bg_age` | float | `0.0` |
+| `_bg_appear` | float | `0.0` |
+| `_bg_ok` | bool | `true` |
+| `_bg_words` | String | `` |
+| `_bg_words_at` | Vector3 | `(inf, inf, inf)` |
+| `_bg_words_ok` | bool | `false` |
+| `_brush_lines` | Array | `Array[0]` |
+| `_brush_keep` | 29 | `[]` |
+| `_stake_hover` | 6 | `(-9999, -9999)` |
+| `_unstake_press` | Vector2 | `(inf, inf)` |
+| `_unstake_path` | 35 | `[]` |
+| `_unstake_at` | Vector3 | `(inf, inf, inf)` |
+| `_op_place` | nil | `<null>` |
+| `_op_base` | Object | `<null>` |
+| `_op_was_up` | bool | `false` |
+| `_bk_ghost` | Object | `<null>` |
+| `_bk_ghost_mat` | Object | `<null>` |
+| `_bk_ghost_key` | String | `` |
+| `_bk_ghost_t` | float | `-1.0` |
+| `_ringed` | Array | `Array[8]` |
+| `_line_open` | bool | `false` |
+| `_bands` | Array | `Array[0]` |
+| `_arcs` | Array | `Array[0]` |
+| `_pit_press` | Vector3 | `(inf, inf, inf)` |
+| `_pit_face` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `_bk_flip_key` | 12 | `(inf, inf, inf, inf)` |
+| `_bk_flip_was` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_trainers()`
+- `@_aiming_setter(v)`
+- `order_drag_of()`
+- `atgm_drag_of()`
+- `way_back_drag_of()`
+- `setup(g)`
+- `_open_help()`
+- `hover_target()`
+- `is_gesturing()`
+- `console_width()`
+- `panel_rects(with_foot)`
+- `select_units(men, hulls, additive)`
+- `tool_hull(t)`
+- `name_of(t)`
+- `tool_note(t)`
+- `tool_label(t)`
+- `budget()`
+- `charge(amount)`
+- `refund(amount)`
+- `area_tool()`
+- `unit_tool(t)`
+- `tool_available(t)`
+- `is_free_tool(t)`
+- `price_of(t)`
+- `strikes_ready()`
+- `medic_roll(t)`
+- `ring_items()`
+- `ring_item(t, have)`
+- `queue_state(t)`
+- `_truck_target()`
+- `_fob_buy(f)`
+- `_fob_buy_digger(f)`
+- `_fob_buy_ammo(f)`
+- `_post_buy_runner(f)`
+- `_post_buy_medevacs(f)`
+- `_fob_dismissed()`
+- `_post_train(f, role)`
+- `_gun_word(n, word)`
+- `_drop_fob()`
+- `_man_for_click()`
+- `_vehicle_for_click()`
+- `_fob_under_mouse()`
+- `_post_under_mouse()`
+- `_facility_under_mouse()`
+- `_rally_click()`
+- `_radar_rally_click()`
+- `_area_why_up()`
+- `_draw_area_why()`
+- `_men_gold()`
+- `_draw_board_why()`
+- `_draw_pit_why()`
+- `_pit_hull(pit, hulls)`
+- `_draw_rally()`
+- `_has_place(cam, at)`
+- `_draw_rally_line(cam, from, to, green, shade)`
+- `_draw_radar_rally()`
+- `_refresh_glow(delta)`
+- `_glow_mesh(hosts, r_in, r_out)`
+- `tool_locked(t)`
+- `_unfinished_shed(kind, mine)`
+- `_shed_orphaned(kind, mine)`
+- `_cap_weight(t)`
+- `_buy_unit(t, play_ring_sound, below)`
+- `_log_buy(t, ok, price)`
+- `_shed_held(t)`
+- `_buy_unit_now(t, play_ring_sound, below)`
+- `_draw_casualty_points()`
+- `ambulance_why(f)`
+- `train_ambulance(f)`
+- `medevac_why(f)`
+- `train_medevac(f)`
+- `_nearest_own_base()`
+- `ring_on_b()`
+- `open_ring(at)`
+- `_ring_refresh()`
+- `_ring_chose(t)`
+- `_sidebar_chose(t)`
+- `_sidebar_cancel(t)`
+- `cancel_unit(t)`
+- `_ring_dismissed(stop_building)`
+- `my_squads()`
+- `_mine(o)`
+- `selected_squad()`
+- `my_vehicles()`
+- `my_men()`
+- `_aboard_aircraft(m)`
+- `_unhandled_input(e)`
+- `_alone_before()`
+- `_alone_after(before)`
+- `_squad_word(sq)`
+- `_ended_by_hand(sq, rec)`
+- `_order_sig(m)`
+- `_take_input(e)`
+- `_open_drone_panel(m, e)`
+- `_begin_drone_pick(m, e)`
+- `_begin_pick()`
+- `_relaunch()`
+- `_fly_fpv()`
+- `_stand_down()`
+- `_pick_input(e)`
+- `_drop_input(e)`
+- `_drop_click(v)`
+- `_can_drop(h)`
+- `_commit_drop(at)`
+- `_drop_plan(at, hinds)`
+- `_drop_spot(c, ahead, across, i, n)`
+- `_threat_toward(from, team)`
+- `_drop_mark(im, at, col)`
+- `_grad_under_mouse()`
+- `_mortar_under_mouse()`
+- `_mortar_click(t)`
+- `_nearest_holdable()`
+- `_dismount_key()`
+- `_guns_off()`
+- `_drawn_on(n)`
+- `held_gunners()`
+- `_nest_under_mouse()`
+- `_nest_click(n)`
+- `_renet_click(at)`
+- `_holding_ammo_truck()`
+- `_truck_follow_click()`
+- `_truck_follow(m)`
+- `_reserve_lorry(v)`
+- `_reserve_click()`
+- `_grad_click(v)`
+- `_begin_fire_mission()`
+- `ugv_card()`
+- `_ugvs_held()`
+- `ugv_card_press()`
+- `detonate_ugv(v)`
+- `stake_ied(at, to, look, yaw)`
+- `detonate_ied(id)`
+- `fire_card()`
+- `_ceasable_held()`
+- `_war_aiming(holder)`
+- `fire_card_cease()`
+- `_campaign_cease(bats)`
+- `fire_card_press()`
+- `smoke_card()`
+- `smoke_card_press()`
+- `air_card()`
+- `air_card_press()`
+- `_aim_again(bat)`
+- `_smoke_pair_held(ready)`
+- `_commit_smoke(g, at)`
+- `_commit_fire_mission(at)`
+- `_campaign_fire(g, at, all)`
+- `_let_go_batteries()`
+- `_standing_live()`
+- `_holds_battery(l)`
+- `_tos_plan()`
+- `_tos_held()`
+- `_open_tos_plan(v)`
+- `_commit_tos_plan(v, pts)`
+- `_takes_circle(l)`
+- `_aim_refusal(l, at)`
+- `_aim_note(l, at)`
+- `_give_circle(l, at, r)`
+- `_gun_target_under_mouse(bat)`
+- `_give_unit(l, u)`
+- `_commit_fire_unit(at)`
+- `_puts_down_on_press(l)`
+- `_card_batteries()`
+- `_batteries_held()`
+- `_fire_press_on(to, e)`
+- `_fire_motion()`
+- `_fire_release()`
+- `_begin_airstrike()`
+- `_end_airstrike()`
+- `strike_point_ok(at)`
+- `toggle_airstrike()`
+- `airstrike_active()`
+- `_strike_lane()`
+- `_laid(from, to, up, dragged)`
+- `_strike_blind(lane)`
+- `strike_lane(from, to, up, dragged)`
+- `lane_up_screen(from, to, up)`
+- `_px_metres(at, px)`
+- `stage_strike_lane(from, to)`
+- `_strike_input(e)`
+- `_commit_airstrike(from, to)`
+- `_draw_strike_lane(im)`
+- `_draw_strike_words()`
+- `nukes_ready()`
+- `_armed_silo()`
+- `silo_flow()`
+- `_begin_sf()`
+- `sf_aiming()`
+- `_draw_sf_words()`
+- `_commit_sf(at)`
+- `toggle_nuke()`
+- `_end_nuke()`
+- `nuke_active()`
+- `_nuke_lane()`
+- `_nuke_input(e)`
+- `_commit_nuke(at, heading)`
+- `_draw_nuke_rings(im)`
+- `_draw_nuke_target(im)`
+- `_draw_nuke_words()`
+- `_my_operators()`
+- `_radio_from(m)`
+- `_additive(e)`
+- `_order_at(at)`
+- `_man_under_mouse()`
+- `my_casualties()`
+- `_casualty_under_mouse()`
+- `_rescue_click(cas)`
+- `my_prisoners()`
+- `_prisoner_under_mouse()`
+- `_free_click(pr)`
+- `_hover_free_target()`
+- `_enemy_prisoner_under_mouse()`
+- `_take_click(pr)`
+- `_hover_take_target()`
+- `_enemy_under_mouse()`
+- `_enemy_vehicle_under_mouse()`
+- `_enemy_house_under_mouse()`
+- `_looked_into(b)`
+- `_den_of(t)`
+- `_over_ground(b, sq)`
+- `_den_for(sq, den)`
+- `_wall_under_mouse()`
+- `_force_fire()`
+- `_hover_attack_target()`
+- `_attack_target_under_mouse()`
+- `_enemy_bunker_under_mouse()`
+- `_structure_under_mouse()`
+- `_selection_can_attack(t)`
+- `_attack_under_mouse_click()`
+- `_attack_cue_click()`
+- `_attack_click(t)`
+- `attack_goal_of(m)`
+- `_squads_attack_as_order(sqs, t, is_house)`
+- `_watchers_in(b, sq)`
+- `_squad_attack(sq, t, is_house)`
+- `_attack_mark_at(t)`
+- `_work_under_mouse()`
+- `_mine_to_build(c)`
+- `_site_at(p)`
+- `_build_click(c)`
+- `_salvage_click(v)`
+- `_held_engineers()`
+- `_wreck_under_mouse()`
+- `_digger_work_under_mouse()`
+- `_held_diggers()`
+- `_squads_to_work(men, at)`
+- `_log_crew(men, at, how)`
+- `_site_tool(t)`
+- `_held_squad_men()`
+- `_repair_under_mouse()`
+- `_gear_under_mouse()`
+- `_gear_click(v)`
+- `_gear_order(v)`
+- `_repair_click(t)`
+- `_repair_order(t)`
+- `_vehicle_under_mouse()`
+- `_mountable_under_mouse()`
+- `_falling_under_mouse()`
+- `_transport_under_mouse()`
+- `_transport_click(v)`
+- `_mounted_now(v)`
+- `_mount_under_way(v)`
+- `_pickup_click(b)`
+- `_offer_ride(v)`
+- `_ride_seats(v)`
+- `_ride_chose(what)`
+- `_cover_click(v)`
+- `_bay_for_click(v)`
+- `_cover_hull(v)`
+- `_ride_dismissed()`
+- `_load(v)`
+- `_unload(v)`
+- `unload_hull(v)`
+- `_boarding_before()`
+- `_boarding_after(before)`
+- `_voice_unit()`
+- `_say(act)`
+- `_net_send(fn, args)`
+- `_net_commit()`
+- `_post_click()`
+- `_click_select(_at, additive)`
+- `_box_select(a, b, additive)`
+- `_select_squad_of(m, additive)`
+- `squad_click()`
+- `hull_holds_squad()`
+- `squad_for_hull_click(veh, alt)`
+- `_pick_squad_of(m, additive)`
+- `_pick_mark(e, additive)`
+- `_pick_kind(e, additive)`
+- `hold_units(squads, hulls, additive, look)`
+- `_box_to_squads()`
+- `held_squads()`
+- `_our_squad(sq)`
+- `_ours_formed(sq)`
+- `_hold_squad(sq, additive)`
+- `select_squad(sq, look, additive)`
+- `select_squads(sqs, look, additive)`
+- `create_squad()`
+- `_one_squad_held()`
+- `assign_group(n)`
+- `_group_on_map(n, sq)`
+- `dismount_squad(sq)`
+- `mount_squad(sq)`
+- `detach_hull(v)`
+- `disband_squad(sq)`
+- `make_leader(m)`
+- `set_formation(sq, shape)`
+- `set_assault_play(sq, i)`
+- `set_standing(sq, k)`
+- `set_ammo_orders(x, which, value)`
+- `cycle_standing(sq)`
+- `_standing_secure_men()`
+- `_secure_cap()`
+- `_standing_press_on(to)`
+- `_standing_release()`
+- `_standing_cancel()`
+- `_squad_key(e)`
+- `_expand_to_squads()`
+- `_pend(men, hulls, at)`
+- `_man_line_end(m)`
+- `_pend_at(book, k, now_end)`
+- `squad_end_of(m)`
+- `_order_squads_to(at, face, skip)`
+- `_squad_points(at, face, skip)`
+- `_ghost_men_plan(at, face)`
+- `_follow_selection()`
+- `_camera_follow_target()`
+- `_prune_selection()`
+- `set_digger_auto(v, on)`
+- `land_hull(v)`
+- `order_way_back(pts, mode)`
+- `order_held_to(at)`
+- `_order_vehicles_to(at, face)`
+- `_claim(v)`
+- `_hull_spot(to, i)`
+- `_hull_plan(to, hulls_in, face)`
+- `_hull_ghost_turn(v, spot, face)`
+- `_wheel_arrival(v, spot)`
+- `_hull_stage(v, spot, plan, ahead)`
+- `_seg_hits_box(p, q, half)`
+- `_hull_ground(p, to, hull)`
+- `stamp_his(things)`
+- `_order_men_to(at, face, spots)`
+- `_riders_held()`
+- `_net_held_less(riders)`
+- `_ride_of(m)`
+- `_order_men_now(at, face, spots)`
+- `_move_past_held(at)`
+- `_squads_up(at, sqs, taken)`
+- `_sent_up_alone(up_sqs)`
+- `_plan_for(at, face)`
+- `_apply_plan(plan)`
+- `_parl_floor_plan(pl, to, men, f)`
+- `_men_plan(at, men_in, face)`
+- `_line_spots(to, face, n)`
+- `_standable(p, to)`
+- `_default_face(to, men)`
+- `_slot_face(slot, face)`
+- `_any_defending(men)`
+- `_selection_key()`
+- `_men_key(men)`
+- `_order_plan(at, wire)`
+- `_free_slot_at(p, m)`
+- `_stance_click(who)`
+- `stance_rows()`
+- `_open_wheel(by_key)`
+- `open_wheel_by_key()`
+- `_hull_wheel_click()`
+- `wheel_rows()`
+- `_stance_chose(st)`
+- `_set_stance(st)`
+- `mount_top_tool_of()`
+- `mount_top_up()`
+- `mount_top_offered()`
+- `mount_top(v)`
+- `_draw_mount_top()`
+- `launchers_on_top()`
+- `get_off_top()`
+- `direct_plan_of()`
+- `_with_hand(fn, args)`
+- `direct_card()`
+- `direct_card_press(which)`
+- `go_codes_of()`
+- `lens_of()`
+- `_give(fn, args)`
+- `_give_here(fn, args)`
+- `_any_field()`
+- `_direct_first()`
+- `_hulls_first()`
+- `hull_hand(take)`
+- `direct_posture(p)`
+- `direct_rule(r)`
+- `direct_field(at, r)`
+- `direct_field_clear()`
+- `direct_get_him(cas)`
+- `direct_bound(at, fire_at, r)`
+- `direct_breach(b, idx)`
+- `direct_blow(b, at, normal)`
+- `hull_direct(turn_on)`
+- `hull_pop()`
+- `hull_shell(at)`
+- `hull_cease()`
+- `_direct_cease_hand()`
+- `direct_rows()`
+- `direct_row_chose(i)`
+- `set_direct(turn_on)`
+- `_stand_ins_direct(men, turn_on)`
+- `_direct_men_for_order()`
+- `_direct_plan(at, face, dm)`
+- `_send_direct(at, face, dm, wire)`
+- `_order_direct(at, face, wire)`
+- `direct_throw(kind, at)`
+- `direct_rocket(at)`
+- `_rocket_now(s, at)`
+- `_rocket_wait_tick()`
+- `direct_suppress(at, r)`
+- `direct_cease()`
+- `order_rows()`
+- `held_recons()`
+- `recon_rows()`
+- `recon_order(on)`
+- `recon_drone(op, at)`
+- `_begin_drone_aim()`
+- `_end_drone_aim()`
+- `_drone_aim_input(e)`
+- `_draw_drone_aim(im)`
+- `_draw_drone_words()`
+- `scope_order()`
+- `scope_net(op, at, zero)`
+- `held_atgms()`
+- `atgm_row()`
+- `atgm_order(set_up)`
+- `atgm_place(at, face)`
+- `_right_tail()`
+- `_order_chose(i)`
+- `placing_order()`
+- `_end_placing()`
+- `_place_input(e)`
+- `_sec_motion()`
+- `_secure_thing_under()`
+- `_commit_attack(at)`
+- `_attack_point(at)`
+- `_commit_secure(at, r, thing)`
+- `_order_attack(at)`
+- `_order_secure(at, r, thing, lay)`
+- `_secure_plan(at, r, men_in, thing)`
+- `_plan_teams(men)`
+- `_team_plan(cand, teams, c, r, face, thing)`
+- `_pos_of(grp, face)`
+- `_pos_q(P, n)`
+- `_pos_pick(poss, teams)`
+- `_pos_pair(P, Q)`
+- `_flat_dist(a, b)`
+- `_covers_from(p, face)`
+- `_update_secure_ghosts(men)`
+- `_draw_placing(im)`
+- `_draw_secure_preview(im)`
+- `_queue_click()`
+- `_queue_move(at)`
+- `_draw_routes(im)`
+- `_route_leg(im, a, b, col)`
+- `_shift_click(e)`
+- `_defend_press_on(to)`
+- `_hulls_face_at(to)`
+- `_defend_motion()`
+- `_defend_release()`
+- `_update_hull_ghosts()`
+- `_plain_plan(to, hulls_in)`
+- `_hulls_sent()`
+- `_hull_arrival(v, spot)`
+- `_update_ghosts(busy)`
+- `_ghost_point(busy)`
+- `_plain_click_point(busy)`
+- `_ghost_disc(im, at, r, col)`
+- `_post_mark(im, at, col)`
+- `_draw_stance_chip()`
+- `order_tunnel(down, hatch)`
+- `_hatch_under_mouse()`
+- `known_hatch_at(p)`
+- `hatch_known(hatch)`
+- `_hatch_click(hatch)`
+- `_hatch_way(hatch)`
+- `_hover_hatch_target()`
+- `held_on_storey(below)`
+- `blow_charge(cell)`
+- `_cover_at(to, slots)`
+- `_order_in_channel(at)`
+- `_channel_spots(to, n)`
+- `_order_below(at)`
+- `_below_plan(at, men_in, face)`
+- `_storey_target(at, direct)`
+- `_house_roof_point(from, dir)`
+- `_house_storey(at)`
+- `_house_storey_slots(b, to, bodies)`
+- `_roof_spot(b, to, i)`
+- `_direct_held()`
+- `_slots_near(to, men)`
+- `_in_left_line(p, left)`
+- `_best_slot_for(m, to, slots, taken, face)`
+- `_open_spot(to, i)`
+- `_capture_target()`
+- `_capture_click()`
+- `_garrison_click(b, ask)`
+- `_garrison(b, men, fortify)`
+- `_garrison_block(b, men)`
+- `_take_block(b, men, bodies, look, at)`
+- `_block_target(ob, db)`
+- `_block_aim(blk)`
+- `_fort_chose(what)`
+- `_fort_begun(b)`
+- `_fortified(b)`
+- `_tower_click(t)`
+- `_medic_click(at)`
+- `_dug_click(f, at, face)`
+- `_dug_point(b)`
+- `_own_dug_under_mouse()`
+- `_dug_marks(im, b)`
+- `_dug_post(im, at, w, col)`
+- `_bunker_click(b)`
+- `_window_slots(b)`
+- `_door_spots(b)`
+- `_spare_spot(b, i)`
+- `_is_selected(who)`
+- `redraw_men_overlay()`
+- `_note_now(word)`
+- `unit_ui_on()`
+- `toggle_unit_ui()`
+- `_pick_note(word)`
+- `_draw_badges()`
+- `_gauge_live()`
+- `_draw_gauges(cam, badge_scale)`
+- `_drawn(n)`
+- `_one_badge(cam, who, at, up, glyph, is_vehicle, team, now, seen, display_scale)`
+- `_rank_of(who)`
+- `_draw_unit_markers(cam, badge_scale)`
+- `_draw_note()`
+- `_draw_markers_note(now)`
+- `release_stuck_input()`
+- `cancel_build()`
+- `_abort_drag()`
+- `_undo_click()`
+- `_commit()`
+- `brush_ready()`
+- `brush_active()`
+- `defence_active()`
+- `defence_works()`
+- `brush_status()`
+- `_brush_front()`
+- `_brush_each(kind)`
+- `_brush_tick(delta)`
+- `_brush_path(raw)`
+- `_brush_lay()`
+- `step_brush_style(by)`
+- `set_brush_style(style)`
+- `set_brush_kind(kind)`
+- `flip_brush()`
+- `_remake_brush(preview)`
+- `_fit()`
+- `_commit_brush()`
+- `_stamp_outline()`
+- `_stamp_at(c)`
+- `_stamp_ok(pts)`
+- `_brush_stamp()`
+- `_brush_erase(path, structures)`
+- `_ghost_brush(v, n, cl)`
+- `_ghost_seg(v, n, cl, a, b, w, col)`
+- `line_tool_active()`
+- `stroke_active()`
+- `_line_job()`
+- `_line_opts()`
+- `_tool_of_job(job)`
+- `_line_erasable(L, laid)`
+- `_line_price(L)`
+- `_remake_line()`
+- `_commit_line()`
+- `_line_erase(path)`
+- `_ghost_line(v, n, cl)`
+- `_ghost_line_erase(v, n, cl)`
+- `_place_line_ghosts(traps)`
+- `_place_net_ghost()`
+- `_line_status()`
+- `_nest_tool()`
+- `_nest_aiming()`
+- `_nest_facing(c)`
+- `_nest_snap()`
+- `_lip_site_ok()`
+- `_nest_motion()`
+- `_commit_nest()`
+- `_open_nest_ok(c)`
+- `_ghost_nest(v, n, cl)`
+- `_draw_nest_why()`
+- `_nest_ghost_node()`
+- `_nest_gun_ghost()`
+- `_place_nest_ghost(at, yaw, ok, lip, base_yaw)`
+- `_tick_nest_ghost(delta)`
+- `_on_river(at)`
+- `_held_bridge_tank(at, free_only)`
+- `_tick_bridge_ghost(delta)`
+- `_bridge_ghost_hide()`
+- `_bridge_ghost_node(bl)`
+- `_show_bridge_ghost(bl, plan, delta)`
+- `_draw_bridge_why()`
+- `_place_at(c)`
+- `_erase_at(c)`
+- `_structure_under(p)`
+- `_site_owner(c)`
+- `_erase_px()`
+- `_may_erase(o)`
+- `_may_demolish(o)`
+- `_ally_force()`
+- `_ally_owns(o)`
+- `_structure_rect(o)`
+- `_demolish(o, how)`
+- `_paid_for(o)`
+- `_stake_at(p)`
+- `cancel_stake(key)`
+- `stake_refund(key)`
+- `erase_stakes(path)`
+- `undo_stroke()`
+- `can_undo_stroke()`
+- `_stake_key()`
+- `_open_site(o)`
+- `_site_cancel(o)`
+- `cancel_site(o)`
+- `site_refund(o)`
+- `_clear_site_orders(foot)`
+- `_erasable_at(c, o)`
+- `_ghost_erase(v, n, cl)`
+- `_ghost_structure(v, n, cl, o)`
+- `_structures_along(path)`
+- `_brush_split()`
+- `_brush_take(dense, a, b, ea, eb, tries)`
+- `_corners(pts)`
+- `_dashed_square(im, at, h, col)`
+- `_commit_area()`
+- `op_place()`
+- `_commit_outpost()`
+- `_op_link(post, base)`
+- `_crew_site(c)`
+- `_can_crew(br)`
+- `_area_error(at, pit_yaw, bk_flip)`
+- `ground_error(t, at, side)`
+- `mask_tool()`
+- `_area_pad()`
+- `_can_place(c)`
+- `_tunnel_plan(line)`
+- `_commit_tunnel(line)`
+- `_ghost_sandbags(v, n, cl, at, why)`
+- `_ghost_area(v, n, cl)`
+- `_ghost_docks(v, n, cl, at, col)`
+- `_ghost_radar(v, n, cl, at, col)`
+- `_ghost_spacing(v, n, cl)`
+- `_ghost_dashes(v, n, cl, at, r, col)`
+- `_ghost_pit(v, n, cl, at, why)`
+- `_ghost_tower(v, n, cl, at, why)`
+- `_ghost_bunker(v, n, cl, at, why)`
+- `_refresh_ghost()`
+- `_process(_delta)`
+- `_sync_rings()`
+- `_draw_supply(im)`
+- `_line(im, a, b, col)`
+- `_gather_aircraft(im, brackets)`
+- `_draw_aircraft_only(im)`
+- `_draw_markers()`
+- `_offer_pointer(board, hatch, medic, free, take, build, house, attack)`
+- `_draw_lines(im, sq, ops, brackets)`
+- `_draw_box()`
+- `_area_ring(im, at, r, col)`
+- `_fire_dots(im, c, r, dot)`
+- `_draw_standing(im)`
+- `_draw_gun_mark(im, u, ok)`
+- `_draw_smoke_plan(im, at, r, ok)`
+- `_draw_fire_circle(im, at, r, ok)`
+- `_draw_fire_words()`
+- `_hover_board_target()`
+- `_board_under_mouse()`
+- `_hover_build_target()`
+- `_working_men()`
+- `_hover_garrison_target()`
+- `_means_upstairs(b, at, direct)`
+- `_hover_medic_target()`
+- `_board_chevrons(im, at, up)`
+- `_across(r, u, a, b)`
+- `_medic_cross(im, at)`
+- `_take_mark(im, at)`
+- `_free_mark(im, at)`
+- `_garrison_house(im, at, col)`
+- `_attack_reticle(im, at, col, k)`
+- `_hammer(im, at, col, k)`
+- `_drone_bracket(im, at, col)`
+- `_line_begin(im)`
+- `_never_empty(im, n)`
+- `_bar(im, from, to, across, w, col)`
+- `_dashed_ring(im, at, r, col)`
+- `_holds_body(b)`
+- `_mortar_held(mt)`
+- `_drone_held(d)`
+- `_my_mortars()`
+- `_queue_attack_arcs(t)`
+- `_deck_at(at)`
+- `_arc_dots(im, from, to, col)`
+- `_band_ring(im, at, r, col)`
+- `_solid_ring(im, at, r, col)`
+- `_ring(im, at, r, col)`
+- `pointer()`
+- `reticle_up()`
+- `_ground_under_mouse()`
+- `_floor_under_mouse()`
+- `_area_at()`
+- `_pit_motion()`
+- `_pit_yaw()`
+- `_bunker_flip(at)`
+- `_dump_below(at)`
+- `_plane_y()`
+- `_on_this_storey(m)`
+- `_cell_under_mouse()`
+
+</details>
+
+### /root/Main/Command/@MeshInstance3D@17231
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@MeshInstance3D@17232
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/OrderInk
+class `MeshInstance3D` · script `res://scripts/ui/order_ink.gd`  
+21 properties · 26 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_im` | Object | `<ImmediateMesh>` |
+| `_edge` | Object | `<ShaderMaterial>` |
+| `_ink` | Object | `<ShaderMaterial>` |
 | `_open` | bool | `false` |
-| `_main` | bool | `true` |
-| `_shown` | float | `0.0` |
-| `_tween` | Object | `<null>` |
-| `_scrim` | Object | `<null>` |
-| `_sheet` | Object | `<null>` |
-| `_scroll` | Object | `<null>` |
-| `_list` | Object | `<null>` |
-| `_fade_top` | Object | `<null>` |
-| `_fade_foot` | Object | `<null>` |
+| `_drew` | bool | `true` |
+| `_game` | Object | `<Node3D>` |
+| `_prepped` | bool | `true` |
+| `_cam` | Object | `<Camera3D>` |
+| `_ortho` | bool | `true` |
+| `_f` | Vector3 | `(-0.577353, -0.577345, -0.577353)` |
+| `_right` | Vector3 | `(0.707107, 0.0, -0.707107)` |
+| `_up` | Vector3 | `(-0.408244, 0.816501, -0.408244)` |
+| `_eye` | Vector3 | `(-67.65587, 36.63469, -211.3692)` |
+| `_ppm` | float | `25.0` |
+| `_ground` | int | `12` |
+| `_inks` | Array | `Array[3]` |
+| `_born` | Dictionary | `Dict[8]` |
+| `_frame` | int | `773` |
+| `_clock` | float | `8.48212433333332` |
+| `_wants` | Array | `Array[0]` |
+| `strokes` | int | `11` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `palette(style, autumn, below)`
+- `ink(kind, a)`
+- `begin(game)`
+- `_prep()`
+- `end()`
+- `age(key, to)`
+- `wiped(a)`
+- `_px(p)`
+- `_seen(p)`
+- `_quad(p00, p10, p11, p01, u0, u1, v0, v1, k, col)`
+- `seg(a, b, col, cut_a, cut_b, code, len_px)`
+- `_reach(ab, d)`
+- `_axes(c, r, least)`
+- `_mark(c, ab, col, filled)`
+- `dot(c, col, r)`
+- `ring(c, col, r)`
+- `_mark_r(kind)`
+- `mark(at, kind, col, r)`
+- `order(from, to, col, kind, marked, clear, r, key)`
+- `want(from, to, col, kind, key, marked, clear)`
+- `flush()`
+- `_flat(a, b)`
+- `_group(gr)`
+- `routes(cl)`
+- `leg(from, to, col, from_r)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17233
+class `CanvasLayer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17233/SiteTags
+class `Control` · script `res://scripts/ui/site_tags.gd`  
+6 properties · 24 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `_born` | Dictionary | `Dict[0]` |
+| `_done_at` | Dictionary | `Dict[0]` |
+| `_shape` | Dictionary | `Dict[0]` |
+| `_sig` | 33 | `[-67.6558685302734, 36.634693145752, -211.369201660156, 0.57` |
+| `_items` | Array | `Array[1]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `ui_look_changed()`
+- `_ready()`
+- `_game()`
+- `_allowed(g)`
+- `_process(_delta)`
+- `_gather(g, now)`
+- `_take(out, seen, o, built, cell, men, halted, t, now, open_on)`
+- `_draw()`
+- `outline(o, done)`
+- `place(cam, it, s)`
+- `draw_tag(c, m, done, men, tone, alpha, s)`
+- `draw_ammo(c, m, ammo, tone, alpha, s)`
+- `_pill(si, w)`
+- `new_look()`
+- `_round_box(b, r)`
+- `_rim(pen, b, r)`
+- `_ink(tone)`
+- `_man_w(s, tone)`
+- `_body(si, tw, tone)`
+- `_arc(si, pct, tone)`
+- `_solid(pen, poly, cols, feather)`
+- `_circle(m, r, steps)`
+- `_flat(col, n)`
+- `_man(pen, m, s, col)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17233/PostMarks
+class `Control` · script `res://scripts/ui/post_marks.gd`  
+6 properties · 9 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `_hp` | Dictionary | `Dict[0]` |
+| `_hurt` | Dictionary | `Dict[0]` |
+| `_runs` | Dictionary | `Dict[0]` |
+| `_items` | Array | `Array[0]` |
+| `_sig` | 33 | `[]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init(cmd)`
+- `_ready()`
+- `_game()`
+- `_allowed(g)`
+- `_process(_delta)`
+- `_gather(g, cam)`
+- `_say_run(net, f, ammo, supply)`
+- `_put(cam, at, word, ink, bar)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17233/WorldTags
+class `Control` · script `res://scripts/ui/world_tags.gd`  
+3 properties · 11 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `_items` | Array | `Array[0]` |
+| `_sig` | 33 | `[]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init(cmd)`
+- `_ready()`
+- `_game()`
+- `_allowed(g)`
+- `_process(_delta)`
+- `_gather(g, cam)`
+- `_put(cam, at, lines, bar)`
+- `_draw()`
+- `_width(line, px)`
+- `_pane(p, lines, bar)`
+- `side_ink(c)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17233/@Control@17235
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17236
+class `CanvasLayer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17236/@Control@17237
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17236/AttackReticle
+class `Control` · script `res://scripts/ui/attack_reticle.gd`  
+14 properties · 16 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | nil | `<Node3D>` |
+| `_want` | nil | `<null>` |
+| `_want_frame` | int | `2772` |
+| `_up` | float | `0.0` |
+| `_over_key` | nil | `<null>` |
+| `_clock` | float | `8.48212433333332` |
+| `_swap_at` | float | `-100.0` |
+| `_fire_at` | float | `-100.0` |
+| `_fire_pending` | bool | `false` |
+| `_echo_world` | Vector3 | `(inf, inf, inf)` |
+| `_echo_px` | Vector2 | `(inf, inf)` |
+| `_arrow_off` | bool | `false` |
+| `_drawn` | bool | `false` |
+| `_drawn_at` | Vector2 | `(inf, inf)` |
 
 </details>
 
 <details><summary>methods</summary>
 
 - `_ready()`
-- `_begin()`
-- `_arrive(v)`
-- `_place()`
-- `_input(e)`
-- `_spend()`
-- `set_main(on)`
-- `is_open()`
-- `open()`
-- `close()`
-- `_go(to)`
-- `_show(v)`
-- `sheet_height()`
-- `_hide_sheet()`
-- `_build_sheet()`
-- `_fill()`
-- `_item(text)`
-- `_prose(text, w)`
-- `_label(text, f, px, colour)`
-- `_thin_bar(bar)`
-- `_edge_fade(top)`
-- `_edges()`
-- `_scroll_by(px)`
-- `_on_key(e)`
-- `_on_scrim(e)`
-- `_warm()`
-- `wrap(text, f, px, w, most)`
+- `offer(t)`
+- `is_up()`
+- `fire(t)`
+- `_process(delta)`
+- `_notification(what)`
+- `_allowed()`
+- `_key(t)`
+- `_middle(t)`
+- `_depth_point(t)`
+- `_arrow(off)`
+- `_draw()`
+- `_bite(age)`
+- `_ticks(at, r0, r1, w, col, a)`
+- `_out_cubic(x)`
+- `_out_back(x)`
 
 </details>
 
-### /root/Main/TesterMenu/@Control@1327/PatchNotes/@Control@1719
-class `Control` · script `-`  
-2 properties · 5 methods · signals: picked
+### /root/Main/Command/@CanvasLayer@17236/PointerMarks
+class `Control` · script `res://scripts/ui/pointer_marks.gd`  
+15 properties · 15 methods · signals: none
 
 <details><summary>properties</summary>
 
 | property | type | value at dump |
 |---|---|---|
-| `version` | String | `v0.1.212` |
+| `command` | nil | `<Node3D>` |
+| `_want` | int | `0` |
+| `_want_key` | nil | `<null>` |
+| `_want_frame` | int | `2772` |
+| `_kind` | int | `0` |
+| `_key` | nil | `<null>` |
+| `_up` | float | `0.0` |
+| `_clock` | float | `8.48212433333332` |
+| `_swap_at` | float | `-100.0` |
+| `_fire_at` | float | `-100.0` |
+| `_fire_pending` | bool | `false` |
+| `_arrow_off` | bool | `false` |
+| `_drawn` | bool | `false` |
+| `_drawn_at` | Vector2 | `(inf, inf)` |
+| `bites` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `offer(kind, key)`
+- `is_up()`
+- `shown()`
+- `_input(e)`
+- `bite()`
+- `_process(delta)`
+- `_notification(what)`
+- `_allowed()`
+- `_arrow(off)`
+- `_draw()`
+- `paint(ci, kind, at, k, a, heat)`
+- `_stroke(ci, at, k, pts, w, col, a)`
+- `_bite(age)`
+- `_out_cubic(x)`
+
+</details>
+
+### /root/Main/Command/DronePanel
+class `CanvasLayer` · script `res://scripts/ui/drone_panel.gd`  
+12 properties · 12 methods · signals: pick_area_requested, fly_requested, launch_requested, stand_down_requested, closed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_dim` | Color | `(0.77, 0.79, 0.81, 1.0)` |
+| `op` | Object | `<null>` |
+| `_root` | Object | `<Control>` |
+| `_panel` | Object | `<PanelContainer>` |
+| `_title` | Object | `<Label>` |
+| `_status` | Object | `<Label>` |
+| `_pips` | Object | `<Control>` |
+| `_note` | Object | `<Label>` |
+| `_pick` | Object | `<Button>` |
+| `_fly` | Object | `<Button>` |
+| `_again` | Object | `<Button>` |
+| `_down` | Object | `<Button>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `_box(fill, edge)`
+- `_rule()`
+- `_button(text, primary)`
+- `_flat(fill, edge)`
+- `_draw_pips()`
+- `open(operator, at)`
+- `close()`
+- `_process(_delta)`
+- `_refresh()`
+- `_on_backdrop(e)`
+- `_unhandled_key_input(e)`
+
+</details>
+
+### /root/Main/Command/DronePanel/@Control@17238
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/DronePanel/@Control@17238/@PanelContainer@17239
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251
+class `CanvasLayer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251/BuildRing
+class `Control` · script `res://scripts/ui/build_ring.gd`  
+12 properties · 32 methods · signals: chose, refresh, dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `open` | bool | `false` |
+| `_centre` | Vector2 | `(0.0, 0.0)` |
+| `_items` | Array | `Array[0]` |
+| `_cats` | Array | `Array[0]` |
+| `_cat` | int | `-1` |
+| `_slices` | Array | `Array[0]` |
+| `_hot` | int | `-1` |
+| `_building` | bool | `false` |
+| `_in` | float | `0.0` |
+| `_r_in` | float | `78.0` |
+| `_r_out` | float | `182.0` |
+| `_poll` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_k(c)`
+- `_ready()`
+- `update_items(items)`
+- `show_at(at, items, building)`
+- `close()`
+- `_process(delta)`
+- `_span_of_cat()`
+- `_cat_a0(cat)`
+- `_rebuild(replay_animation)`
+- `_in_cat(cat)`
+- `_has_current(cat)`
+- `_at(p)`
+- `_gui_input(e)`
+- `_cancel()`
+- `_take(i)`
+- `_draw()`
+- `_draw_slice(font, i, r_in, r_out, fade)`
+- `_draw_training(font, s, at, a0, a1, r_in, ro, fade)`
+- `_draw_branch(font, s, at, dim)`
+- `_draw_leaf(font, s, i, at, a0, a1, r_in, ro, ok)`
+- `_draw_hub(font)`
+- `_wedge(c, ri, ro, a0, a1, col)`
+- `_wedge_edge(c, ri, ro, a0, a1, col, w)`
+- `_ring_poly(c, ri, ro, a0, a1)`
+- `_room_at(px, py, ri, ro, a0, a1)`
+- `_fit(font, s, size, room)`
+- `_widest(font, lines, size)`
+- `_centred(font, at, s, size, col)`
+- `has_glyph(tool)`
+- `_icon(at, tool, col, ok, k)`
+- `_man(at, k, c, w)`
+- `_poly(at, k, pts)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/RideMenu
+class `Control` · script `res://scripts/ui/ride_menu.gd`  
+7 properties · 14 methods · signals: chose, dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_row` | Object | `<HBoxContainer>` |
+| `_cover` | Object | `<Button>` |
+| `_mount` | Object | `<Button>` |
+| `_off` | Object | `<Button>` |
+| `_fix` | Object | `<Button>` |
+| `_panel` | Object | `<PanelContainer>` |
+| `_after_until` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_button(text)`
+- `pane_on(panel)`
+- `dress(b)`
+- `open_at(at, seats, aboard, repair, cover)`
+- `open_after(at)`
+- `_process(_delta)`
+- `close()`
+- `is_open()`
+- `_on_cover()`
+- `_on_mount()`
+- `_on_dismount()`
+- `_on_repair()`
+- `_unhandled_input(e)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/RideMenu/@PanelContainer@17252
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251/FortifyMenu
+class `Control` · script `res://scripts/ui/fortify_menu.gd`  
+3 properties · 7 methods · signals: chose, dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_panel` | Object | `<PanelContainer>` |
+| `_hold` | Object | `<Button>` |
+| `_fort` | Object | `<Button>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_button(text)`
+- `open_at(at, cost, afford)`
+- `close()`
+- `is_open()`
+- `_pick(what)`
+- `_unhandled_input(e)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/FortifyMenu/@PanelContainer@17258
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251/StanceMenu
+class `Control` · script `res://scripts/ui/stance_menu.gd`  
+3 properties · 12 methods · signals: chose, dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_panel` | Object | `<Control>` |
+| `_t` | float | `1.0` |
+| `_wheel` | Object | `<null>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `unit_row(st)`
+- `_init()`
+- `open_at(at, current, men, rows, orders)`
+- `open_wheel(at, inner, outer, lit, off, men, by_key)`
+- `close()`
+- `is_open()`
+- `_process(delta)`
+- `_step(delta)`
+- `_pick(i)`
+- `_unhandled_input(e)`
+- `glyph(c, stance, m, u, col, w)`
+- `_tool_glyph(c, id, m, u, col, w)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/StanceMenu/@Control@17262
+class `Control` · script `-`  
+7 properties · 4 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `menu` | Object | `<Control>` |
+| `current` | int | `-1` |
+| `men` | int | `0` |
+| `hover` | int | `-1` |
+| `home` | Vector2 | `(0.0, 0.0)` |
+| `orders` | bool | `false` |
+| `rows` | Array | `Array[2]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_row_at(p)`
+- `_gui_input(e)`
+- `_notification(what)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/FobMenu
+class `Control` · script `res://scripts/ui/fob_menu.gd`  
+16 properties · 25 methods · signals: buy_requested, ammo_requested, digger_requested, dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<null>` |
+| `fob` | Object | `<null>` |
+| `_panel` | Object | `<PanelContainer>` |
+| `_state` | Array | `Array[2]` |
+| `_ammo` | Array | `Array[2]` |
+| `_lorries` | Array | `Array[2]` |
+| `_each` | Array | `Array[2]` |
+| `_worth` | Array | `Array[2]` |
+| `_meter` | Object | `<Control>` |
+| `_pips` | Object | `<Control>` |
+| `_buy` | Object | `<Button>` |
+| `_buy_ammo` | Object | `<Button>` |
+| `_buy_digger` | Object | `<Button>` |
+| `_rally` | Object | `<Button>` |
+| `_t` | float | `0.0` |
+| `_title` | Object | `<Label>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_label(text, font, px, c)`
+- `_gap(h)`
+- `_row(col, words)`
+- `_say(row, text, tone)`
+- `_buy_row(col, words)`
+- `_offer(b, cost, why)`
+- `open_on(g, f)`
+- `close()`
+- `is_open()`
+- `tutorial_control(key)`
+- `_process(delta)`
+- `refresh()`
+- `_training_rows()`
+- `_place()`
+- `_on_buy()`
+- `_campaign_fob()`
+- `_rally_refresh()`
+- `_on_rally()`
+- `_rally_here(c)`
+- `_on_buy_ammo()`
+- `_digger_offered()`
+- `_on_buy_digger()`
+- `_unhandled_input(e)`
+- `_zone_line()`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/FobMenu/@PanelContainer@17301
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251/OutpostPanel
+class `Control` · script `res://scripts/ui/outpost_panel.gd`  
+13 properties · 19 methods · signals: runner_requested, medevacs_requested, dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<null>` |
+| `fob` | Object | `<null>` |
+| `_panel` | Object | `<PanelContainer>` |
+| `_fed` | Array | `Array[2]` |
+| `_trench` | Array | `Array[2]` |
+| `_health` | Array | `Array[2]` |
+| `_ammo` | Array | `Array[2]` |
+| `_runners` | Array | `Array[2]` |
+| `_medics` | Array | `Array[2]` |
+| `_buy_runner` | Object | `<Button>` |
+| `_train` | Array | `Array[4]` |
+| `_buy_medics` | Object | `<Button>` |
+| `_t` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_label(text, font, px, c)`
+- `_gap(h)`
+- `_row(col, words)`
+- `_say(row, text, tone)`
+- `_buy_row(col, words)`
+- `_offer(b, price, why)`
+- `open_on(g, f)`
+- `close()`
+- `is_open()`
+- `_process(delta)`
+- `men_of(post)`
+- `refresh()`
+- `_place()`
+- `garrison_of(post)`
+- `_on_train(role)`
+- `_on_runner()`
+- `_on_medics()`
+- `_unhandled_input(e)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/OutpostPanel/@PanelContainer@17347
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251/TentMenu
+class `Control` · script `res://scripts/ui/tent_menu.gd`  
+10 properties · 13 methods · signals: dismissed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<null>` |
+| `command` | Object | `<null>` |
+| `tent` | Object | `<null>` |
+| `_panel` | Object | `<PanelContainer>` |
+| `_bearers` | Object | `<Label>` |
+| `_patients` | Object | `<Label>` |
+| `_train` | Object | `<Button>` |
+| `_amb` | Object | `<Button>` |
+| `_point` | Object | `<Label>` |
+| `_t` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_button(col, words, tip)`
+- `_label(text, font, px, c)`
+- `_row(col, words)`
+- `open_on(g, cl, f)`
+- `close()`
+- `is_open()`
+- `_process(delta)`
+- `refresh()`
+- `_on_ambulance()`
+- `_on_train()`
+- `_place()`
+- `_unhandled_input(e)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/TentMenu/@PanelContainer@17401
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/@CanvasLayer@17251/SiteMenu
+class `Control` · script `res://scripts/ui/site_menu.gd`  
+12 properties · 18 methods · signals: cancel_requested, dismissed, stake_cancel_requested
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<null>` |
+| `refund_of` | 25 | `Node3D(CommandLayer)::site_refund` |
+| `site` | Object | `<null>` |
+| `stake` | 6 | `(-9999, -9999)` |
+| `_stake_at` | Vector3 | `(inf, inf, inf)` |
+| `stake_refund_of` | 25 | `Node3D(CommandLayer)::stake_refund` |
+| `_plate` | Object | `<Control>` |
+| `_name` | String | `` |
+| `_done` | float | `0.0` |
+| `_back` | int | `0` |
+| `_t` | float | `0.0` |
+| `_age` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `open_stake(g, key, at)`
+- `_stake_on()`
+- `_stake_live()`
+- `open_on(g, o)`
+- `close()`
+- `is_open()`
+- `is_site(o)`
+- `site_done(g, o)`
+- `site_name(o)`
+- `row_rect()`
+- `request_cancel()`
+- `_process(delta)`
+- `refresh()`
+- `_refresh_stake()`
+- `_place()`
+- `draw_plate(c, hover)`
+- `_unhandled_input(e)`
+
+</details>
+
+### /root/Main/Command/@CanvasLayer@17251/SiteMenu/Site
+class `Control` · script `-`  
+2 properties · 4 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `menu` | Object | `<Control>` |
 | `hover` | bool | `false` |
 
 </details>
 
 <details><summary>methods</summary>
 
-- `setup(u)`
-- `width()`
-- `_lit(on)`
 - `_gui_input(e)`
+- `_notification(what)`
+- `_set_hover(on)`
 - `_draw()`
 
 </details>
+
+### /root/Main/Command/@CanvasLayer@17251/TrenchBar
+class `Control` · script `res://scripts/ui/trench_bar.gd`  
+6 properties · 17 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `cmd` | nil | `<Node3D>` |
+| `_hover` | String | `` |
+| `_can_undo` | bool | `false` |
+| `_t` | float | `0.0` |
+| `_shown` | bool | `false` |
+| `_arrow` | Vector2 | `(0.0, -1.0)` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_ready()`
+- `_want()`
+- `_process(delta)`
+- `_place()`
+- `_arrow_now()`
+- `_cell_rect(i)`
+- `_kind_rect(i)`
+- `_face_rect()`
+- `_undo_rect()`
+- `_part_at(p)`
+- `_gui_input(e)`
+- `press(part)`
+- `_notification(what)`
+- `glyph(style)`
+- `_draw()`
+- `_note()`
+
+</details>
+
+### /root/Main/Command/StanceGhosts
+class `Node3D` · script `res://scripts/ui/stance_ghosts.gd`  
+11 properties · 7 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_mmi` | Object | `<MultiMeshInstance3D>` |
+| `_mm` | Object | `<MultiMesh>` |
+| `_pose_mmi` | Array | `Array[2]` |
+| `_pose_mesh` | Array | `Array[2]` |
+| `_mat` | Object | `<ShaderMaterial>` |
+| `_faction` | int | `-1` |
+| `_want` | Array | `Array[0]` |
+| `_have` | Array | `Array[0]` |
+| `_appear` | float | `0.0` |
+| `_live` | bool | `false` |
+| `shown` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `use_faction(f)`
+- `_pose_mm(i)`
+- `show_spots(spots)`
+- `hide_spots()`
+- `is_up()`
+- `_process(delta)`
+
+</details>
+
+### /root/Main/Command/StanceGhosts/@MultiMeshInstance3D@17264
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/HullGhosts
+class `Node3D` · script `res://scripts/ui/hull_ghosts.gd`  
+6 properties · 7 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_draw` | Dictionary | `Dict[0]` |
+| `_want` | Array | `Array[0]` |
+| `_have` | Dictionary | `Dict[0]` |
+| `_appear` | float | `0.0` |
+| `_live` | bool | `false` |
+| `shown` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `show_spots(spots)`
+- `hide_spots()`
+- `is_up()`
+- `_process(delta)`
+- `_node_for(path, n)`
+- `_mesh_for(path, rest)`
+
+</details>
+
+### /root/Main/Command/RtsSidebar
+class `CanvasLayer` · script `res://scripts/ui/rts_sidebar.gd`  
+28 properties · 39 methods · signals: tool_requested, help_requested, cancel_requested
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_game` | Object | `<Node3D>` |
+| `_command` | Object | `<Node3D>` |
+| `_team` | int | `0` |
+| `_look` | Object | `<RefCounted>` |
+| `_ui_root` | Object | `<Control>` |
+| `_panel` | Object | `<PanelContainer>` |
+| `_column` | Object | `<VBoxContainer>` |
+| `_strip` | Object | `<Control>` |
+| `_bay` | Object | `<PanelContainer>` |
+| `_radar_host` | Object | `<PanelContainer>` |
+| `_radar_placeholder` | Object | `<Label>` |
+| `_compact_radar` | Object | `<Control>` |
+| `_expanded_overlay` | Object | `<Control>` |
+| `_expanded_radar` | Object | `<null>` |
+| `_tab_buttons` | Dictionary | `Dict[4]` |
+| `_grid` | Object | `<GridContainer>` |
+| `_cards` | Dictionary | `Dict[7]` |
+| `_items` | Array | `Array[42]` |
+| `_category` | int | `1` |
+| `_texture_cache` | Dictionary | `Dict[7]` |
+| `preview_faction` | int | `-1` |
+| `_refresh_t` | float | `0.041353` |
+| `_train_tick_t` | float | `0.56826` |
+| `_last_request_tick_ms` | int | `-1000` |
+| `_built` | bool | `true` |
+| `_hud_was_visible` | bool | `true` |
+| `_foot_seen` | float | `0.0` |
+| `_reserve_seen` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_edge_pad()`
+- `_ready()`
+- `setup(game, command, team)`
+- `_build_ui()`
+- `_make_radar_host()`
+- `_make_tabs()`
+- `_build_expanded_overlay()`
+- `_bind_radar()`
+- `_open_expanded_radar()`
+- `_close_expanded_radar()`
+- `_input(event)`
+- `_process(delta)`
+- `used_rect()`
+- `_refresh(force_rebuild)`
+- `_update_manpower(net)`
+- `_my_force()`
+- `_update_header()`
+- `_update_tab_availability()`
+- `_select_category(cat)`
+- `show_category(cat)`
+- `tutorial_control(key)`
+- `_cards_need_rebuild()`
+- `_rebuild_cards()`
+- `_train_state()`
+- `_tab_note(b)`
+- `_fit_bay()`
+- `_refresh_cards()`
+- `_on_card_pressed(tool)`
+- `purchase_accepted(tool)`
+- `cancel_accepted(tool)`
+- `_queue_state(tool)`
+- `_producer_for(tool)`
+- `_active_training_facility()`
+- `_play_tick(source, db)`
+- `faction_card_path(f, tool)`
+- `card_path(tool, f)`
+- `_texture_for(tool)`
+- `_is_unit_tool(tool)`
+- `_format_number(value)`
+
+</details>
+
+### /root/Main/Command/RtsSidebar/RtsSidebarRoot
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/RtsSidebar/RtsSidebarRoot/ProductionSidebar
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/RtsSidebar/RtsSidebarRoot/ExpandedRadarOverlay
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/HoverPlate
+class `CanvasLayer` · script `res://scripts/ui/hover_plate.gd`  
+20 properties · 23 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `_panel` | Object | `<Control>` |
+| `_target` | Object | `<null>` |
+| `_rest` | float | `0.0` |
+| `_pick_t` | float | `0.1` |
+| `_text_t` | float | `0.0` |
+| `_age` | float | `0.0` |
+| `title` | String | `` |
+| `tag` | String | `` |
+| `tag_ink` | Color | `(0.77, 0.79, 0.81, 1.0)` |
+| `tag_num` | bool | `true` |
+| `meter` | float | `-1.0` |
+| `meter_ink` | Color | `(0.955, 0.958, 0.955, 1.0)` |
+| `hair` | Color | `(0.91, 0.78, 0.52, 1.0)` |
+| `rows` | Array | `Array[0]` |
+| `grade` | int | `0` |
+| `faction` | int | `0` |
+| `air` | bool | `false` |
+| `_said` | Array | `Array[0]` |
+| `pinned` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `tick(delta)`
+- `_hide()`
+- `_pick()`
+- `_allowed()`
+- `_place()`
+- `text()`
+- `_rows_y()`
+- `_layout()`
+- `_draw_plate(c)`
+- `_row(l, v, tone, note)`
+- `_making(f)`
+- `_fill(t)`
+- `_ours()`
+- `_head(name, team, frac, rec, force)`
+- `_health(frac)`
+- `_their_health(frac)`
+- `_site(done, men, halted, full)`
+- `_fill_man(s, b)`
+- `_fill_hull(v)`
+- `_fill_post(f, frac)`
+- `_fill_base(f)`
+- `_fill_building(f)`
+
+</details>
+
+### /root/Main/Command/HoverPlate/@Control@17422
+class `Control` · script `-`  
+1 properties · 1 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `plate` | Object | `<CanvasLayer>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/Dossier
+class `CanvasLayer` · script `res://scripts/ui/dossier.gd`  
+44 properties · 88 methods · signals: corner_changed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `game` | Object | `<Node3D>` |
+| `_root` | Object | `<Control>` |
+| `_col` | Object | `<VBoxContainer>` |
+| `_feed` | Object | `<Control>` |
+| `_card` | Object | `<Control>` |
+| `_roster` | Object | `<Control>` |
+| `_tab` | Object | `<Control>` |
+| `_roll` | Object | `<Control>` |
+| `_squad` | Object | `<Control>` |
+| `_pips` | Object | `<Control>` |
+| `_foot` | Object | `<Control>` |
+| `_foot_t` | float | `0.016463` |
+| `_foot_was` | bool | `true` |
+| `_foot_fast` | float | `-3.042699` |
+| `_edge_up` | bool | `true` |
+| `_orders` | Object | `<Control>` |
+| `_rows_st` | Dictionary | `Dict[7]` |
+| `_rows_t` | float | `0.058647` |
+| `_flash_seen` | float | `-inf` |
+| `_whole_was` | bool | `true` |
+| `_create` | Object | `<Control>` |
+| `_squad_of` | Object | `<Node>` |
+| `_hull_card` | Object | `<Control>` |
+| `_fire_chip` | Object | `<Control>` |
+| `_smoke_chip` | Object | `<Control>` |
+| `_air_chip` | Object | `<Control>` |
+| `_direct` | Object | `<Control>` |
+| `_detonate` | Object | `<Control>` |
+| `_hulls` | Array | `Array[0]` |
+| `_fx` | Object | `<Control>` |
+| `_parts` | Array | `Array[4]` |
+| `_t` | float | `0.18419` |
+| `_roll_t` | float | `8.48212433333332` |
+| `_men_t` | float | `0.284892` |
+| `_one` | Object | `<null>` |
+| `_held` | Array | `Array[8]` |
+| `_feed_seen` | int | `0` |
+| `_feed_seen_t` | float | `0.0` |
+| `_sheet` | Object | `<Control>` |
+| `_stats_open` | bool | `false` |
+| `_sheet_sig` | int | `0` |
+| `_sheet_for` | Object | `<null>` |
+| `_fx_was` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `ui_look_changed()`
+- `font(weight, opsz, track, tnum)`
+- `type()`
+- `warm()`
+- `width(f, s, px)`
+- `fit(f, s, px, w)`
+- `words(c, f, at, s, px, col, right)`
+- `typeset(s)`
+- `tone_ink(t)`
+- `dot(c, at, t, a)`
+- `stats_glyph(c, m, col)`
+- `tab_glass(c, r, lit)`
+- `glass(c, r, hair, density)`
+- `draw_row(c, r, row, hover, rank_w)`
+- `draw_ladder(c, names, held, level, x0, x1, y)`
+- `rank_column(rows)`
+- `photo_for(rec, kind)`
+- `used_rect()`
+- `_ready()`
+- `_hide_all()`
+- `tick(delta)`
+- `_allowed()`
+- `_ours()`
+- `_gather()`
+- `_count_men()`
+- `_class_word(s, r)`
+- `_section_of(s)`
+- `_doing(s)`
+- `_man_row(s, ammo)`
+- `_record_row(r, glyph, veh, said, tone)`
+- `_lines(men, cap, ammo)`
+- `_by_team(sq, men)`
+- `_by_rank(a, b)`
+- `_refresh_card()`
+- `_card_vm(s)`
+- `_toggle_stats()`
+- `_refresh_sheet()`
+- `_atgm_order()`
+- `_recon_order(which)`
+- `_watch()`
+- `_watching(s)`
+- `_refresh_roster()`
+- `_hull_row(v)`
+- `_refresh_hull()`
+- `_squad_now()`
+- `_rows_given(id, right)`
+- `_direct_press(which)`
+- `_fire_mission()`
+- `_smoke_press()`
+- `_air_press()`
+- `_detonate_press()`
+- `_fire_cease()`
+- `_watch_hull()`
+- `_pick(who)`
+- `_pick_team(brains)`
+- `_refresh_squad()`
+- `_held_squad()`
+- `_squad_vm(sq)`
+- `_pips_vm(sq, men, by_team)`
+- `_direct_word(sq)`
+- `_squad_ride()`
+- `_squad_detach(v)`
+- `_create_squad()`
+- `_squad_lead(brain)`
+- `_squad_shape(id)`
+- `_squad_disband()`
+- `_squad_play(id)`
+- `_squad_standing()`
+- `_man_orders(which)`
+- `_squad_orders(which)`
+- `_hull_dismount()`
+- `_hull_auto()`
+- `_hull_land()`
+- `_hull_orders(which)`
+- `_flip_orders(x, which)`
+- `_place_roll()`
+- `_list_foot()`
+- `tab_end()`
+- `card_up()`
+- `foot_taken()`
+- `foot_rect()`
+- `_foot_keeps_off()`
+- `_hud_edge()`
+- `_toggle_roll()`
+- `_refresh_roll()`
+- `_feed_tick()`
+- `_fx_live()`
+- `draw_flashes(c)`
+
+</details>
+
+### /root/Main/Command/Dossier/@Control@17423
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/Dossier/@Control@17423/@Control@17424
+class `Control` · script `-`  
+1 properties · 1 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `d` | Object | `<CanvasLayer>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/Dossier/@Control@17423/@VBoxContainer@17425
+class `VBoxContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/Dossier/@Control@17423/@Control@17445
+class `Control` · script `-`  
+4 properties · 12 methods · signals: picked, closed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `sums` | Array | `Array[0]` |
+| `list` | Object | `<Control>` |
+| `age` | float | `99.0` |
+| `hover` | int | `-1` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `show_rows(rows, counts, room)`
+- `step(delta)`
+- `_close_rect()`
+- `_gui_input(e)`
+- `_draw()`
+- `_init()`
+- `arrive()`
+- `lift()`
+- `step(delta)`
+- `_notification(what)`
+- `_set_hover(i)`
+
+</details>
+
+### /root/Main/Command/Dossier/@Control@17423/@Control@17446
+class `Control` · script `res://scripts/ui/stats_sheet.gd`  
+10 properties · 32 methods · signals: closed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `vm` | Dictionary | `Dict[0]` |
+| `_id` | int | `-1` |
+| `_grade` | int | `-1` |
+| `_age` | float | `1.0` |
+| `_promo` | float | `-1.0` |
+| `_flash` | Dictionary | `Dict[0]` |
+| `_close` | 7 | `[P: (0.0, 0.0), S: (0.0, 0.0)]` |
+| `_hover` | bool | `false` |
+| `_h` | float | `0.0` |
+| `parts` | Array | `Array[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_part(r, key)`
+- `_init()`
+- `_rounds()`
+- `show_stats(v)`
+- `moving()`
+- `step(delta)`
+- `_gui_input(e)`
+- `_notification(what)`
+- `_lift()`
+- `_changed(a, b)`
+- `_left_x()`
+- `_right_x()`
+- `_measure()`
+- `_draw()`
+- `_measure_hull()`
+- `_draw_hull()`
+- `_section(x0, y, word, right)`
+- `_figures(figs, x0, x1, base)`
+- `_note(x, y, s, record)`
+- `_cone_notes()`
+- `_body_notes()`
+- `_rank_rows()`
+- `_rank(lad, g, x0, x1, y)`
+- `_rank_cell(key, v)`
+- `_targets(cone, x0, x1, y, ranked)`
+- `_pill(c, r, h, col)`
+- `_in_pill(p, c, r, h)`
+- `_draw_close(m)`
+- `_sweep()`
+- `_glow(key, ink)`
+- `_n(v)`
+- `_times(k)`
+
+</details>
+
+### /root/Main/Command/Dossier/@Control@17447
+class `Control` · script `res://scripts/ui/foot_bar.gd`  
+10 properties · 11 methods · signals: given, play
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `st` | Dictionary | `Dict[7]` |
+| `pv` | Dictionary | `Dict[4]` |
+| `hover` | int | `-1` |
+| `age` | float | `0.221542` |
+| `_throws` | Array | `Array[3]` |
+| `_plays` | Array | `Array[12]` |
+| `_glow` | float | `0.0` |
+| `_auto_shown` | int | `-1` |
+| `_off` | Vector2 | `(0.0, 0.0)` |
+| `_h` | float | `78.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `show_state(rows, plays)`
+- `_lay_out(has_throws)`
+- `keep_off(taken)`
+- `_meets(r, taken)`
+- `_place()`
+- `step(delta)`
+- `_part_at(p)`
+- `_gui_input(e)`
+- `_notification(what)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/Dossier/HudSize
+class `Node` · script `res://scripts/ui/hud_size.gd`  
+1 properties · 11 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<null>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `size()`
+- `set_size(v)`
+- `row(width)`
+- `_picked(v)`
+- `nudge(b, d)`
+- `_init()`
+- `_enter_tree()`
+- `_ready()`
+- `_face()`
+- `_process(_delta)`
+- `_exit_tree()`
+
+</details>
+
+### /root/Main/Command/NukeCountdown
+class `CanvasLayer` · script `res://scripts/ui/nuke_countdown.gd`  
+8 properties · 13 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `game` | Object | `<Node3D>` |
+| `_plates` | Dictionary | `Dict[0]` |
+| `_order` | Array | `Array[0]` |
+| `_warm` | bool | `false` |
+| `_alarm_t0` | float | `-100.0` |
+| `_edge` | Object | `<null>` |
+| `_klaxon` | Object | `<null>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `_warm_type()`
+- `tick(_delta)`
+- `_note(key, kind, team, left, total, at, now, held)`
+- `_lay_out(now)`
+- `_yours(team)`
+- `_sound_alarm(now)`
+- `_edge_rect()`
+- `_tick_alarm(now)`
+- `_whose(team)`
+- `_draw_plate(c)`
+- `_trefoil(c, at, r, col)`
+- `plates()`
+
+</details>
+
+### /root/Main/Command/HighCommandAlerts
+class `CanvasLayer` · script `res://scripts/ui/high_command_alerts.gd`  
+16 properties · 33 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `game` | Object | `<Node3D>` |
+| `_plates` | Dictionary | `Dict[0]` |
+| `_order` | Array | `Array[0]` |
+| `_last_seq` | int | `0` |
+| `_ping` | Object | `<AudioStreamPlayer>` |
+| `_last_ping` | int | `-100000` |
+| `voice` | nil | `<Node>` |
+| `caption` | nil | `<Control>` |
+| `_width` | float | `268.0` |
+| `_floor_y` | float | `44.0` |
+| `_floor_t` | float | `0.0` |
+| `_hidden` | bool | `false` |
+| `_warm` | bool | `true` |
+| `_t` | float | `8.48212433333332` |
+| `shown` | Array | `Array[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `lesson_plate(key, title, sub, life, col, ping, at)`
+- `_ready()`
+- `_warm_type()`
+- `shows(kind, frontlines)`
+- `tick(delta)`
+- `_should_hide()`
+- `_process(_delta)`
+- `clear_now()`
+- `_my_side()`
+- `_frontlines()`
+- `_take_news(now)`
+- `_weight(kind)`
+- `_key_of(e)`
+- `_note(e, now)`
+- `_life(e)`
+- `_retire(key, now)`
+- `_sound(now)`
+- `_refresh(now)`
+- `_still_taken(e)`
+- `_words(p, now)`
+- `_base_word(code)`
+- `_join(a, b)`
+- `_clock(secs)`
+- `_lay_out(now, delta)`
+- `_need(p)`
+- `_floor(vs)`
+- `_top_huds()`
+- `plate_rects()`
+- `plates()`
+- `_look(p)`
+- `_put_away(p)`
+- `_draw_plate(c)`
+- `mark(c, at, t, beats, col)`
+
+</details>
+
+### /root/Main/Command/HighCommandAlerts/@AudioStreamPlayer@17450
+class `AudioStreamPlayer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/HighCommandAlerts/HqVoice
+class `Node` · script `res://scripts/fx/hq_voice.gd`  
+16 properties · 24 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `command` | Object | `<Node3D>` |
+| `caption` | nil | `<Control>` |
+| `said` | Array | `Array[0]` |
+| `_clock` | float | `8.48212433333332` |
+| `_last_seq` | int | `0` |
+| `_queue` | Array | `Array[0]` |
+| `_said_at` | Dictionary | `Dict[0]` |
+| `_take` | Dictionary | `Dict[0]` |
+| `_busy_until` | float | `0.0` |
+| `_plan` | Array | `Array[0]` |
+| `_live` | Array | `Array[0]` |
+| `_post_nodes` | Array | `Array[0]` |
+| `_streams` | Dictionary | `Dict[0]` |
+| `_pool` | Array | `Array[0]` |
+| `_cues` | Array | `Array[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `ensure_buses()`
+- `preview(host)`
+- `_duck_battle()`
+- `_filter(f, hz, q, db)`
+- `_add_bus(n, send)`
+- `line_for(kind, code)`
+- `tick(delta)`
+- `_my_side()`
+- `_hushed()`
+- `_take_news()`
+- `_say(n)`
+- `_other_station(t, band, post)`
+- `_db(kind, weak)`
+- `_post_base()`
+- `_sound(s, at, bus, db, post, off, d, fi, fo, brk)`
+- `_play(_delta)`
+- `_player(post)`
+- `_free(pl)`
+- `_stream(path)`
+- `_fx(kind)`
+- `_cue()`
+- `hush()`
+- `_exit_tree()`
+
+</details>
+
+### /root/Main/Command/HighCommandAlerts/HqCaption
+class `Control` · script `res://scripts/ui/hq_caption.gd`  
+20 properties · 11 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `host` | nil | `<CanvasLayer>` |
+| `words` | String | `` |
+| `typed` | int | `0` |
+| `line` | String | `` |
+| `alarm` | bool | `false` |
+| `said` | Array | `Array[0]` |
+| `ticks` | int | `0` |
+| `_t` | float | `8.48212433333332` |
+| `_t0` | float | `-100.0` |
+| `_type_dur` | float | `1.0` |
+| `_until` | float | `-100.0` |
+| `_gone` | float | `-1.0` |
+| `_born` | float | `-100.0` |
+| `_last_tick` | float | `-100.0` |
+| `_place_t` | float | `0.0` |
+| `_off` | Vector2 | `(0.0, 0.0)` |
+| `_w` | float | `200.0` |
+| `_font` | Object | `<FontVariation>` |
+| `_player` | Object | `<AudioStreamPlayer>` |
+| `_shown` | String | `` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `say(s, speak, bad, id)`
+- `clear_now()`
+- `up()`
+- `tick(delta)`
+- `_hidden_by_host()`
+- `_tick()`
+- `_frac()`
+- `_place()`
+- `rect()`
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/HighCommandAlerts/HqCaption/@AudioStreamPlayer@17453
+class `AudioStreamPlayer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/HelpPanel
+class `CanvasLayer` · script `res://scripts/ui/help_panel.gd`  
+5 properties · 16 methods · signals: closed
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_root` | Object | `<Control>` |
+| `_body` | Object | `<VBoxContainer>` |
+| `_paras` | Array | `Array[0]` |
+| `_auto_t` | float | `-1.0` |
+| `keys_hint` | String | `` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `@TEXT_getter()`
+- `@HEAD_getter()`
+- `@MUTE_getter()`
+- `_ready()`
+- `is_open()`
+- `open()`
+- `close()`
+- `arm_first_time()`
+- `disarm()`
+- `_process(delta)`
+- `_unhandled_input(e)`
+- `_fill()`
+- `_para(title, text)`
+- `_lay_paras()`
+- `_sum(h, from, to)`
+- `_para_into(into, title, text)`
+
+</details>
+
+### /root/Main/Command/HelpPanel/@Control@17454
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/HelpPanel/@Control@17454/@ColorRect@17455
+class `ColorRect` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/HelpPanel/@Control@17454/@PanelContainer@17456
+class `PanelContainer` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UiGuide
+class `CanvasLayer` · script `res://scripts/ui/ui_guide.gd`  
+45 properties · 51 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `command` | Object | `<Node3D>` |
+| `chip` | Object | `<Button>` |
+| `keys_chip` | Object | `<Button>` |
+| `tips_chip` | Object | `<Button>` |
+| `on` | bool | `false` |
+| `_root` | Object | `<Control>` |
+| `_glow` | Object | `<Control>` |
+| `_card` | Object | `<Control>` |
+| `_mat` | Object | `<ShaderMaterial>` |
+| `_white` | Object | `<ImageTexture>` |
+| `_t` | float | `0.0` |
+| `_fade` | float | `0.0` |
+| `_on_t` | float | `0.0` |
+| `_scan_t` | float | `0.0` |
+| `_unknown_t` | float | `0.0` |
+| `_layers` | Array | `Array[0]` |
+| `_layers_t` | float | `0.0` |
+| `_pause_beside` | bool | `true` |
+| `_spots` | Array | `Array[0]` |
+| `_unknown` | Array | `Array[0]` |
+| `_live` | Array | `Array[0]` |
+| `_lit` | Dictionary | `Dict[0]` |
+| `_dim` | Dictionary | `Dict[0]` |
+| `_born` | Dictionary | `Dict[0]` |
+| `_hot` | int | `-1` |
+| `_hot_id` | String | `` |
+| `_card_a` | float | `0.0` |
+| `_card_key` | String | `` |
+| `_layout` | Dictionary | `Dict[0]` |
+| `_card_rect` | 7 | `[P: (0.0, 0.0), S: (0.0, 0.0)]` |
+| `_pinned` | bool | `false` |
+| `_keys_size` | Dictionary | `Dict[0]` |
+| `_report` | Object | `<null>` |
+| `_force_key` | String | `` |
+| `_sig` | Array | `Array[0]` |
+| `_trace_was` | bool | `false` |
+| `_test_t` | float | `-1.0` |
+| `_q_at` | Vector2 | `(-1000000.0, -1000000.0)` |
+| `_q_still` | float | `0.0` |
+| `_q_up` | bool | `false` |
+| `_q_part` | 7 | `[P: (0.0, 0.0), S: (0.0, 0.0)]` |
+| `_q_scan` | float | `0.0` |
+| `_q_none` | Vector2 | `(-1000000.0, -1000000.0)` |
+| `_q_warm` | float | `0.0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `setup(g, cmd)`
+- `_exit_tree()`
+- `toggle()`
+- `set_on(want)`
+- `is_on()`
+- `force_hot(key)`
+- `card_rect()`
+- `live_spots()`
+- `unknown_spots()`
+- `card_entry()`
+- `_log()`
+- `_game_ok()`
+- `campaign_map_up()`
+- `_can_show()`
+- `_place_chips()`
+- `_toggle_tips()`
+- `_dress_tips()`
+- `_process(delta)`
+- `_can_hover()`
+- `hover_card_up()`
+- `_quiet(delta)`
+- `_q_pick(mp)`
+- `tick(delta)`
+- `_scan()`
+- `_hud_layers()`
+- `_collect_layers(n, out)`
+- `_id_of(s, seen)`
+- `_frame(delta)`
+- `_build_live()`
+- `_hot_at(mp)`
+- `_feed(delta)`
+- `_draw_glow()`
+- `_fills()`
+- `_side_ambushes()`
+- `_lay_now(hot, key)`
+- `_draw_card()`
+- `_controls_at(size, vp)`
+- `controls_rect()`
+- `_place(g, size, vp)`
+- `_lay_card(e)`
+- `_paint_card(r, lay)`
+- `_paint_controls(r)`
+- `_lay_controls(sections)`
+- `_verb(at, v)`
+- `_verb_width(v)`
+- `_is_keys(v)`
+- `_key_parts(v)`
+- `_wrap(f, s, px, w)`
+- `_warm()`
+- `_unhandled_input(e)`
+
+</details>
+
+### /root/Main/Command/UiGuide/GuideRoot
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UiGuide/GuideRoot/Light
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UiGuide/GuideRoot/TutorialChip
+class `Button` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UiGuide/GuideRoot/ControlsChip
+class `Button` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UiGuide/GuideRoot/TipsChip
+class `Button` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UiGuide/GuideRoot/Card
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UnitMarks
+class `CanvasLayer` · script `res://scripts/ui/unit_marks.gd`  
+20 properties · 32 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `ours` | Array | `Array[3]` |
+| `theirs` | Array | `Array[0]` |
+| `shown` | int | `3` |
+| `list_up` | bool | `true` |
+| `_root` | Object | `<Node2D>` |
+| `_nodes` | Dictionary | `Dict[3]` |
+| `_t` | float | `0.183537` |
+| `_place_t` | float | `0.041353` |
+| `_look_scale` | float | `1.0` |
+| `_look_alpha` | float | `0.8` |
+| `_look_fade` | float | `1.0` |
+| `_tick_seen` | int | `1734` |
+| `_rank` | Dictionary | `Dict[3]` |
+| `_next_rank` | int | `4` |
+| `_vp` | Object | `<null>` |
+| `_bake_frames` | int | `3` |
+| `_baked_for` | float | `1.20000004768372` |
+| `_full` | Dictionary | `Dict[1]` |
+| `_in` | Dictionary | `Dict[1]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `blend()`
+- `_ink(c, a)`
+- `mode()`
+- `live()`
+- `_process(delta)`
+- `_under_panel(q, panels)`
+- `_any_held(men, held)`
+- `_men_middle(pts)`
+- `_take(m, ticks)`
+- `opacity()`
+- `_look_for(zoom)`
+- `_dress(m)`
+- `map_fade(zoom)`
+- `_middle(e)`
+- `_refresh(world)`
+- `_squad_key(sq)`
+- `signature(e)`
+- `_sync()`
+- `_stack()`
+- `_order(list)`
+- `at(p)`
+- `rects()`
+- `entry_of(o)`
+- `same_kind(e)`
+- `paint_on(ci, e, hot)`
+- `paint(ci, e, hot)`
+- `fig_key(faction, fig, kind)`
+- `_device_px()`
+- `_on_resized()`
+- `_bake_step()`
+- `_bake(px)`
+
+</details>
+
+### /root/Main/Command/UnitMarks/Marks
+class `Node2D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UnitMarks/Marks/@Node2D@17889
+class `Node2D` · script `-`  
+15 properties · 1 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `e` | Dictionary | `Dict[18]` |
+| `sig` | Array | `Array[11]` |
+| `world` | Vector3 | `(-98.17232, 2.600909, -243.2475)` |
+| `want` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `fresh` | bool | `true` |
+| `prev` | Vector3 | `(-98.14493, 2.600909, -243.1968)` |
+| `cur` | Vector3 | `(-98.17233, 2.600909, -243.2475)` |
+| `slip` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `have` | bool | `true` |
+| `set_sig` | int | `494089026708` |
+| `at` | Vector2 | `(824.0743, 507.9075)` |
+| `stack` | float | `0.0` |
+| `stack_to` | float | `0.0` |
+| `on_screen` | bool | `true` |
+| `host` | nil | `<CanvasLayer>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/UnitMarks/Marks/@Node2D@17890
+class `Node2D` · script `-`  
+15 properties · 1 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `e` | Dictionary | `Dict[18]` |
+| `sig` | Array | `Array[11]` |
+| `world` | Vector3 | `(-103.7896, 3.6, -220.5702)` |
+| `want` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `fresh` | bool | `true` |
+| `prev` | Vector3 | `(-103.7896, 3.6, -220.5702)` |
+| `cur` | Vector3 | `(-103.7896, 3.6, -220.5702)` |
+| `slip` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `have` | bool | `true` |
+| `set_sig` | int | `0` |
+| `at` | Vector2 | `(323.8909, 661.6301)` |
+| `stack` | float | `0.0` |
+| `stack_to` | float | `0.0` |
+| `on_screen` | bool | `true` |
+| `host` | nil | `<CanvasLayer>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/UnitMarks/Marks/@Node2D@17901
+class `Node2D` · script `-`  
+15 properties · 1 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `e` | Dictionary | `Dict[18]` |
+| `sig` | Array | `Array[11]` |
+| `world` | Vector3 | `(-120.5331, 3.6, -262.408)` |
+| `want` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `fresh` | bool | `true` |
+| `prev` | Vector3 | `(-120.5316, 3.6, -262.429)` |
+| `cur` | Vector3 | `(-120.5331, 3.6, -262.408)` |
+| `slip` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `have` | bool | `true` |
+| `set_sig` | int | `0` |
+| `at` | Vector2 | `(767.5009, 63.7431)` |
+| `stack` | float | `0.0` |
+| `stack_to` | float | `0.0` |
+| `on_screen` | bool | `true` |
+| `host` | nil | `<CanvasLayer>` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/UnitRoster
+class `CanvasLayer` · script `res://scripts/ui/unit_roster.gd`  
+7 properties · 11 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `command` | Object | `<Node3D>` |
+| `marks` | Object | `<CanvasLayer>` |
+| `_root` | Object | `<Control>` |
+| `_items` | Array | `Array[2]` |
+| `_t` | float | `0.023819` |
+| `rows` | int | `2` |
+| `folded` | bool | `false` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_ready()`
+- `_process(delta)`
+- `used_rect()`
+- `_allowed()`
+- `left_out(e)`
+- `entries(fold)`
+- `_many(list, is_fold)`
+- `_rebuild()`
+- `_left()`
+- `_layout(list)`
+- `picked(it, additive, again)`
+
+</details>
+
+### /root/Main/Command/UnitRoster/Roster
+class `Control` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/UnitRoster/Roster/@Control@17891
+class `Control` · script `-`  
+7 properties · 4 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `bar` | nil | `<CanvasLayer>` |
+| `e` | Dictionary | `Dict[18]` |
+| `units` | Array | `Array[0]` |
+| `sig` | Array | `Array[12]` |
+| `hot` | bool | `false` |
+| `_last_click` | int | `-100000` |
+| `_turn` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_gui_input(ev)`
+- `_notification(what)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/UnitRoster/Roster/@Control@17892
+class `Control` · script `-`  
+7 properties · 4 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `bar` | nil | `<CanvasLayer>` |
+| `e` | Dictionary | `Dict[18]` |
+| `units` | Array | `Array[0]` |
+| `sig` | Array | `Array[12]` |
+| `hot` | bool | `false` |
+| `_last_click` | int | `-100000` |
+| `_turn` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `_init()`
+- `_gui_input(ev)`
+- `_notification(what)`
+- `_draw()`
+
+</details>
+
+### /root/Main/Command/@MeshInstance3D@17458
+class `MeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/Command/BuildMask
+class `Node3D` · script `res://scripts/ui/build_mask.gd`  
+35 properties · 33 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | Object | `<Node3D>` |
+| `command` | Object | `<Node3D>` |
+| `_n` | int | `0` |
+| `_origin` | Vector2 | `(0.0, 0.0)` |
+| `_span` | float | `0.0` |
+| `_cand` | 29 | `[]` |
+| `_asked` | 29 | `[]` |
+| `_px` | 29 | `[]` |
+| `_cand_img` | Object | `<null>` |
+| `_img` | Object | `<null>` |
+| `_tex` | Object | `<null>` |
+| `_mat` | Object | `<null>` |
+| `_pass` | Object | `<null>` |
+| `_tool` | int | `-1` |
+| `_team` | int | `-1` |
+| `_key` | int | `0` |
+| `_cells` | Array | `Array[0]` |
+| `_discs` | Array | `Array[0]` |
+| `_bounds` | 7 | `[P: (0.0, 0.0), S: (0.0, 0.0)]` |
+| `_level` | int | `0` |
+| `_reg` | int | `0` |
+| `_row` | int | `0` |
+| `_col` | int | `0` |
+| `_walking` | bool | `false` |
+| `_dirty` | bool | `false` |
+| `_upload_ms` | int | `0` |
+| `_active` | bool | `false` |
+| `_fade` | float | `0.0` |
+| `_key_t` | float | `0.0` |
+| `_men_t` | float | `0.0` |
+| `_men` | 35 | `[]` |
+| `_men_n` | int | `-1` |
+| `asked` | int | `0` |
+| `rounds` | int | `0` |
+| `spent_us` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `enabled()`
+- `setup(g, cmd)`
+- `tick(delta)`
+- `_push_fade()`
+- `_begin(t, side)`
+- `_new_round(fresh)`
+- `_extend(more)`
+- `_add_region(d)`
+- `_refresh_cand()`
+- `_restart_walk()`
+- `_align(v, s)`
+- `_push_bounds()`
+- `_regions()`
+- `idle_step()`
+- `_next_cell()`
+- `_ask(c)`
+- `_upload()`
+- `_refresh_men()`
+- `_cover_men()`
+- `_merge(pts, r)`
+- `_men_centres()`
+- `_key_now()`
+- `_alloc()`
+- `answer_at(p)`
+- `spot_at(p)`
+- `men_reach(p)`
+- `settled()`
+- `showing()`
+- `region_count()`
+- `judge(n, seed)`
+- `_drawn_at(p)`
+- `_click_ok(p)`
+- `due()`
+
+</details>
+
+### /root/Main/SupplyDrops
+class `Node` · script `res://scripts/logistics/supply_drops.gd`  
+21 properties · 40 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | nil | `<Node3D>` |
+| `clock` | float | `8.33333333333331` |
+| `shop` | nil | `<Node>` |
+| `drop` | Object | `<Node3D>` |
+| `drops` | Array | `Array[0]` |
+| `rng` | Object | `<RandomNumberGenerator>` |
+| `_next_t` | float | `243.689483642578` |
+| `_t` | float | `0.21666666666667` |
+| `_serial` | int | `0` |
+| `_plane` | Object | `<PackedScene>` |
+| `_plane_asked` | bool | `false` |
+| `dealt` | int | `0` |
+| `taken` | int | `0` |
+| `last_taken` | Array | `Array[3]` |
+| `seen_n` | int | `0` |
+| `down_n` | int | `0` |
+| `told_n` | int | `0` |
+| `last_lean` | Dictionary | `Dict[0]` |
+| `_earned` | Array | `Array[1]` |
+| `_earn_t` | float | `21.683333333333` |
+| `_lead_terms` | Dictionary | `Dict[0]` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `wanted(g)`
+- `round_start(g)`
+- `_ready()`
+- `_exit_tree()`
+- `_physics_process(delta)`
+- `_battle_up()`
+- `_tick_smoke()`
+- `_sample_income(delta)`
+- `_behind()`
+- `_worth_lead()`
+- `_behind_old()`
+- `_centre(t)`
+- `_deal()`
+- `deal_near(near, r_min, r_max, hold)`
+- `_point()`
+- `_equidistant(p0, p1, p2)`
+- `_clear_of_things(p)`
+- `_clear_of_bases(sn, p)`
+- `start(id, at, value, hold, bearing, down)`
+- `_release(d, p, fdir)`
+- `_chute_of(d)`
+- `_wind()`
+- `sky_top()`
+- `load_landed(l)`
+- `load_down(_l)`
+- `_landed(d)`
+- `of(id)`
+- `_gone(d)`
+- `_smoke(at)`
+- `_judge(dt)`
+- `_there(at)`
+- `_judge_one(d, dt)`
+- `_force_at(side, at)`
+- `_take(d)`
+- `_pay(d)`
+- `took_word(side, value)`
+- `net_state(list, taken_now)`
+- `wanted_by(_team)`
+- `test_take(d, side)`
+- `test_deal()`
+
+</details>
+
+### /root/Main/SupplyDrops/RoyaleDrop
+class `Node3D` · script `res://scripts/modes/royale_drop.gd`  
+22 properties · 50 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `_copies` | Dictionary | `Dict[0]` |
+| `copies_made` | int | `0` |
+| `copies_woken` | int | `0` |
+| `wake_jump_max` | float | `0.0` |
+| `_down_at` | Dictionary | `Dict[0]` |
+| `royale` | nil | `<Node>` |
+| `game` | Object | `<Node3D>` |
+| `men` | Array | `Array[0]` |
+| `loads` | Array | `Array[0]` |
+| `lying` | Array | `Array[0]` |
+| `plane_from` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `plane_dir` | Vector3 | `(0.0, 0.0, -1.0)` |
+| `city_at` | Vector3 | `(0.0, 0.0, 0.0)` |
+| `city_r` | float | `176.0` |
+| `_plane` | Object | `<null>` |
+| `_flights` | Array | `Array[0]` |
+| `_mm` | Object | `<MultiMeshInstance3D>` |
+| `_mm_low` | Object | `<MultiMeshInstance3D>` |
+| `_low_dirty` | bool | `false` |
+| `_bed` | int | `-1` |
+| `_next_load` | int | `1` |
+| `landed` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `setup(r)`
+- `_multi()`
+- `_material()`
+- `_dyed(c)`
+- `_sq(team)`
+- `canopy_mesh()`
+- `sky_top()`
+- `plan_line(rng)`
+- `set_line(from, d)`
+- `_bomber_model()`
+- `_airframe()`
+- `_cast(n, how)`
+- `_shadow_at(n)`
+- `plane_at(clock)`
+- `plane_ground(clock)`
+- `flight_s()`
+- `last_call_s()`
+- `set_city(at, r)`
+- `time_nearest(at)`
+- `reach()`
+- `add_man(body, team, i, spot, delay)`
+- `low_drop(a)`
+- `raise_copies(datas)`
+- `copy_named(man)`
+- `wake_copy(d)`
+- `hang(s)`
+- `_aim_chain(sk, names, dirs)`
+- `unhang(s)`
+- `retarget(team, spots)`
+- `up_count(team)`
+- `anybody_up()`
+- `send_load(kind, team, at, id, hull, bearing, men, lead)`
+- `send_flight(at, bearing, lead, release, alt)`
+- `_load_node(l)`
+- `_physics_process(delta)`
+- `_tick_flights(clock)`
+- `_release(l)`
+- `_tick_men(delta)`
+- `_touch_down(a, i)`
+- `_tick_loads(delta, _clock)`
+- `_chute_off(k, n, kind)`
+- `_col_of(l)`
+- `_men_node(l)`
+- `_skeleton_in(n)`
+- `_lay(at, yaw, gust, k, team)`
+- `_tick_lying(delta)`
+- `_exit_tree()`
+- `_sound()`
+- `_process(_delta)`
+- `_fill_lying()`
+
+</details>
+
+### /root/Main/SupplyDrops/RoyaleDrop/@MultiMeshInstance3D@17459
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/SupplyDrops/RoyaleDrop/@MultiMeshInstance3D@17460
+class `MultiMeshInstance3D` · script `-`  
+0 properties · 0 methods · signals: none
+
+### /root/Main/BaseAirdrop
+class `Node` · script `res://scripts/logistics/base_airdrop.gd`  
+13 properties · 22 methods · signals: none
+
+<details><summary>properties</summary>
+
+| property | type | value at dump |
+|---|---|---|
+| `game` | nil | `<Node3D>` |
+| `clock` | float | `8.33333333333331` |
+| `shop` | nil | `<Node>` |
+| `drop` | Object | `<null>` |
+| `drops` | Array | `Array[0]` |
+| `rng` | Object | `<RandomNumberGenerator>` |
+| `_next` | Dictionary | `Dict[2]` |
+| `_serial` | int | `0` |
+| `dealt` | int | `0` |
+| `paid_n` | int | `0` |
+| `paid_supply` | int | `0` |
+| `seen_n` | int | `0` |
+| `down_n` | int | `0` |
+
+</details>
+
+<details><summary>methods</summary>
+
+- `wanted(g)`
+- `round_start(g)`
+- `_ready()`
+- `_exit_tree()`
+- `sky_top()`
+- `_physics_process(delta)`
+- `_tick()`
+- `_schedule()`
+- `_base_of(sn, key, mains)`
+- `_deal(key, f)`
+- `_spot(f)`
+- `_clear(p)`
+- `_pay(d)`
+- `_tally(d)`
+- `start(id, team, force, at, bearing, value, age)`
+- `_release(d, p, fdir, age)`
+- `_landed(d)`
+- `_wind()`
+- `_ground_col()`
+- `of(id)`
+- `net_state(list)`
+- `test_deal(f)`
+
+</details>
+
+### None
+class `None` · script `-`  
+0 properties · 0 methods · signals: none
 
 ### /root/QuitGuard
 class `Node` · script `res://scripts/core/quit_guard.gd`  
@@ -6893,7 +14738,7 @@ class `Node` · script `res://scripts/fx/sound_keeper.gd`
 
 | property | type | value at dump |
 |---|---|---|
-| `_acc` | float | `0.076384` |
+| `_acc` | float | `0.226181` |
 | `_last_reset` | float | `-100.0` |
 | `_cap` | Object | `<AudioEffectCapture>` |
 | `_test_t` | float | `-1.0` |
@@ -6920,37 +14765,37 @@ class `Node` · script `res://scripts/core/play_log.gd`
 
 | property | type | value at dump |
 |---|---|---|
-| `_shaders_at` | 31 | `[0, 22, 8]` |
+| `_shaders_at` | 31 | `[12, 639, 15]` |
 | `_shaders_new` | 31 | `[0, 0, 0]` |
 | `game` | Object | `<Node3D>` |
 | `_file` | Object | `<FileAccess>` |
 | `_logger` | Object | `<Logger>` |
-| `_written` | int | `4410` |
+| `_written` | int | `11542` |
 | `_full` | bool | `false` |
-| `_flush_t` | float | `0.20832` |
-| `_state_t` | float | `30.7690630000017` |
-| `_frames` | int | `3998` |
-| `_span` | float | `30.7690630000017` |
-| `_worst` | float | `148.668333333333` |
-| `_slow` | int | `15` |
-| `_cost_us` | int | `49549` |
+| `_flush_t` | float | `0.268385` |
+| `_state_t` | float | `8.35903833333333` |
+| `_frames` | int | `772` |
+| `_span` | float | `8.35903833333333` |
+| `_worst` | float | `268.338333333333` |
+| `_slow` | int | `22` |
+| `_cost_us` | int | `36060` |
 | `_down` | Dictionary | `Dict[0]` |
 | `_burst` | String | `` |
 | `_burst_n` | int | `0` |
 | `_burst_t` | int | `0` |
 | `_typed` | int | `0` |
-| `_phase` | String | `none` |
-| `_arena_id` | int | `0` |
-| `_match_us` | int | `0` |
-| `_supply_id` | int | `0` |
-| `_seen` | Dictionary | `Dict[0]` |
-| `_last_supply` | Dictionary | `Dict[0]` |
+| `_phase` | String | `match` |
+| `_arena_id` | int | `2808069766549` |
+| `_match_us` | int | `68142204` |
+| `_supply_id` | int | `3646846708427` |
+| `_seen` | Dictionary | `Dict[11]` |
+| `_last_supply` | Dictionary | `Dict[2]` |
 | `_session_id` | int | `1671195264398` |
-| `_pause_id` | int | `0` |
-| `_menu_id` | int | `2334499289093` |
-| `_record` | Object | `<null>` |
-| `_records` | 34 | `[]` |
-| `_match_n` | int | `0` |
+| `_pause_id` | int | `4036547892025` |
+| `_menu_id` | int | `2335170377343` |
+| `_record` | Object | `<RefCounted>` |
+| `_records` | 34 | `["user://play_logs/rec_2026-12-07_12-14-52_1.jsonl"]` |
+| `_match_n` | int | `1` |
 | `_marks` | int | `0` |
 | `_record_over` | int | `0` |
 | `_toast` | Object | `<null>` |
@@ -6958,7 +14803,7 @@ class `Node` · script `res://scripts/core/play_log.gd`
 | `_note_layer` | Object | `<null>` |
 | `_note_edit` | Object | `<null>` |
 | `_note_mark` | int | `0` |
-| `_writing` | int | `6075` |
+| `_writing` | int | `19982` |
 
 </details>
 

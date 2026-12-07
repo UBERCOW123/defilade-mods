@@ -93,6 +93,8 @@ def main():
     lines.append("\n## Other nodes\n")
 
     def walk(node, depth):
+        if not isinstance(node, dict):  # dumps can contain null children
+            return
         if depth > 0 or node is not main_node:
             hdr, p, m = node_section(node, 1)
             lines.extend(hdr)

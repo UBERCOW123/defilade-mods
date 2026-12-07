@@ -93,17 +93,15 @@ most risk.
    grenadier, rifleman), and 1 counter-drone rifleman. Its own buy entry
    costs ~1.6–2× a standard rifle squad, with a per-match cap.
    *Hooks:* Command tool list, `price_of`, `spawn_squad_card`.
-2. **M7 + fire-control optic.** Better accuracy and range at long distance,
-   better penetration through cover and light vehicles. Slightly slower ADS
-   and reload (6.8mm weight). An optional "optic fault" chance shows the
-   reliability findings. *Hooks:* per-soldier weapon properties (Phase 0
-   probe).
-3. **AR shared picture.** Enemies seen by any member of the squad are pushed
-   to the team radar and stay marked for N seconds after line of sight is
-   lost. *Hooks:* `rts_radar`, fog/visibility on soldiers.
-4. **"Through cover" outlines.** While the squad's drone is up, enemies it
-   spots show as outlines through buildings and trenches for the player.
-   *Hooks:* `net_outline.gd`/`men_mask.gd`, or our own overlay shader.
+2. **Combat boost (M7 + fire-control + datalink).** The squad is **much more
+   accurate, faster, and fires through walls** at enemies the datalink
+   tracks. See §3.2 for how it's built.
+3. **Datalink overlay (signature visual).** See §3.1. It replaces the
+   earlier "outlines" idea.
+4. **AR shared picture.** Enemies seen by any member of the squad are pushed
+   to the team radar and stay tracked for N seconds after line of sight is
+   lost. The overlay in §3.1 draws exactly this tracked set.
+   *Hooks:* `rts_radar`, fog/visibility on soldiers.
 5. **Organic squad sUAS.** It is deployable from the squad. It flies ahead of
    the squad's facing, spots, and can be shot down or jammed, then recharges
    on a cooldown. *Hooks:* `spawn_recon`, `drone_panel`, or our own Node3D
@@ -119,6 +117,80 @@ most risk.
 
 Everything is off in online multiplayer unless all players run the mod. Check
 `NetGame` like the cheat menu does.
+
+### 3.1 Datalink overlay: how it's drawn
+
+**Look**
+- **Friendlies:** a translucent grey box around each friendly soldier, with
+  a blue wireframe skeleton (limbs) inside.
+- **Enemies:** a grey box with a red wireframe skeleton inside, drawn
+  **through walls, trenches and smoke**. Only enemies the datalink is
+  tracking (§3, mechanic 4) are drawn, so the overlay shows what the squad
+  network knows rather than an all-seeing wallhack.
+- **Box edges:** thin, slightly brighter outlines on the boxes so they still
+  read at 45 px.
+- **Last-known positions:** these fade out over ~4 s once the datalink loses
+  a target, leaving a ghost at the last known position.
+
+**Which friendlies:** By default only men inside the datalink network: the
+Future Soldier squads, plus friendlies within ~60 m of one. An MCM setting
+offers "all friendlies". The network radius is what the mechanic means, so it
+should be visible.
+
+**Rendering** (one draw call each, cheap at 200+ men)
+- **Boxes:** one `MultiMeshInstance3D` of a unit `BoxMesh` with a grey
+  material: unshaded, alpha ~0.25, with `no_depth_test` on enemy instances
+  (a second MultiMesh) so they show through geometry. Use a box per stance:
+  standing 0.6×1.8×0.6, crouched ~1.2 tall, prone 1.8 long × 0.5 tall.
+- **Limbs:** one `ImmediateMesh` rebuilt each update as `PRIMITIVE_LINES`,
+  with vertex colours (blue/red), unshaded, `no_depth_test`, and a slight
+  emissive glow. Each soldier contributes about 13 line segments: spine,
+  neck to head, 2×(shoulder–elbow–hand), 2×(hip–knee–foot), shoulder bar,
+  hip bar.
+- **Updates:** 30 Hz, not every frame. Interpolate positions between
+  updates. Skip men off-screen. Hide everything when zoomed past a
+  threshold.
+- All nodes go through `api.add_overlay()` so hot-reload cleans them up.
+
+**Where limb positions come from**
+- **Real bones, preferred.** The dump shows the game poses a limited set of
+  men on the CPU each frame (`frame_posed_n`, `frame_pose_eligible`,
+  `_frame_pose_ring`), and the code has `Skeleton3D` handling
+  (`_skeleton_in`, `_aim_chain`). For men with a live `Skeleton3D`, read
+  `get_bone_global_pose()` for ~14 named bones, so the wireframe exactly
+  follows their running, prone and firing animation.
+- **Fallback, a procedural mannequin.** For men without a CPU skeleton
+  (distant or instanced LOD), build a stick figure from the soldier's
+  position, facing, stance and moving/firing state, with a simple walk
+  cycle. At distance, or through a wall, nobody can tell the difference.
+- The Phase 0 probe confirms which bones exist and how often each man has
+  one.
+
+**Feel:** a short "lock-on" animation when a new enemy is acquired (the box
+scales in from 1.3× with a flash). There's an MCM opacity slider and a toggle
+hotkey, default **F6**. When EW or battery loss cuts the datalink, the boxes
+flicker and drop out (mechanic 8).
+
+### 3.2 Combat boost: accuracy, speed, shooting through walls
+
+All values live in `balance.json`. They're applied in `soldier_spawned` to
+men of our squad type, and the originals are recorded so `_mod_unload()` can
+restore them.
+
+| Effect | Method | Fallback if the property isn't exposed |
+| --- | --- | --- |
+| **Much more accurate** | Scale the soldier's spread/accuracy/aim-time properties (names from the probe), e.g. spread ×0.35, aim time ×0.5 | Reduce suppression/panic properties, which drive inaccuracy in most RTS soldier AI |
+| **Faster** | Scale move/run speed ~×1.3 and reload/ready time ×0.7 | Scale the animation playback speed for our men only |
+| **Fires through walls** | Two parts. **(1) Permission:** let our men pick targets the datalink tracks even without line of sight, within ~150 m, through *soft* cover (walls, sandbags, hedges, not bunkers or terrain). **(2) Effect:** shots at those targets go through the cover and do damage, scaled down by cover thickness. | If the game's target selection can't be changed, the mod runs its own fire loop for our men: every rifle cycle, if a tracked enemy is behind soft cover, play the man's fire animation and muzzle flash and apply damage through the game's own damage function, so kills, morale and the stats sheet stay consistent |
+
+For balance, wall-shots need a datalink lock (drone up, or a squadmate with
+line of sight), so smoke plus a downed drone blinds them. The squad is also
+expensive and capped. Wall-shots carry a damage falloff and can't go through
+hard cover.
+
+Phase 0 must find: the soldier's weapon/accuracy/speed fields, how a soldier
+chooses a target (`target`, line-of-sight or visibility checks), and the
+function that applies a bullet hit.
 
 ---
 
@@ -207,7 +279,9 @@ mods/future_soldier/
   main.gd             wiring: settings, events, MP guard
   squad_def.gd        roster, cost, cap, buy-menu registration
   kit.gd              per-soldier stat changes (M7/XM157, sensors)
-  ar_picture.gd       shared spotting + radar + outlines
+  ar_picture.gd       datalink tracking set + radar
+  datalink_overlay.gd grey boxes + blue/red wireframe limbs (§3.1)
+  combat_boost.gd     accuracy, speed, through-wall fire (§3.2)
   suas.gd             squad drone actor
   counter_drone.gd    drone engagement
   visuals.gd          look registration / mesh swap (4.4)
@@ -229,9 +303,9 @@ Rules: every number lives in `balance.json`. Revert everything in
 
 | # | Phase | Done when |
 | --- | --- | --- |
-| 0 | **Probe** (`probe` mod): dump one soldier's and one squad's properties and methods, its node and mesh structure, skeleton bones, the "look"/faction tables and Command's tool list; export a reference .glb | `docs/soldier-api.md` + `art/reference/soldier_ref.glb` exist; 4.4 option chosen |
+| 0 | **Probe** (`probe` mod): dump one soldier's and one squad's properties and methods, its node and mesh structure, skeleton bones (and how many men have a live `Skeleton3D`), stance/target/visibility fields, accuracy/speed fields, the hit/damage function, the "look"/faction tables and Command's tool list; export a reference .glb | `docs/soldier-api.md` + `art/reference/soldier_ref.glb` exist; 4.4 option chosen |
 | 1 | **Squad spawns**: buyable, correct roster, cost, cap, default visuals | Buy it in skirmish, 9 men spawn and fight; cost deducted |
-| 2 | **Stats**: M7/XM157 and sensors via `balance.json` | A/B test against standard squad: measurable range/accuracy edge; no errors on hot-reload |
+| 2 | **Stats + overlay**: §3.2 boosts via `balance.json`; §3.1 datalink overlay | A/B test against standard squad: clearly more accurate and faster, scores kills through soft walls; boxes and wireframes track men at 200+ soldiers with <3% FPS cost |
 | 3 | **Art v1**: blockout soldier in game on the real skeleton | Our mesh animates correctly through run/prone/fire/death |
 | 4 | **AR mechanics**: shared picture, outlines, drone, counter-drone, EW weakness | Each toggle works on its own in F9; no FPS drop >5% with 4 squads |
 | 5 | **Art final**: sculpt, bake, textures, LODs, weapons, drone | Reads clearly at default zoom; passes the tri/texture budget; ≥60 fps in a full battle |

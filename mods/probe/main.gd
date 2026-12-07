@@ -29,6 +29,8 @@ var _log_lines: PackedStringArray = []
 # behaviour recorder state
 var _rec_target: Object = null
 var _rec_squad: Object = null
+var _rec_brain: Object = null
+var _rec_last_brain := {}
 var _rec_t := 0.0
 var _rec_acc := 0.0
 var _rec_last := {}
@@ -201,7 +203,7 @@ func _rifleman(soldiers: Array) -> Object:
 	for s in soldiers:
 		if typeof(s) != TYPE_OBJECT or s == null or not is_instance_valid(s):
 			continue
-		if _kind_of(s) == 0 and _team_of(s) == team and s.get("is_leader") != true:
+		if _kind_of(s) == 0 and _team_of(s) == team and not _is_true(s.get("is_leader")):
 			return s
 		if best == null and _kind_of(s) == 0:
 			best = s
@@ -429,10 +431,16 @@ func _start_record() -> void:
 	var target: Object = null
 	var cmd = g.get("command")
 	if cmd and cmd.get("selected_men") is Array and cmd.get("selected_men").size() > 0:
-		var sel: Array = cmd.get("selected_men")
-		target = sel[0]
+		# selected_men can hold soldier_brain nodes, not soldiers: map to bodies
+		var sel := []
+		for m in cmd.get("selected_men"):
+			var b = _body_of(m)
+			if b:
+				sel.append(b)
+		if sel.size() > 0:
+			target = sel[0]
 		for m in sel:  # selecting a whole squad is fine: prefer a plain rifleman
-			if is_instance_valid(m) and _kind_of(m) == 0 and m.get("is_leader") != true:
+			if _kind_of(m) == 0 and not _is_true(m.get("is_leader")):
 				target = m
 				break
 	if target == null:
@@ -440,25 +448,34 @@ func _start_record() -> void:
 	if target == null:
 		_say("No soldier to record", "warn")
 		return
-	_rec_target = target
-	_rec_squad = null
-	for sq in api.get_squads():
-		for name in _script_vars(target):
-			if target.get(name) == sq:
-				_rec_squad = sq
-				break
-		if _rec_squad:
-			break
+	# Set the output dir first: v0.2 crashed in the squad search below and the
+	# recorder then wrote timeline.json to the game's install folder.
 	_out = _new_out("behaviour")
 	_rec_dir = _out
+	_rec_brain = target.call("get_node_or_null", "Brain") if target is Node else null
+	_rec_squad = null
+	if _rec_brain and typeof(_rec_brain.get("squad")) == TYPE_OBJECT:
+		_rec_squad = _rec_brain.get("squad")
+	if _rec_squad == null:
+		for sq in api.get_squads():
+			for name in _script_vars(target):
+				# is_same(): `==` throws in Godot 4 when types differ (Array vs Object)
+				if is_same(target.get(name), sq):
+					_rec_squad = sq
+					break
+			if _rec_squad:
+				break
 	_rec_t = 0.0
 	_rec_acc = 0.0
 	_rec_frames = []
 	_rec_last = R.scalars(target)
+	_rec_last_brain = R.scalars(_rec_brain) if _rec_brain else {}
 	_rec_last_squad = R.scalars(_rec_squad) if _rec_squad else {}
 	_write("start.json", {"soldier_class": _unit_key(target), "team": _team_of(target),
 		"soldier": R.obj(target, 2, _blocked_ids()), "soldier_scalars": _rec_last,
+		"brain_scalars": _rec_last_brain,
 		"squad_class": _class_key(_rec_squad) if _rec_squad else "", "squad_scalars": _rec_last_squad})
+	_rec_target = target  # start sampling only once setup has fully succeeded
 	set_process(true)
 	_say("Recording %s for %ds" % [_unit_key(target), int(RECORD_SECONDS)])
 
@@ -477,20 +494,31 @@ func _process(delta: float) -> void:
 	var now: Dictionary = R.scalars(_rec_target)
 	var changed := {}
 	for k in now.keys():
-		if not _rec_last.has(k) or _rec_last[k] != now[k]:
+		if not _rec_last.has(k) or _differs(_rec_last[k], now[k]):
 			changed[k] = now[k]
+	var br_changed := {}
+	if _rec_brain and is_instance_valid(_rec_brain):
+		var br_now: Dictionary = R.scalars(_rec_brain)
+		for k in br_now.keys():
+			if not _rec_last_brain.has(k) or _differs(_rec_last_brain[k], br_now[k]):
+				br_changed[k] = br_now[k]
+		_rec_last_brain = br_now
 	var sq_changed := {}
 	if _rec_squad and is_instance_valid(_rec_squad):
 		var sq_now: Dictionary = R.scalars(_rec_squad)
 		for k in sq_now.keys():
-			if not _rec_last_squad.has(k) or _rec_last_squad[k] != sq_now[k]:
+			if not _rec_last_squad.has(k) or _differs(_rec_last_squad[k], sq_now[k]):
 				sq_changed[k] = sq_now[k]
 		_rec_last_squad = sq_now
-	if not changed.is_empty() or not sq_changed.is_empty():
-		_rec_frames.append({"t": snappedf(_rec_t, 0.01), "soldier": changed, "squad": sq_changed})
+	if not changed.is_empty() or not br_changed.is_empty() or not sq_changed.is_empty():
+		_rec_frames.append({"t": snappedf(_rec_t, 0.01), "soldier": changed, "brain": br_changed, "squad": sq_changed})
 	_rec_last = now
 	if _rec_t >= RECORD_SECONDS:
 		_finish_record("done")
+
+
+func _differs(a, b) -> bool:
+	return typeof(a) != typeof(b) or a != b
 
 
 func _finish_record(reason: String) -> void:
@@ -503,4 +531,21 @@ func _finish_record(reason: String) -> void:
 		"change_counts": counts, "frames": _rec_frames})
 	_rec_target = null
 	_rec_squad = null
+	_rec_brain = null
 	_say("Behaviour recording saved (%s, %d changes)" % [reason, _rec_frames.size()], "success")
+
+
+func _is_true(v) -> bool:
+	return typeof(v) == TYPE_BOOL and v
+
+
+# selected_men may hold soldier_brain nodes; their `body` is the soldier.
+func _body_of(m):
+	if m == null or typeof(m) != TYPE_OBJECT or not is_instance_valid(m):
+		return null
+	if _kind_of(m) >= 0:
+		return m
+	var b = m.get("body")
+	if typeof(b) == TYPE_OBJECT and b != null and is_instance_valid(b):
+		return b
+	return null

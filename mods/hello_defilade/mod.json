@@ -1,0 +1,10 @@
+{
+  "id": "hello_defilade",
+  "name": "Hello Defilade",
+  "version": "0.1.0",
+  "author": "UBERCOW123",
+  "description": "Starter mod: logs match/spawn events and exposes a test setting in F9.",
+  "priority": 100,
+  "depends": [],
+  "entry": "main.gd"
+}

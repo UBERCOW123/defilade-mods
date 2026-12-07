@@ -648,6 +648,19 @@ func _squad_state(sq) -> Dictionary:
 	out["known_n"] = known.size() if typeof(known) == TYPE_DICTIONARY else -1
 	var resc = sq.get("rescuer")
 	out["rescuers"] = resc.size() if typeof(resc) == TYPE_DICTIONARY else -1
+	# the game's assault play (the ASSAULT row: DEFAULT, AUTO, PINCER, ...)
+	var a = sq.get("assault")
+	if typeof(a) == TYPE_OBJECT and a != null and a.has_method("active"):
+		out["play_on"] = bool(a.active())
+		out["play"] = R.v(a.get("play"), 1)
+		out["pick"] = R.v(a.get("pick"), 1)
+		out["phase"] = R.v(a.get("phase"), 1)
+		if a.has_method("play_name"):
+			out["play_name"] = str(a.play_name())
+		if a.has_method("phase_name"):
+			out["phase_name"] = str(a.phase_name())
+		if a.has_method("waiting"):
+			out["waiting"] = str(a.waiting())
 	return out
 
 

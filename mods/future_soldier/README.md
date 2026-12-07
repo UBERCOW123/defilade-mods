@@ -416,21 +416,40 @@ Switching a posture off hands the men back to the game's own squad AI.
 A man whose post hasn't given him sight of a live enemy for 12 s, while
 live enemies are in range, leaves it for a better one.
 
-### Assaults: the game's order with a base of fire
+### Assaults: the game's assault plays come first
 
-A game **SUPPRESS, FLANK or ASSAULT** order is yours, and the squad follows
-it: the riflemen, grenadier and drone operator leave their posts and go with
-the game's assault. With AUTO or OVERWATCH on, the gun team (M250s and M7s)
-stays behind as the **base of fire**. They take posts near where the assault
-started that can see the enemy, and won't use a post whose line of fire passes
-through their own assaulting men. Once the assault is 90 m ahead, the base
-moves up behind it. This is fire and movement: one element shoots while the
-other moves.
+The ASSAULT row in the game's order bar holds 14 plays. The two used most are
+**DEFAULT ASSAULT**, which goes where you click unless it meets contact, and
+**AUTO**, which picks a play from the enemy and the ground. The others include
+squad assault, pincer, frontal, smoke, trench, house, bunker, infiltrate,
+assault through, support by fire, and round the left or right.
 
-Why: in the second push on 7 December, AUTO kept moving men to standoff
-posts at least 70 m from the enemy while the game's assault order was trying
-to close. The men were pulled backwards, the distance never got below about
-75 m, and the push never locked in.
+A play runs in phases: win the firefight, smoke, round the flank, rushes,
+grenades, assault through, the base comes through, and all-round watch. It
+splits the squad into elements and sends its guns to a base of fire. Its
+smoke and rushes are its own. While it runs, the squad's order keeps
+switching between MOVE and HOLD as the play moves its elements.
+
+So while a play runs, Future Infantry **stays out of the way**:
+
+- **Posture** lets go of every post and doesn't throw smoke for the play's
+  moves. The panel shows the play and its phase.
+- **Tactics** doesn't move men to other cover or crawl them away. It still
+  drops men prone under fire. It still lifts a man's suppression once the
+  enemy firing at him is countered, so the play's rushes can go.
+- **Fire control and the fire plan** keep working. They are how the squad
+  "wins the firefight": the datalink feeds the play's contact list, and the
+  men's fire is spread over the enemy.
+
+A bare SUPPRESS or FLANK order, with no play running, gets our own base of
+fire when AUTO or OVERWATCH is on. The gun team (M250s and M7s) stays back on
+posts that see the enemy, never firing through its own assaulting men, and
+moves up once the assault is 90 m ahead.
+
+Why: in the second push on 7 December, AUTO's standoff posts and smoke moves
+ran on top of the game's assault. Every step the play took looked like a new
+move order, which released posts, threw smoke and posted men 70 m back. The
+distance never got below about 75 m.
 
 ## Suppressors
 
@@ -571,8 +590,9 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
   answer the enemy aiming at them first. A fire-plan burst prefers the man's
   own target, and if his own target is out of sight he takes the burst's
   target as his new one. That means less swinging back and forth.
-- **Fixed in v0.12:** smoke at every move and AUTO fighting the game's
-  assault order (see above).
+- **Fixed in v0.12:** smoke at every move, and posture and tactics fighting
+  the game's assault plays (see above). The probe's fight recording now logs
+  the running play, its phase and what it is waiting for.
 
 - **Fixed in v0.11:** friendlies showing red or orange on the datalink and
   being shot by their own side. A friendly got into a squad's contact list

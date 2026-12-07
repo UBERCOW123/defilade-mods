@@ -246,6 +246,11 @@ func _protect(m) -> void:
 	# 2. Pinned in the open with his shooters countered: lift the pin, move.
 	if _countered(shooters) and _ready(id, "unpin", float(B.get("unpin_cool_s", 5.0))):
 		m.set("suppression", minf(sup, float(B.get("unpin_to", 0.45))))
+		stats["unpin"] += 1
+		if _in_play(m):
+			_tag(m, "unpin", 2.0)   # the play moves him: its rushes go when its men are not pinned
+			return
+		stats["unpin"] -= 1
 		var br = m.get_node_or_null("Brain")
 		if br != null and br.has_method("_choose_cover") and _b(br._choose_cover(false, false, true, float(B.get("unpin_cover_m", 25.0)))):
 			_tag(m, "unpin-cover", 3.0)
@@ -256,7 +261,7 @@ func _protect(m) -> void:
 		stats["unpin"] += 1
 		return
 	# 3. Pinned in the open, not yet countered: crawl away from the fire.
-	if _lying(m) and _ready(id, "crawl", float(B.get("crawl_cool_s", 6.0))):
+	if _lying(m) and not _in_play(m) and _ready(id, "crawl", float(B.get("crawl_cool_s", 6.0))):
 		if _crawl(m, at):
 			_tag(m, "crawl", 3.0)
 
@@ -475,6 +480,16 @@ func _align(m, e) -> void:
 	stats["aligned"] = int(stats.get("aligned", 0)) + 1
 
 
+# The man's squad is running one of the game's assault plays.
+func _in_play(m) -> bool:
+	var br = m.get_node_or_null("Brain")
+	var sq = br.get("squad") if br != null else null
+	if typeof(sq) != TYPE_OBJECT or sq == null or not is_instance_valid(sq):
+		return false
+	var a = sq.get("assault")
+	return typeof(a) == TYPE_OBJECT and a != null and a.has_method("active") and _b(a.active())
+
+
 func _aim_wild(m) -> float:
 	var w: Dictionary = B.get("aim_wild", {})
 	return float(w.get(str(m.get_meta("fs_weapon", "")), 0.35))
@@ -588,6 +603,8 @@ func _move_cover(m, why: String, within: float) -> bool:
 	var id: int = m.get_instance_id()
 	if m.has_meta("fs_post"):
 		return false   # on an overwatch / standoff / garrison post (lib/posture.gd)
+	if _in_play(m):
+		return false   # the game's assault play places its men (base, lanes, rushes)
 	if not _ready(id, "move", float(B.get("move_cool_s", 10.0))):
 		return false
 	var br = m.get_node_or_null("Brain")

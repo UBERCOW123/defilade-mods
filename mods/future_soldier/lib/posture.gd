@@ -175,15 +175,16 @@ func _unit_pass(k: int, men: Array, cover, space) -> void:
 	var sw: Dictionary = unit(k)
 	var sq = _squad_of(men)
 	var order_at := _order_spot(sq)
+	if _assaulting(sq):
+		_cmd_seen[k] = order_at   # the play's own MOVE/HOLD steps are not new player orders
+		_assault(k, sq, men, cover, space, _threats(_centroid(men), float(B.get("threat_radius_m", 220.0))), sw)
+		return
+	_base_at.erase(k)
 	if _player_moved(k, order_at):
 		_release_unit(k, "new order")
 		if bool(sw["smoke"]) and order_at != Vector3.INF:
 			_smoke_if_exposed(k, sq, _centroid(men), order_at, space)
 	var threats := _threats(_centroid(men), float(B.get("threat_radius_m", 220.0)))
-	if _assaulting(sq):
-		_assault(k, sq, men, cover, space, threats, sw)
-		return
-	_base_at.erase(k)
 	if threats.is_empty():
 		status[k] = "no contacts"
 		picked[k] = {}
@@ -645,6 +646,8 @@ func drop_unit(k: int) -> void:
 func _assaulting(sq) -> bool:
 	if sq == null:
 		return false
+	if play_of(sq) != null:
+		return true
 	var c = sq.get("cmd")
 	if typeof(c) != TYPE_INT:
 		return false
@@ -654,8 +657,38 @@ func _assaulting(sq) -> bool:
 	return false
 
 
+# The game's assault play running on squad sq (the ASSAULT row in the order
+# bar: DEFAULT ASSAULT, AUTO, SQUAD ASSAULT, PINCER, ... SUPPORT BY FIRE), or
+# null. While a play runs, sq.cmd steps through MOVE / HOLD as the play moves
+# its elements, so cmd alone does not show an assault.
+func play_of(sq):
+	if sq == null or not is_instance_valid(sq):
+		return null
+	var a = sq.get("assault")
+	if typeof(a) != TYPE_OBJECT or a == null or not a.has_method("active"):
+		return null
+	return a if _b(a.active()) else null
+
+
 func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictionary) -> void:
 	picked[k] = {"why": "assault order"} if bool(sw["auto"]) else {}
+	var play = play_of(sq)
+	if play != null:
+		# A game play has its own elements, base of fire (its guns go to the
+		# base), smoke and rushes: posture lets go of every man and stays out
+		for m in men:
+			var id: int = m.get_instance_id()
+			if _posts.has(id):
+				_release(id, "assault")
+				var br = m.get_node_or_null("Brain")
+				if br != null and br.has_method("clear_order"):
+					br.clear_order(true)
+					stats["orders_cleared"] += 1
+		_base_at.erase(k)
+		var what := str(play.play_name()) if play.has_method("play_name") else "assault"
+		var ph := str(play.phase_name()) if play.has_method("phase_name") else ""
+		status[k] = "%s%s%s" % ["AUTO: " if bool(sw["auto"]) else "", what.to_lower(), ("  " + ph.to_lower()) if ph != "" and ph != "--" else ""]
+		return
 	var base_on: bool = (bool(sw["auto"]) or bool(sw["overwatch"])) and bool(B.get("base_of_fire", true)) and not threats.is_empty()
 	var gun := []
 	var go := []

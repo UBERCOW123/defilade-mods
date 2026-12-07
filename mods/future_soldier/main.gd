@@ -1,9 +1,15 @@
 extends Node
-# Future Soldier squad v0.1 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.4 (docs/plan-future-soldier-squad.md).
 #
-#   Insert : deploy a Future Soldier squad (costs balance.json squad.price)
-#   F6     : datalink overlay on/off
+#   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
+#              queues a squad for training, right click cancels the last one.
+#              Locked like the marksman (needs research); trains at the
+#              barracks for squad.train_s, then walks out from base.
+#   Insert   : same as clicking the card
+#   F6       : datalink overlay on/off
 #
+# lib/shop.gd      the buy-menu card (lib/buy_card.gd) and card art export
+# lib/names.gd     REX / BRUCE and the Future Infantry name pools
 # lib/boost.gd     per-man class copy with better accuracy/speed/nerve
 # lib/datalink.gd  shared enemy tracks from FS eyes, friendly drones, squad AI
 # lib/overlay.gd   grey boxes + blue/red wireframes + x-ray, through walls
@@ -23,6 +29,11 @@ var link = null
 var wall = null
 var fc = null
 var ov = null
+var shop = null
+var names = null
+var _queue: Array = []         # paid squads training: {"left", "total", "price"}
+var _last_sim := -1.0
+var _shop_t := 0.0
 var _draw_on := false
 var _xray_t := 0.0
 
@@ -47,7 +58,10 @@ func _mod_init(a) -> void:
 	wall = _make("lib/wallshot.gd")
 	fc = _make("lib/fire_control.gd")
 	ov = _make("lib/overlay.gd")
-	if boost == null or link == null or wall == null or fc == null or ov == null:
+	shop = _make("lib/shop.gd")
+	names = _make("lib/names.gd")
+	var card_script = api.load_script("lib/buy_card.gd")
+	if boost == null or link == null or wall == null or fc == null or ov == null or shop == null or names == null or card_script == null:
 		api.log_error("future_soldier: a helper script failed to compile; mod disabled.")
 		return
 	boost.setup(api, B.get("boost", {}), B.get("weapons", {}))
@@ -56,30 +70,35 @@ func _mod_init(a) -> void:
 	wall.setup(api, B.get("wallshot", {}), link, fc)
 	ov.setup(api, B.get("overlay", {}))
 	api.add_overlay(ov)
+	shop.setup(api, B.get("squad", {}), card_script, _order, _cancel)
+	names.setup(api, B.get("names", {}))
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
-	api.register_setting("friend_scope", {"type": "choice", "label": "Overlay friendlies", "options": ["Future Soldier only", "Nearby friendlies", "All friendlies"], "default": "Nearby friendlies"})
+	api.register_setting("friend_scope", {"type": "choice", "label": "Overlay friendlies", "options": ["Future Infantry only", "Nearby friendlies", "All friendlies"], "default": "Nearby friendlies"})
 	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
 	api.register_setting("fire_control", {"type": "bool", "label": "Datalink fire control (spread fire, flank refocus)", "default": true})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
-	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing)", "default": false})
-	api.register_setting("deploy_btn", {"type": "action", "label": "Deploy Future Soldier squad (%d)" % price, "callback": func(_v): _deploy()})
+	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
+	api.register_setting("deploy_btn", {"type": "action", "label": "Buy Future Infantry squad (%d)" % price, "callback": func(_v): _order()})
 
-	api.register_hotkey("fs_deploy", KEY_INSERT, "Future Soldier: deploy squad", _deploy)
-	api.register_hotkey("fs_overlay", KEY_F6, "Future Soldier: datalink overlay on/off", _toggle_overlay)
+	api.register_hotkey("fs_deploy", KEY_INSERT, "Future Infantry: buy squad", _order)
+	api.register_hotkey("fs_overlay", KEY_F6, "Future Infantry: datalink overlay on/off", _toggle_overlay)
 	if api.has_method("register_quick_button"):
-		api.register_quick_button("fs_deploy", "Deploy Future Soldier squad (%d)" % price, "Ins", _deploy, 20)
+		api.register_quick_button("fs_deploy", "Buy Future Infantry (%d)" % price, "Ins", _order, 20)
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Soldier v0.3 ready: Insert = deploy squad, F6 = datalink overlay.")
+	api.log_info("Future Infantry v0.4 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:
 	set_process(false)
 	_draw_on = false
+	_refund_queue()
+	if shop != null:
+		shop.release()
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
 		RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
 	if fc != null:
@@ -131,12 +150,21 @@ func _process(delta: float) -> void:
 	_t += delta
 	var now := _now(g)
 	_team = api.get_player_team()
+	var sdt := 0.0
+	if _last_sim >= 0.0:
+		sdt = clampf(now - _last_sim, 0.0, 1.0)
+	_last_sim = now
 
 	_roster_t -= delta
 	if _roster_t <= 0.0:
 		_roster_t = 0.5
 		_refresh_roster()
 	_check_pending()
+	_tick_queue(sdt)
+	_shop_t -= delta
+	if _shop_t <= 0.0:
+		_shop_t = 0.1
+		shop.tick(g, _card_state())
 
 	if _members.is_empty():
 		_stand_down()
@@ -183,6 +211,9 @@ func _on_pre_draw() -> void:
 
 func _stand_down() -> void:
 	_draw_on = false
+	if not _in_match():
+		_queue.clear()   # match over: nothing to refund into
+		_last_sim = -1.0
 	if fc != null:
 		fc.reset()
 	if ov != null:
@@ -215,6 +246,8 @@ func _refresh_roster() -> void:
 		if typeof(sq) != TYPE_OBJECT or not is_instance_valid(sq) or not sq.has_meta(META_SQUAD):
 			continue
 		_fs_squads.append(sq)
+		if not sq.has_meta("fs_index"):
+			_name_existing(sq)
 		var list = sq.get("members")
 		if typeof(list) != TYPE_ARRAY:
 			continue
@@ -224,6 +257,19 @@ func _refresh_roster() -> void:
 				continue
 			_members.append(body)
 			boost.apply(body, br if not is_same(br, body) else body.get_node_or_null("Brain"))
+
+
+# Squads deployed by an older version (or before names existed) get named
+# the first time the roster sees them.
+func _name_existing(sq) -> void:
+	var bodies := []
+	var list = sq.get("members")
+	if typeof(list) == TYPE_ARRAY:
+		for br in list:
+			var b = _body_of(br)
+			if b != null:
+				bodies.append(b)
+	names.name_squad(api.get_game(), sq, bodies, _body_of(sq.get("leader")))
 
 
 func _living_enemies() -> Array:
@@ -237,7 +283,7 @@ func _living_enemies() -> Array:
 func _pick_friends() -> Array:
 	var scope = str(api.get_setting("friend_scope", "Nearby friendlies"))
 	var out: Array = _members.duplicate()
-	if scope == "Future Soldier only":
+	if scope == "Future Infantry only" or scope == "Future Soldier only":
 		return out
 	var r: float = float(B.get("overlay", {}).get("friend_radius_m", 60.0))
 	var r2 := r * r
@@ -264,40 +310,126 @@ func _pick_friends() -> Array:
 # Deploy
 # =====================================================================
 
-func _deploy() -> void:
+func _order() -> void:
 	if not _in_match():
 		api.notify("Start a match first.", "warn", 3.0)
 		return
 	var g = api.get_game()
 	if _mp_live(g):
-		api.notify("Future Soldier is off in online matches.", "warn", 3.0)
-		return
-	if not _pending.is_empty():
-		api.notify("A Future Soldier squad is already on its way.", "info", 2.0)
+		api.notify("Future Infantry is off in online matches.", "warn", 3.0)
 		return
 	var sq_b: Dictionary = B.get("squad", {})
 	var price: int = int(sq_b.get("price", 520))
 	var cap: int = int(sq_b.get("max_active", 3))
+	var free := _is_true(api.get_setting("free_deploy", false))
+	if not free:
+		var why := _lock_reason()
+		if why != "":
+			api.notify("Future Infantry: " + why, "warn", 3.0)
+			return
 	_refresh_roster()
-	if _fs_squads.size() >= cap:
-		api.notify("Squad limit reached (%d Future Soldier squads)." % cap, "warn", 3.0)
+	if _fs_squads.size() + _queue.size() + (0 if _pending.is_empty() else 1) >= cap:
+		api.notify("Squad limit reached (%d Future Infantry squads)." % cap, "warn", 3.0)
 		return
-	var team: int = api.get_player_team()
 	var charged := 0
-	if not _is_true(api.get_setting("free_deploy", false)):
+	if not free:
 		var cmd = g.get("command")
 		if cmd == null or not cmd.has_method("charge"):
-			api.notify("Cannot reach the buy menu; deploy cancelled.", "error", 3.0)
+			api.notify("Cannot reach the buy menu; purchase cancelled.", "error", 3.0)
 			return
 		var have: int = int(cmd.budget())
 		if have < price:
-			api.notify("Need %d to deploy (have %d)." % [price, have], "warn", 3.0)
+			api.notify("Need %d for Future Infantry (have %d)." % [price, have], "warn", 3.0)
 			return
 		if not cmd.charge(price):
 			api.notify("Purchase refused.", "warn", 3.0)
 			return
 		charged = price
+	var secs: float = 0.0 if free else float(sq_b.get("train_s", 45.0))
+	_queue.append({"left": secs, "total": maxf(secs, 0.001), "price": charged})
+	if secs > 0.0:
+		api.notify("Future Infantry training at the barracks (%d s)." % int(secs), "info", 2.5)
 
+
+# Right click on the card: cancel the last squad in the queue, full refund.
+func _cancel() -> void:
+	if _queue.is_empty():
+		return
+	var it: Dictionary = _queue.pop_back()
+	_refund(int(it["price"]))
+	api.notify("Future Infantry training cancelled; refunded.", "info", 2.0)
+
+
+func _tick_queue(sdt: float) -> void:
+	if _queue.is_empty() or not _pending.is_empty():
+		return
+	var head: Dictionary = _queue[0]
+	if float(head["left"]) > 0.0:
+		if _lock_reason() != "" and not _is_true(api.get_setting("free_deploy", false)):
+			return   # barracks/research lost: training pauses, like the game's queue
+		head["left"] = float(head["left"]) - sdt
+		if float(head["left"]) > 0.0:
+			return
+	_queue.pop_front()
+	_spawn_now(int(head["price"]))
+
+
+# Same lock as the game's marksman (squad.unlock_like_tool): needs research
+# and a trainer. Returns the game's own reason text, "" when buyable.
+func _lock_reason() -> String:
+	var g = api.get_game()
+	var cmd = g.get("command") if g != null else null
+	if cmd == null or typeof(cmd) != TYPE_OBJECT:
+		return ""
+	var t: int = int(B.get("squad", {}).get("unlock_like_tool", 12))
+	var why := ""
+	if cmd.has_method("tool_locked"):
+		why = str(cmd.tool_locked(t))
+	if why == "" and cmd.has_method("tool_available") and not _is_true(cmd.tool_available(t)):
+		why = "Unavailable"
+	return why
+
+
+func _card_state() -> Dictionary:
+	var sq_b: Dictionary = B.get("squad", {})
+	var price: int = int(sq_b.get("price", 520))
+	var free := _is_true(api.get_setting("free_deploy", false))
+	var have := 0
+	var cmd = api.get_game().get("command")
+	if cmd != null and cmd.has_method("budget"):
+		have = int(cmd.budget())
+	var progress := -1.0
+	var left := 0
+	if not _queue.is_empty():
+		var head: Dictionary = _queue[0]
+		progress = 1.0 - float(head["left"]) / float(head["total"])
+		left = int(ceil(maxf(0.0, float(head["left"]))))
+	return {"price": price, "affordable": free or have >= price,
+		"locked": "" if free else _lock_reason(), "progress": progress,
+		"secs_left": left, "queued": _queue.size(), "active": _fs_squads.size(),
+		"cap": int(sq_b.get("max_active", 3))}
+
+
+func _refund(price: int) -> void:
+	if price <= 0:
+		return
+	var g = api.get_game()
+	var cmd = g.get("command") if g != null else null
+	if cmd != null and cmd.has_method("refund"):
+		cmd.refund(price)
+
+
+func _refund_queue() -> void:
+	if _in_match():
+		for it in _queue:
+			_refund(int(it["price"]))
+	_queue.clear()
+
+
+func _spawn_now(charged: int) -> void:
+	var g = api.get_game()
+	var sq_b: Dictionary = B.get("squad", {})
+	var team: int = api.get_player_team()
 	var from := Vector3.INF
 	if str(api.get_setting("deploy_at", "Base")) == "Camera centre":
 		from = _camera_ground()
@@ -331,10 +463,7 @@ func _check_pending() -> void:
 	if _t - float(_pending["t"]) > 2.0:
 		var price: int = int(_pending["price"])
 		_pending = {}
-		if price > 0:
-			var cmd = api.get_game().get("command")
-			if cmd != null and cmd.has_method("refund"):
-				cmd.refund(price)
+		_refund(price)
 		api.notify("Deploy failed (no squad spawned); refunded. See the DefiladeSE log.", "error", 4.0)
 		api.log_error("future_soldier: no new squad appeared within 2 s of _spawn_squad.")
 
@@ -342,14 +471,20 @@ func _check_pending() -> void:
 func _claim(sq) -> void:
 	_pending = {}
 	sq.set_meta(META_SQUAD, true)
-	_refresh_roster()
 	var n := 0
 	var brains := []
+	var bodies := []
 	var list = sq.get("members")
 	if typeof(list) == TYPE_ARRAY:
 		n = list.size()
 		brains = list.duplicate()
-	api.notify("Future Soldier squad deployed (%d men). Datalink up." % n, "success", 3.0)
+		for br in list:
+			var b = _body_of(br)
+			if b != null:
+				bodies.append(b)
+	names.name_squad(api.get_game(), sq, bodies, _body_of(sq.get("leader")))
+	_refresh_roster()
+	api.notify("Future Infantry squad %d ready (%d men). Datalink up." % [int(sq.get_meta("fs_index", 0)) + 1, n], "success", 3.0)
 	api.log_info("future_soldier: claimed squad %s with %d men" % [sq.name, n])
 	var cmd = api.get_game().get("command")
 	if cmd != null and cmd.has_method("select_units") and not brains.is_empty():

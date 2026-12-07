@@ -1,9 +1,9 @@
 {
   "id": "future_soldier",
-  "name": "Future Soldier Squad",
-  "version": "0.3.0",
+  "name": "Future Infantry",
+  "version": "0.4.0",
   "author": "UBERCOW123",
-  "description": "Buyable Future Soldier rifle squad: 6x M8 carbine, 2x M7 rifle (aimed at range, full auto up close), 1x M250 covering gunner, all 6.8 mm, XM157 fire control. Better accuracy and nerve; datalink fire control that spreads targets and turns men onto flankers; a shared datalink that tracks enemies by sight and friendly drones; grey AR boxes with blue/red wireframe skeletons drawn through walls; shots through thin walls at tracked enemies. Insert = deploy, F6 = overlay. Single-player / agreed co-op only.",
+  "description": "FUTURE INFANTRY squad in the buy menu (Infantry tab; needs research, trains at the barracks): 6x M8 carbine, 2x M7 rifle (aimed at range, full auto up close), 1x M250 covering gunner, all 6.8 mm, XM157 fire control. Better accuracy and nerve; datalink fire control that spreads targets and turns men onto flankers; a shared datalink that tracks enemies by sight and friendly drones; grey AR boxes with blue/red wireframe skeletons drawn through walls; shots through thin walls at tracked enemies. Insert = buy, F6 = overlay. Single-player / agreed co-op only.",
   "priority": 120,
   "depends": [],
   "entry": "main.gd"

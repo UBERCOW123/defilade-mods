@@ -1,6 +1,6 @@
-# Future Soldier Squad
+# Future Infantry
 
-*A Defilade mod (version 0.3) that adds a buyable US rifle squad from the
+*A Defilade mod (version 0.4) that adds a buyable US rifle squad from the
 late 2020s: 6.8 mm weapons, smart rifle optics, and a networked AR helmet
 display that shares one picture of the battlefield between every man.*
 
@@ -35,7 +35,35 @@ Nine men, deployed together as one squad.
 | Automatic rifleman | 1 | **M250** | Covering fire. Keeps the enemy's heads down on the main front. |
 
 **Cost:** 520 (a standard nine-man squad bought one rifleman at a time comes
-to about 300). You can field up to three Future Soldier squads at once.
+to about 300). You can field up to three Future Infantry squads at once.
+
+### Buying them
+
+**FUTURE INFANTRY** has its own card in the buy menu's **Infantry** tab.
+
+- **Unlocking:** it unlocks the same way as the marksman: you need research
+  and a barracks. While locked, the card shows the game's own reason.
+- **Training:** buying starts a **45-second training** at the barracks. A
+  progress bar on the card shows how long is left; then the squad walks out
+  from your base. Training pauses if you lose the barracks or the research.
+- **Queueing and cancelling:** you can queue several squads, up to the limit.
+  **Right-click** the card to cancel the last one in the queue for a full
+  refund.
+- **On the card:** the price (red if you can't afford it) and how many squads
+  you have out of the limit (for example 1/3).
+
+### Names
+
+Future Infantry soldiers get their own names, in the same style as the game's
+soldiers (FIRST LAST), from name lists kept apart from the regular US troops.
+That way you can tell them apart on squad cards, in the dossier and in radio
+chatter.
+
+- **The first squad's leader is REX** and its M250 gunner is **BRUCE**.
+- Later squads get their own leader and gunner names (DUKE and HANK, then
+  COLE and BUCK...).
+- Every man keeps the game's normal role icon (rifleman, marksman, gunner),
+  so the squad cards read like any other squad.
 
 ---
 
@@ -190,22 +218,23 @@ counters.
 
 | Key | Action |
 | --- | --- |
-| **Insert** | Deploy a Future Soldier squad |
+| **Insert** | Buy a Future Infantry squad (same as clicking the card) |
 | **F6** | Datalink overlay on/off |
 
-Both are also in the DefiladeSE Mod Dock.
+Both are also in the DefiladeSE Mod Dock. In the buy menu, left-click the
+FUTURE INFANTRY card to buy and right-click it to cancel training.
 
 ### Settings (F9 → Mods & Settings)
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Datalink overlay | On | Boxes, skeletons and status line |
-| Overlay friendlies | Nearby friendlies | Which friendly troops get blue skeletons: Future Soldier only, nearby (60 m), or all |
+| Overlay friendlies | Nearby friendlies | Which friendly troops get blue skeletons: Future Infantry only, nearby (60 m), or all |
 | X-ray silhouettes | Behind cover only | Red silhouettes on hidden tracked enemies: behind cover only, always, or off |
 | Shoot through thin walls | On | Through-cover fire at tracked enemies |
 | Datalink fire control | On | Spread fire and flank refocus |
 | Deploy at | Base | Squad walks in from your base, or appears at the camera centre |
-| Free deploy (testing) | Off | Deploy without paying |
+| Free deploy (testing) | Off | No cost, research or training: the squad appears at once |
 
 ---
 
@@ -216,10 +245,12 @@ Both are also in the DefiladeSE Mod Dock.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.3)
+## Known issues (v0.4)
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.
+- The buy card uses the rifleman picture until the custom FUTURE INFANTRY
+  card art is added.
 - The M7 riflemen use the game's marksman soldier as a base. Their full-auto
   fire at close range may look or sound slightly odd.
 - Skeleton overlays line up with the models in nearly all cases. Very distant

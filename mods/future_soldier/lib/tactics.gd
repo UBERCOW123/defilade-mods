@@ -106,6 +106,11 @@ func firing(m) -> bool:
 	return _bursts.has(m.get_instance_id())
 
 
+# Live datalink enemies with a clear, dangerous line of fire to man m (last pass).
+func exposed_to(m) -> Array:
+	return _exp.get(m.get_instance_id(), [])
+
+
 func hud() -> String:
 	var parts := []
 	if exposed_n > 0:
@@ -175,7 +180,7 @@ func _note_hits(members: Array) -> void:
 func _exposure(space, men: Array, live: Array) -> void:
 	_exp.clear()
 	var reach: float = float(B.get("exposure_range_m", 170.0))
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := _gnow()
 	for m in men:
 		var list := []
 		var mp: Vector3 = m.global_position
@@ -288,7 +293,7 @@ func _crawl(m, from: Vector3) -> bool:
 
 # Every enemy with a shot at him is suppressed, quiet, or under our fire.
 func _countered(shooters: Array) -> bool:
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := _gnow()
 	var ok_sup: float = float(B.get("countered_sup", 0.45))
 	for e in shooters:
 		if _f(e.get("suppression")) >= ok_sup:
@@ -376,7 +381,7 @@ func _fire_plan(space, men: Array, live: Array) -> void:
 	if live.is_empty() or not bool(B.get("fire_plan", true)):
 		return
 	var cands := []
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := _gnow()
 	var reach_k: float = float(B.get("reach_k", 1.15))
 	for m in men:
 		var id: int = m.get_instance_id()
@@ -394,6 +399,7 @@ func _fire_plan(space, men: Array, live: Array) -> void:
 		var low: bool = typeof(mags) == TYPE_INT and int(mags) <= int(B.get("low_mags", 1))
 		var reach: float = _f(_cls_get(m, "sight_range")) * reach_k
 		var eye: Vector3 = m.global_position + _chest(m)
+		var own = br.get("_target") if br != null else null
 		for e in live:
 			if not _up(e):
 				continue
@@ -413,6 +419,13 @@ func _fire_plan(space, men: Array, live: Array) -> void:
 				u *= float(B.get("pin_k", 2.5))
 			if covering:
 				u *= 1.2   # the M250 takes the big targets first
+			# (v0.12) stay on his own target: a burst at someone else swings his
+			# rifle off it and back, costing both aims
+			if is_same(own, e):
+				u *= float(B.get("own_target_k", 1.5))
+			var ebr = e.get_node_or_null("Brain")
+			if ebr != null and is_same(ebr.get("_target"), m):
+				u *= float(B.get("self_defence_k", 1.8))
 			cands.append([u, m, e, pin != null])
 	cands.sort_custom(func(a, b): return a[0] > b[0])
 	var on := {}
@@ -436,12 +449,30 @@ func _fire_plan(space, men: Array, live: Array) -> void:
 		var why := "counter" if c[3] else "fire"
 		var wild: float = float(B.get("counter_wild", 0.8)) if c[3] else _aim_wild(m)
 		if _start_burst(m, e, wild, why):
+			_align(m, e)
 			used[mid] = true
 			on[eid] = n + 1
 			if c[3]:
 				countering_n += 1
 			else:
 				planned_n += 1
+
+
+# The fire plan put him on e: if his brain's own target is out of sight, give
+# him e as his target too, so after the burst he keeps fighting e instead of
+# swinging back to an enemy he cannot see (v0.11: brain targets were out of
+# sight 56-68% of the time).
+func _align(m, e) -> void:
+	var br = m.get_node_or_null("Brain")
+	if br == null or not br.has_method("_adopt_target"):
+		return
+	var own = br.get("_target")
+	if is_same(own, e):
+		return
+	if own != null and br.has_method("target_visible") and _b(br.target_visible()):
+		return
+	br._adopt_target(e)
+	stats["aligned"] = int(stats.get("aligned", 0)) + 1
 
 
 func _aim_wild(m) -> float:
@@ -735,3 +766,8 @@ func _f(v) -> float:
 	if typeof(v) == TYPE_INT:
 		return float(v)
 	return 0.0
+
+
+# The game's own millisecond clock (fired_ms, _heard_at), learned by main.gd.
+func _gnow() -> int:
+	return Time.get_ticks_msec() + int(Engine.get_meta("fs_gclock_off", 0))

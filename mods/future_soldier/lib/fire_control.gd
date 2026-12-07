@@ -61,6 +61,7 @@ var _prev_flank: Dictionary = {}
 var _last_toast := -100.0
 var _aim_warned := false
 var _switched: Dictionary = {}  # member id -> _t of his last forced switch
+var _on_now: Dictionary = {}    # enemy id -> how many of our men have him as their target right now
 
 
 func setup(a, balance: Dictionary, datalink, threat_model) -> void:
@@ -123,6 +124,11 @@ func _pass(fs_squads: Array, members: Array) -> void:
 		if _alive(e):
 			live.append(e)
 	_vis.clear()
+	_on_now.clear()
+	for m in members:
+		var tg = _target(m)
+		if tg != null:
+			_on_now[tg.get_instance_id()] = int(_on_now.get(tg.get_instance_id(), 0)) + 1
 	var seen_by := {}
 	for m in members:
 		var l := _seen_by(space, m, live)
@@ -434,6 +440,11 @@ func _util(m, e, on_it: int, dim: float) -> float:
 	if typeof(hid) == TYPE_BOOL and hid:
 		hit *= 0.7
 	var u: float = t * hit * pow(dim, on_it)
+	# (v0.12) the enemy aiming at this man: he answers him first. v0.11: an
+	# enemy aiming at one of ours was engaged by nobody 63-78% of the time.
+	var ebr = e.get_node_or_null("Brain")
+	if ebr != null and is_same(ebr.get("_target"), m):
+		u *= 1.0 + float(B.get("self_defence", 0.8))
 	var fwd: Vector3 = -m.global_transform.basis.z
 	var to: Vector3 = e.global_position - m.global_position
 	fwd.y = 0.0
@@ -457,7 +468,11 @@ func _apply(m, e, u: float, load: Dictionary, dim: float) -> void:
 		if _t - float(_switched.get(mid, -100.0)) < float(B.get("min_switch_s", 1.5)):
 			tasks[mid]["e"] = cur
 			return
-		var cu: float = _util(m, cur, maxi(0, int(load.get(cur.get_instance_id(), 1)) - 1), dim)
+		# (v0.12) the men really on his current target, not just this pass's
+		# plan: v0.11 had 8-11 men on one enemy while others went unanswered,
+		# because the plan's load on the current target was ~1 and nobody moved
+		var on_cur: int = maxi(int(load.get(cur.get_instance_id(), 1)), int(_on_now.get(cur.get_instance_id(), 1)))
+		var cu: float = _util(m, cur, maxi(0, on_cur - 1), dim)
 		if u < cu * float(B.get("switch_ratio", 1.3)):
 			tasks[mid]["e"] = cur
 			return

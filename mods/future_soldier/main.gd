@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.11 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.12 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -20,6 +20,7 @@ extends Node
 # lib/posture.gd  overwatch / standoff / garrison posts, smoke-screened moves
 # lib/suppressor.gd  suppressed fire: enemies struggle to place our shooters
 # lib/panel.gd    in-game tactics panel while the squad is selected
+# lib/strike.gd    drone operator: 3 heat-homing strike drones, from cover, at Eagle Eye vehicles
 # lib/aar.gd       after-action numbers per engagement -> out/aar/
 #
 # Every Future Infantry man carries node metadata (fs_member, fs_index,
@@ -44,6 +45,8 @@ var aar = null
 var tac = null
 var posture = null
 var supp = null
+var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
+var strike = null  # drone operator's strike drones (lib/strike.gd)
 var panel = null
 var _panel_t := 0.0
 var ov = null
@@ -107,6 +110,18 @@ func _mod_init(a) -> void:
 	posture.setup(api, B.get("posture", {}), link, tac)
 	supp.setup(api, B.get("suppressor", {}))
 	aar.extras = {"posture": posture, "suppressor": supp}
+	gl = _make("lib/grenadier.gd")
+	if gl != null:
+		gl.setup(api, B.get("grenadier", {}), link, tac, wall)
+		aar.extras["grenadier"] = gl
+	else:
+		api.log_warn("future_soldier: grenadier launcher failed to load; the grenadier fights as a rifleman.")
+	strike = _make("lib/strike.gd")
+	if strike != null:
+		strike.setup(api, B.get("strike", {}), link, tac)
+		aar.extras["strike"] = strike
+	else:
+		api.log_warn("future_soldier: strike drones failed to load; the drone operator flies the game's own FPV drones.")
 	var panel_script = api.load_script("lib/panel.gd")
 	if panel_script != null and ov.ui_layer != null:
 		panel = panel_script.new()
@@ -122,7 +137,9 @@ func _mod_init(a) -> void:
 	api.register_setting("tactics", {"type": "bool", "label": "Squad tactics (prone, counter-fire, unpin, casualty drill, spacing)", "default": true})
 	api.register_setting("posture", {"type": "bool", "label": "Squad posture (overwatch, standoff, garrison, smoke moves; set per squad in the in-game panel)", "default": true})
 	api.register_setting("tactics_panel", {"type": "bool", "label": "In-game tactics panel when Future Infantry is selected", "default": true})
-	api.register_setting("suppressor_hearing", {"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
+	api.register_setting("grenadier", {"type": "bool", "label": "Grenadier launcher (airburst on defilade, wall breach, counter-air)", "default": true})
+	api.register_setting("strike_drones", {"type": "choice", "label": "Drone operator strike drones (3 each, from cover, at vehicles on Eagle Eye)", "options": ["Auto: best spotted vehicle", "Player picks only", "Off (game's own FPV drones)"], "default": "Auto: best spotted vehicle"})
+	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
 	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -135,7 +152,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.11 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, select the squad for the tactics panel, after-action reports in out/aar.")
+	api.log_info("Future Infantry v0.12 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, select the squad for the tactics panel, after-action reports in out/aar.")
 
 
 func _mod_unload() -> void:
@@ -156,6 +173,10 @@ func _mod_unload() -> void:
 		boost.restore_all()
 	if wall != null:
 		wall.stop()
+	if gl != null:
+		gl.reset()
+	if strike != null:
+		strike.reset()
 	if link != null:
 		link.reset()
 
@@ -229,7 +250,10 @@ func _process(delta: float) -> void:
 		return
 
 	_enemies = _living_enemies()
+	_learn_clock()
 	link.tick(delta, now, _team, _members, _fs_squads, _enemies)
+	if strike != null:
+		strike.tick(now, _team, _members, str(api.get_setting("strike_drones", "Auto: best spotted vehicle")))
 	boost.tick(delta, _members)
 	if _is_true(api.get_setting("fire_control", true)):
 		fc.tick(delta, _fs_squads, _members)
@@ -239,6 +263,11 @@ func _process(delta: float) -> void:
 		tac.tick(delta, _members)
 	else:
 		tac.reset()
+	if gl != null:
+		if _is_true(api.get_setting("grenadier", true)):
+			gl.tick(delta, _members, _team)
+		else:
+			gl.reset()
 	if _is_true(api.get_setting("posture", true)):
 		posture.tick(delta, _members)
 	else:
@@ -281,7 +310,40 @@ func _process(delta: float) -> void:
 func _on_pre_draw() -> void:
 	if not _draw_on or ov == null or not is_instance_valid(ov):
 		return
-	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts(), link.casualty_marks())
+	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts(), link.casualty_marks(), _vehicle_marks())
+
+
+# The game stamps fired_ms on its own clock (about sim_time + 150 s), not
+# Time.get_ticks_msec(). When a man's fired_ms changes he fired this frame, so
+# fired_ms - ticks is the offset; the best offset of the last 3 s is shared
+# through Engine meta "fs_gclock_off" (lib modules: _gnow()).
+var _fired_seen: Dictionary = {}
+var _clk_best := -INF
+var _clk_t := 0.0
+
+func _learn_clock() -> void:
+	var tick := Time.get_ticks_msec()
+	for list in [_members, _enemies]:
+		for o in list:
+			if not is_instance_valid(o):
+				continue
+			var ms = o.get("fired_ms")
+			if typeof(ms) != TYPE_INT:
+				continue
+			var id: int = o.get_instance_id()
+			var was = _fired_seen.get(id)
+			_fired_seen[id] = ms
+			if was != null and int(was) != int(ms):
+				_clk_best = maxf(_clk_best, float(int(ms) - tick))
+	_clk_t += get_process_delta_time()
+	if _clk_t >= 3.0 and _clk_best > -INF:
+		Engine.set_meta("fs_gclock_off", int(_clk_best))
+		_clk_best = -INF
+		_clk_t = 0.0
+	elif not Engine.has_meta("fs_gclock_off") and _clk_best > -INF:
+		Engine.set_meta("fs_gclock_off", int(_clk_best))
+	if _fired_seen.size() > 600:
+		_fired_seen.clear()
 
 
 func _stand_down() -> void:
@@ -307,6 +369,10 @@ func _stand_down() -> void:
 		ov.release()
 	if wall != null:
 		wall.stop()
+	if gl != null:
+		gl.reset()
+	if strike != null:
+		strike.reset()
 	if link != null:
 		link.reset()
 
@@ -329,7 +395,26 @@ func _hud_text() -> String:
 		line += "  |  enemy down %d" % link.casualties.size()
 	if wall.shots > 0:
 		line += "  |  wall shots %d, hits %d" % [wall.shots, wall.hits]
+	if gl != null:
+		var gline: String = gl.hud()
+		if gline != "":
+			line += "  |  %s, %d left" % [gline, gl.rounds_left(_members)]
+	if strike != null:
+		var vn: int = link.vtracks.size()
+		if vn > 0 or int(strike.stats["launched"]) > 0:
+			line += "  |  vehicles %d  strikes %d (hit %d)" % [vn, int(strike.stats["launched"]), int(strike.stats["hits"])]
 	return line + "  [F6]"
+
+
+# "  (GL 10 rds)": launcher rounds left in this squad (posture key).
+func _gl_rounds_text(k: int) -> String:
+	if gl == null:
+		return ""
+	var men := []
+	for m in _members:
+		if posture.key_of(m) == k:
+			men.append(m)
+	return "  (GL %d rds)" % gl.rounds_left(men)
 
 
 # Tactics panel: shown for the Future Infantry unit with the most men in the
@@ -380,9 +465,13 @@ func _update_panel(g) -> void:
 	head += "  (FI %s)" % ", ".join(PackedStringArray(nums))
 	var info := [
 		"%d men: %d MG  %d M8  %d M7" % [men, int(roles.get("gunner", 0)), int(roles.get("pusher", 0)), int(roles.get("rifle", 0))],
-		"%d grenadier  %d drone op" % [int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0))],
+		"%d grenadier  %d drone op" % [int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0))] + _gl_rounds_text(int(best)),
 		str(posture.status.get(int(best), "standing by")),
 		"Suppressors: %d lost, %d misplaced" % [int(supp.stats["masked"]), int(supp.stats["blurred"])]]
+	if strike != null:
+		for m in _members:
+			if posture.key_of(m) == int(best) and str(m.get_meta("fs_role", "")) == "drone_op":
+				info.append(str(strike.status.get(m.get_instance_id(), "Strike drones %d/%d" % [strike.drones_left(m), strike.carry_n()])))
 	panel.show_squad(int(best), head, info)
 
 
@@ -833,3 +922,18 @@ func _body_of(m):
 	if typeof(b) == TYPE_OBJECT and b != null and is_instance_valid(b):
 		return b
 	return null
+
+
+# Eagle Eye vehicle marks: [vehicle, live, a strike drone is homing on it].
+func _vehicle_marks() -> Array:
+	var out := []
+	var homing := {}
+	if strike != null:
+		for id in strike._flying:
+			var v = strike._flying[id]["v"]
+			if v != null and is_instance_valid(v):
+				homing[v.get_instance_id()] = true
+	for rec in link.spotted_vehicles():
+		var v = rec[0]
+		out.append([v, link.vehicle_live(v), homing.has(v.get_instance_id())])
+	return out

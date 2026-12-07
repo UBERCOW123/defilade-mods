@@ -47,7 +47,7 @@ func tick(delta: float, members: Array, enemies: Array, team: int) -> void:
 		return
 	_next = _t + float(B.get("period_s", 0.1))
 	_team = team
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := _gnow()
 	var recent := int(B.get("fired_within_ms", 450))
 	var fired := []
 	for m in members:
@@ -144,3 +144,8 @@ func _centroid(list: Array) -> Vector3:
 
 func _differs(a, b) -> bool:
 	return typeof(a) != typeof(b) or a != b
+
+
+# The game's own millisecond clock (fired_ms, _heard_at), learned by main.gd.
+func _gnow() -> int:
+	return Time.get_ticks_msec() + int(Engine.get_meta("fs_gclock_off", 0))

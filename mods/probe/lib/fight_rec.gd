@@ -418,29 +418,33 @@ func _events_for(id: int, st: Dictionary) -> void:
 	if st["rel"] and not prev["rel"]:
 		_events.append({"t": t, "id": id, "ev": "reload"})
 	if st.has("ha") and st["ha"] != prev.get("ha"):
-		_events.append(_hear_ev(t, id, "heard", st.get("hd")))
+		_events.append(_hear_ev(t, id, "heard", st.get("hd"), st.get("ha")))
 	if st.has("fa") and st["fa"] != prev.get("fa"):
-		_events.append(_hear_ev(t, id, "far", st.get("fd")))
+		_events.append(_hear_ev(t, id, "far", st.get("fd"), st.get("fa")))
 	if st.get("tac", "") != prev.get("tac", ""):
 		_events.append({"t": t, "id": id, "ev": "tac", "from": prev.get("tac", ""), "to": st.get("tac", "")})
 
 
 # A hearing event: the recorded bearing, and how far off it is from each
 # Future Infantry man who fired in the last second (smallest error first).
-func _hear_ev(t: float, id: int, kind: String, d) -> Dictionary:
+func _hear_ev(t: float, id: int, kind: String, d, at = null) -> Dictionary:
 	var ev := {"t": t, "id": id, "ev": kind, "dir": d}
 	var me = _men.get(id)
 	if me == null or not is_instance_valid(me) or typeof(d) != TYPE_ARRAY:
 		return ev
 	var dv := Vector2(float(d[0]), float(d[1]))
-	var now_ms := Time.get_ticks_msec()
+	# fired_ms and _heard_at / far_at run on the game's clock (about
+	# sim_time + 150 s), not ticks: match shooters against the event's own time.
+	var now_ms := Time.get_ticks_msec() + int(Engine.get_meta("fs_gclock_off", 0))
+	if typeof(at) == TYPE_FLOAT or typeof(at) == TYPE_INT:
+		now_ms = int(float(at) * 1000.0)
 	var best := []
 	for oid in _men:
 		var o = _men[oid]
 		if not is_instance_valid(o) or not o.has_meta("fs_member"):
 			continue
 		var ms = o.get("fired_ms")
-		if typeof(ms) != TYPE_INT or now_ms - int(ms) > 1000:
+		if typeof(ms) != TYPE_INT or now_ms - int(ms) > 1000 or now_ms - int(ms) < -150:
 			continue
 		var to: Vector3 = o.global_position - me.global_position
 		var tv := Vector2(to.x, to.z)
@@ -494,15 +498,22 @@ func _world(frame: Dictionary, slow: bool) -> void:
 		var did := str(d.get_instance_id())
 		if drones.has(did):
 			continue
-		_obj("drone", d)
+		var dsc = d.get_script()
+		_obj("drone:" + (str(dsc.resource_path).get_file() if dsc != null else "?"), d)
 		var op = d.get("operator")
+		if typeof(op) == TYPE_OBJECT and op != null and is_instance_valid(op):
+			var dop = op.get("drone_op")
+			if typeof(dop) == TYPE_OBJECT and dop != null and is_instance_valid(dop):
+				_obj("drone_op", dop)
+				_objs["drone_op"]["owner_kind"] = _n(op.get("cls").get("kind")) if typeof(op.get("cls")) == TYPE_OBJECT else -1
 		var sd = d.get("seen")
 		var st := {"team": _n(d.get("team")), "p": _p3(d.global_position), "state": _n(d.get("state")),
 			"fly": _b(d.call("flying")) if d.has_method("flying") else null,
 			"batt": _n(d.get("battery")), "jam": _b(d.get("jammed")), "live": _b(d.get("live")),
 			"seen": sd.size() if typeof(sd) == TYPE_DICTIONARY else null, "flights": _n(d.get("flights")),
 			"op": str(op.get_instance_id()) if typeof(op) == TYPE_OBJECT and op != null and is_instance_valid(op) else null,
-			"script": str(d.get_script().resource_path) if d.get_script() != null else ""}
+			"script": str(d.get_script().resource_path) if d.get_script() != null else "",
+			"strike": d.get_meta("fs_strike", 0), "tgt": _id_of(d.get("_target")), "ord": _id_of(d.get("ordered"))}
 		drones[did] = st
 		var was = _drone_last.get(did)
 		if was == null:
@@ -613,6 +624,10 @@ func _obj(kind: String, o) -> void:
 	if _objs.has(kind):
 		return
 	_objs[kind] = {"script": str(o.get_script().resource_path) if o.get_script() != null else "", "class": o.get_class(), "fields": R.scalars(o)}
+	# Drones and the drone operator's controller: their scripts load late (not
+	# in scripts_boot), so keep the full method / property / constant list.
+	if (kind.begins_with("drone") or kind == "drone_op") and o.get_script() != null:
+		_objs[kind]["api"] = R.script_info(o.get_script())
 
 
 func _p3(p: Vector3) -> Array:
@@ -725,3 +740,7 @@ func _body_of(m):
 	if typeof(b) == TYPE_OBJECT and b != null and is_instance_valid(b):
 		return b
 	return null
+
+
+func _id_of(o):
+	return str(o.get_instance_id()) if typeof(o) == TYPE_OBJECT and o != null and is_instance_valid(o) else null

@@ -21,8 +21,19 @@ extends RefCounted
 #   GARRISON   the whole squad occupies the best building: the cluster of
 #              window/upper posts that sees the most known enemies; the
 #              building is kept for building_keep_s
-#   SMOKE      a move across ground a known enemy can see is screened first
-#              (the game's own squad smoke screen), then the men go
+#   SMOKE      a move is screened (the game's own squad smoke screen) only
+#              when it is needed: the men are pinned or suppressed, or the
+#              crossing is inside smoke_close_m of an enemy who sees it.
+#              v0.11 screened every repost the enemy could see, even at 100 m,
+#              and held the men for it: the squad stopped, smoked, moved,
+#              repeated, and lost ground (v0.12)
+#   ASSAULT    (v0.12) a game SUPPRESS / FLANK / ASSAULT order is the
+#              player's: posture stands aside and the men follow it. With
+#              AUTO or OVERWATCH on, the gun team (M250, M7) stays behind as
+#              the base of fire: posts near where the assault started that see
+#              the enemy, moving up once the assault is base_follow_m ahead.
+#              v0.11 AUTO kept posting men 70 m+ from the enemy during an
+#              assault, pulling them back out of it
 #
 # A man keeps his post for at least hold_s and only moves for a post that is
 # clearly better (better_by); v0.10 re-scored random point samples every
@@ -55,6 +66,8 @@ var _cool: Dictionary = {}      # man id -> _t when he may be posted again
 var _house: Dictionary = {}     # squad key -> {"k": cluster key, "t": _t chosen}
 var _auto_t: Dictionary = {}    # squad key -> _t AUTO last changed its pick
 var _man_unit: Dictionary = {}  # man id -> squad key he was last in (settings follow men on split)
+var _base_at: Dictionary = {}
+var _unit_men: Dictionary = {}  # squad key -> its men this pass   # squad key -> base-of-fire anchor during an assault order
 var _warned := {}
 
 
@@ -71,6 +84,7 @@ func reset() -> void:
 	_cmd_seen.clear()
 	_cool.clear()
 	_house.clear()
+	_base_at.clear()
 	status.clear()
 	picked.clear()
 
@@ -151,6 +165,7 @@ func tick(delta: float, members: Array) -> void:
 			if _posts.has(id) and int(_posts[id]["unit"]) != int(k):
 				_release(id, "changed squad")
 			_man_unit[id] = int(k)
+		_unit_men[int(k)] = men
 		_unit_pass(int(k), men, cover, space)
 
 
@@ -165,6 +180,10 @@ func _unit_pass(k: int, men: Array, cover, space) -> void:
 		if bool(sw["smoke"]) and order_at != Vector3.INF:
 			_smoke_if_exposed(k, sq, _centroid(men), order_at, space)
 	var threats := _threats(_centroid(men), float(B.get("threat_radius_m", 220.0)))
+	if _assaulting(sq):
+		_assault(k, sq, men, cover, space, threats, sw)
+		return
+	_base_at.erase(k)
 	if threats.is_empty():
 		status[k] = "no contacts"
 		picked[k] = {}
@@ -223,7 +242,15 @@ func _auto_pick(k: int, sq, men: Array, cover, space, threats: Array, anchor: Ve
 		var holding: bool = sq != null and typeof(sq.get("cmd")) == TYPE_INT and int(sq.get("cmd")) == 2
 		var high := _score_points(_candidates(cover, anchor, leash, men, true), threats, space, "overwatch")
 		var best_high: float = float(high[0]["sees"]) if not high.is_empty() else 0.0
-		if holding and high.size() >= mini(men.size(), int(B.get("garrison_min_posts", 4))):
+		var spot_d := 1e9
+		for t in threats:
+			spot_d = minf(spot_d, t["p"].distance_to(anchor))
+		if not holding and spot_d < float(B.get("standoff_m", 70.0)):
+			# the player sent them in closer than standoff range: go, the gun
+			# team covers from high posts if there are any
+			pick["overwatch"] = best_high >= float(B.get("auto_high_sees", 1.0))
+			pick["why"] = "pushing in"
+		elif holding and high.size() >= mini(men.size(), int(B.get("garrison_min_posts", 4))):
 			pick["garrison"] = true
 			pick["why"] = "hold order, building in view"
 		else:
@@ -248,7 +275,7 @@ func _threats(c: Vector3, r: float) -> Array:
 			continue
 		var p: Vector3 = e.global_position if link.is_live(e) else tr.get("pos", e.global_position)
 		if p.distance_to(c) <= r:
-			out.append({"e": e, "p": p})
+			out.append({"e": e, "p": p, "live": link.is_live(e)})
 	out.sort_custom(func(a, b): return a["p"].distance_squared_to(c) < b["p"].distance_squared_to(c))
 	return out.slice(0, int(B.get("max_threats", 10)))
 
@@ -307,7 +334,8 @@ func _score_points(pts: Array, threats: Array, space, why: String) -> Array:
 				near += 1
 			if d > reach or not _clear(space, eye, tp):
 				continue
-			sees += 1.0 if d >= lo else 0.55
+			var w := 1.0 if bool(t.get("live", true)) else float(B.get("stale_w", 0.4))
+			sees += (1.0 if d >= lo else 0.55) * w
 			if pt != null and pt.has_method("protection_from"):
 				prot += clampf(float(pt.protection_from(t["p"])), 0.0, 1.0)
 		if sees <= 0.0:
@@ -425,9 +453,10 @@ func _go(k: int, sq, m, c: Dictionary, why: String, space, threats: Array) -> vo
 	var to: Vector3 = c["pos"]
 	var wait := 0.0
 	if bool(unit(k)["smoke"]) and m.global_position.distance_to(to) >= float(B.get("smoke_min_m", 12.0)):
-		if _exposed_route(m.global_position, to, threats, space) >= float(B.get("smoke_exposed", 0.35)):
-			if _screen(k, sq, _centroid_p(threats)):
-				wait = float(B.get("smoke_wait_s", 3.0))
+		if _smoke_needed([m], m.global_position, to, threats, space) and _screen(k, sq, _centroid_p(threats)):
+			# only a pinned man waits for the screen to build; the rest go now
+			if _pinned(m):
+				wait = float(B.get("smoke_wait_s", 2.0))
 	_posts[m.get_instance_id()] = {"m": m, "pos": to, "pt": c["pt"], "why": why, "since": _t, "arrived": false, "unit": k}
 	stats["posts"] += 1
 	stats[why] = int(stats.get(why, 0)) + 1
@@ -471,13 +500,52 @@ func _exposed_route(a: Vector3, b: Vector3, threats: Array, space) -> float:
 	return float(seen) / float(n)
 
 
+# Smoke is for crossings that would cost men: the crossing is seen by an
+# enemy inside smoke_close_m (well inside his effective range), or the men
+# are already pinned / suppressed and some of it is seen from smoke_far_m.
+func _smoke_needed(men: Array, a: Vector3, b: Vector3, threats: Array, space) -> bool:
+	var close := float(B.get("smoke_close_m", 55.0))
+	var far := float(B.get("smoke_far_m", 110.0))
+	var pinned := 0
+	for m in men:
+		if is_instance_valid(m) and _pinned(m):
+			pinned += 1
+	var under_fire := pinned * 2 >= maxi(1, men.size()) or (men.size() == 1 and pinned == 1)
+	var near := []
+	var reach := []
+	for t in threats:
+		if not bool(t.get("live", true)):
+			continue
+		var d := minf(t["p"].distance_to(a), t["p"].distance_to(b))
+		if d <= close:
+			near.append(t)
+		if d <= far:
+			reach.append(t)
+	var need := float(B.get("smoke_exposed", 0.35))
+	if not near.is_empty() and _exposed_route(a, b, near, space) >= need:
+		return true
+	return under_fire and not reach.is_empty() and _exposed_route(a, b, reach, space) >= need
+
+
+func _pinned(m) -> bool:
+	var sup = m.get("suppression")
+	if typeof(sup) == TYPE_FLOAT and float(sup) >= float(B.get("smoke_sup", 0.55)):
+		return true
+	var br = m.get_node_or_null("Brain")
+	return br != null and _b(br.get("_pinned"))
+
+
+func _men_of(k: int) -> Array:
+	return _unit_men.get(k, [])
+
+
 func _smoke_if_exposed(k: int, sq, from: Vector3, to: Vector3, space) -> void:
 	if from.distance_to(to) < float(B.get("smoke_min_m", 12.0)) * 1.5:
 		return
 	var threats := _threats(from, float(B.get("threat_radius_m", 220.0)))
 	if threats.is_empty():
 		return
-	if _exposed_route(from, to, threats, space) >= float(B.get("smoke_exposed", 0.35)):
+	if _smoke_needed(_men_of(k), from, to, threats, space):
 		_screen(k, sq, _centroid_p(threats))
 
 
@@ -503,6 +571,12 @@ func _check_posts() -> void:
 			continue
 		if not bool(p["arrived"]) and m.global_position.distance_to(p["pos"]) < 2.0:
 			p["arrived"] = true
+			p["seen_t"] = _t
+		if bool(p["arrived"]) and _blind_post(m, p):
+			_release(id, "blind")
+			_cool[id] = _t + float(B.get("blind_cool_s", 10.0))
+			stats["blind"] = int(stats.get("blind", 0)) + 1
+			continue
 		if bool(p["arrived"]) and not _threats(p["pos"], float(B.get("too_close_m", 35.0))).is_empty():
 			_release(id, "overrun")
 			_cool[id] = _t + float(B.get("repost_cool_s", 15.0))
@@ -510,6 +584,31 @@ func _check_posts() -> void:
 		if not bool(p["arrived"]) and _t - float(p["since"]) > float(B.get("give_up_s", 40.0)):
 			_release(id, "no route")
 			_cool[id] = _t + float(B.get("repost_cool_s", 15.0))
+
+
+# An arrived post that has not seen a LIVE enemy for blind_post_s while live
+# enemies are inside reach_m. v0.11: men were on posts 60% of the fight and
+# in 52-66% of man-time had a live enemy in range but fired nothing for 10 s:
+# posts picked against old last-known spots, kept for hold_s regardless.
+func _blind_post(m, p: Dictionary) -> bool:
+	var reach := float(B.get("reach_m", 150.0))
+	var eye: Vector3 = m.global_position + EYE
+	var any := false
+	var space = m.get_world_3d().direct_space_state
+	for e in link.live_bodies():
+		if not is_instance_valid(e) or not _up(e) or not link.hostile(e):
+			continue
+		var tp: Vector3 = e.global_position + CHEST
+		if eye.distance_to(tp) > reach:
+			continue
+		any = true
+		if _clear(space, eye, tp):
+			p["seen_t"] = _t
+			return false
+	if not any:
+		p["seen_t"] = _t   # nothing live in reach: waiting on a post is right
+		return false
+	return _t - float(p.get("seen_t", _t)) > float(B.get("blind_post_s", 12.0))
 
 
 func _release(id: int, _why: String) -> void:
@@ -539,6 +638,74 @@ func drop_unit(k: int) -> void:
 			if br != null and br.has_method("clear_order"):
 				br.clear_order(true)
 				stats["orders_cleared"] += 1
+
+
+# A game order that sends the squad at the enemy (SUPPRESS, FLANK L/R,
+# ASSAULT and on): CMD_NAME = [--, MOVE, HOLD, SUPPRESS, FLANK L, FLANK R, ASSAULT, ...].
+func _assaulting(sq) -> bool:
+	if sq == null:
+		return false
+	var c = sq.get("cmd")
+	if typeof(c) != TYPE_INT:
+		return false
+	for x in B.get("assault_cmds", [3, 4, 5, 6, 7, 8]):
+		if int(x) == int(c):
+			return true
+	return false
+
+
+func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictionary) -> void:
+	picked[k] = {"why": "assault order"} if bool(sw["auto"]) else {}
+	var base_on: bool = (bool(sw["auto"]) or bool(sw["overwatch"])) and bool(B.get("base_of_fire", true)) and not threats.is_empty()
+	var gun := []
+	var go := []
+	for m in men:
+		var r := str(m.get_meta("fs_role", ""))
+		if base_on and (r == "gunner" or r == "rifle"):
+			gun.append(m)
+		else:
+			go.append(m)
+	# the assault element follows the game's order: our posts let go of them
+	for m in go:
+		var id: int = m.get_instance_id()
+		if _posts.has(id):
+			_release(id, "assault")
+			var br = m.get_node_or_null("Brain")
+			if br != null and br.has_method("clear_order"):
+				br.clear_order(true)
+				stats["orders_cleared"] += 1
+	if gun.is_empty() or go.is_empty():
+		_base_at.erase(k)
+		status[k] = "%sassault (game order)" % ["AUTO: " if bool(sw["auto"]) else ""]
+		return
+	var gc := _centroid(gun)
+	var ac := _centroid(go)
+	var anchor = _base_at.get(k)
+	if anchor == null:
+		anchor = gc
+	var follow := float(B.get("base_follow_m", 90.0))
+	if ac.distance_to(anchor) > follow:
+		anchor = anchor.lerp(ac, 0.5)   # bound the base up behind the assault
+	_base_at[k] = anchor
+	var pts := _score_points(_candidates(cover, anchor, float(B.get("base_leash_m", 35.0)), gun, false), threats, space, "base")
+	# the base must not shoot through its own assault: drop posts whose line to
+	# the enemy passes within mask_m of our assaulting men
+	var safe := []
+	var mask := float(B.get("base_mask_m", 4.0))
+	for c in pts:
+		var ok := true
+		for t in threats.slice(0, 3):
+			for a in go:
+				var seg := Geometry3D.get_closest_point_to_segment(a.global_position, c["pos"], t["p"])
+				if seg.distance_to(a.global_position) < mask:
+					ok = false
+					break
+			if not ok:
+				break
+		if ok:
+			safe.append(c)
+	_assign(k, sq, gun, safe, "base", space, threats)
+	status[k] = "%sassault  base of fire %d/%d" % ["AUTO: " if bool(sw["auto"]) else "", post_count(k), gun.size()]
 
 
 func _player_moved(k: int, at: Vector3) -> bool:

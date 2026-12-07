@@ -33,8 +33,8 @@ Nine men, deployed together as one squad.
 | Automatic riflemen | 2 | **M250** | Covering fire. Keep the enemy's heads down on the main front; first onto overwatch posts. |
 | Riflemen (pushers) | 3 | **M8 carbine** | Fight at close and medium range; the men who move forward. |
 | Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switch to full auto when the enemy gets close. |
-| Grenadier | 1 | **M8 carbine** | Slot for the precision grenade launcher (not built yet: fights as a rifleman for now). |
-| Drone operator | 1 | **M8 carbine** | The game's drone operator: his scout drone feeds the datalink. |
+| Grenadier | 1 | **M8 carbine + precision launcher** | Airbursts over trenches and behind cover, breaches walls, shoots down helicopters and closing drones. 12 rounds; see [The grenadier](#the-grenadier). |
+| Drone operator | 1 | **M8 carbine** | Three heat-homing strike drones, launched from cover at vehicles the datalink has spotted (see below). |
 
 Every weapon is suppressed (see [Suppressors](#suppressors)).
 
@@ -170,6 +170,43 @@ cannot see through walls by itself.
 **The squad acts on it.** Everything on the datalink is passed straight to
 the squad, so soldiers react to enemies they personally haven't seen yet.
 
+**Vehicles.** Enemy vehicles and helicopters go onto the datalink the same
+way: a squad member's clear line to the hull within about 150 m, or a
+friendly drone's view. A spotted vehicle gets a red box through walls. The
+box is faint when the track is old and orange while a strike drone is homing
+on it. The track lasts about 20 seconds after the last sighting.
+
+## The drone operator: strike drones
+
+The drone operator gives the squad reach against vehicles without exposing
+anyone. He carries **three** short-range strike drones that home on a
+vehicle's heat.
+
+- **Only at a spotted vehicle.** He can only launch at an enemy vehicle or
+  helicopter that is on the datalink and was seen in the last 10 seconds,
+  within 250 m. A vehicle the datalink can't see is out of reach. He never
+  launches at infantry.
+- **Only from cover.** Something solid has to stand between him and the
+  target close to him: a wall, a ridge, a cover post or a roof. No tracked
+  enemy may have a clear shot at him.
+- **Three per operator, no resupply.** Every launch is a choice. In
+  **Auto** he picks the vehicle that matters most: helicopters and armour
+  before light vehicles, armed before unarmed, close to the squad before far
+  away. He never spends a drone on an unarmed truck and never sends two
+  drones at one vehicle. Point him at a vehicle with the game's own drone
+  order and he flies at it if it passes the rules.
+- **Heat homing.** Once a drone is in the air it keeps steering onto the
+  vehicle, even if the datalink loses it. If the vehicle is destroyed first,
+  the drone switches to another spotted vehicle within 40 m. If there is
+  none, it is dropped.
+
+Any launch that breaks a rule is cancelled before the drone leaves the
+ground, and costs no drone. The tactics panel shows each operator's count and
+his next target, or why he is holding: "no vehicle on Eagle Eye", "operator
+not in cover" or "target out of reach". The setting **Drone operator strike
+drones** chooses Auto, Player picks only, or Off. Off gives back the game's
+own unlimited drones at infantry.
+
 ---
 
 ## The AR display
@@ -252,6 +289,55 @@ between cover, peeking, grenades, bounding and suppressing.
 
 ---
 
+## The grenadier
+
+The grenadier is the squad's answer to enemies it can see but can't hit.
+Rifles lose to defilade: men lying in a trench, behind a wall or at a window
+only show themselves briefly. His laser-ranged airburst launcher reaches
+about as far as the rifles and acts on what the datalink knows instead of
+waiting for a clear shot. He's a precision tool used sparingly, not a mortar.
+
+**When he fires.** All of these must hold:
+
+- The datalink has the enemy (seen within the last 4 s) but **no** Future
+  Infantry man has a line to him right now.
+- The squad is stuck on him: he has been tracked for 6 s and is pinning our
+  men, or our rifles have fired at him in the last 12 s.
+- The fire computer finds a burst point that works. It tries an airburst over
+  him, a higher airburst and a direct burst, simulates the fragments against
+  every enemy the datalink knows, and fires only if the round will reach him.
+- **No friendly of any squad within 10 m of the burst point**, and the burst
+  at least 10 m from the grenadier himself.
+
+**What he does with it.**
+
+- **Over a trench or behind cover:** the burst sits above the cover, so lying
+  flat gives little protection. One round can catch two or three men in a
+  trench line; beyond 76 m he only fires at groups like that (out to 106 m).
+- **Walls:** if no burst point reaches and the enemy is close behind a solid
+  wall, he puts a breach round into the wall so the rifles get a line.
+- **Air defence (first priority):** enemy helicopters within 106 m and enemy
+  drones closing within 35 m get an airburst at their lead point.
+
+**Ammunition.** 12 rounds per man for the match, with 2 kept back for
+aircraft. At most 2 rounds at one enemy, then that enemy is left alone for 20 s.
+He stops and lases for 0.8 s before each round, so he won't fire on the move.
+The HUD shows `GL n fired, n left`; the tactics panel shows the squad's
+rounds left.
+
+**Grounded in real numbers.** Ranges follow an XM25-class launcher: about
+500 m against single men and 700 m against groups, on the same scale as the
+rifles (76 and 106 game metres). Blast size follows 40 mm HE, which has the
+M67 hand grenade's 5 m kill radius, scaled to how the game's own grenades
+behave in the probe recordings: hurt within 3 m, rare light fragments to 9 m.
+His edge over a hand grenade is where the burst goes, not a bigger blast.
+Every round is logged in the after-action report (`grenadier_rounds`): mode,
+range, burst point, and each man nearby with distance, cover, lying or not,
+damage and downed.
+
+Turn him off with **Grenadier launcher** in Settings; the grenadier then fights
+as a rifleman.
+
 ## Squad tactics
 
 Four times a second, each soldier works out which known enemies have a
@@ -309,11 +395,11 @@ UI gives them one shared setting (a squad split off keeps its old setting).
 
 | Switch | Default | What the squad does |
 | --- | --- | --- |
-| **AUTO** | On | The squad picks its own posture. With a hold order and a building in view of the enemy it garrisons. Otherwise the gun team takes high posts if any see the enemy, and the rest take standoff posts. If two or more enemies are already within 35 m, it leaves the close fight to the game's AI. A choice is kept for at least 20 s. The switches below light up to show what it picked. |
+| **AUTO** | On | The squad picks its own posture. With a hold order and a building in view of the enemy it garrisons. If you move them to a spot within 70 m of the enemy, they go in and only the gun team takes high posts. Otherwise the gun team takes high posts if any see the enemy, and the rest take standoff posts. If two or more enemies are already within 35 m, it leaves the close fight to the game's AI. Under a game SUPPRESS, FLANK or ASSAULT order, see below. A choice is kept for at least 20 s. The switches below light up to show what it picked. |
 | **OVERWATCH** | Off | The gun team (both M250s and both M7s) takes roof, upper-floor and window posts that see the most known enemies, preferring posts outside the enemy rifle's reach. |
 | **STANDOFF** | Off | Every man takes a post at least 70 m from the nearest known enemy, outside the 5.56 rifle's reach and inside ours. Good for pushing on and encircling trenches. |
 | **GARRISON** | Off | The whole squad moves into the building that sees the most known enemies, guns at the best windows first, and keeps that building for 90 s. Good for holding a point. |
-| **SMOKE MOVES** | On | If a known enemy can see the ground a man must cross, the squad throws a smoke screen first, then he goes. Also screens your own move orders across open ground. |
+| **SMOKE MOVES** | On | The squad throws a smoke screen only when a move would cost men: the men are pinned or heavily suppressed, or the ground they must cross is seen by an enemy within 55 m. Only a pinned man waits for the smoke; everyone else keeps moving. At most one screen every 40 s. Also covers your own move orders. |
 
 Clicking a posture switches AUTO off; clicking AUTO clears the manual ones.
 A man keeps his post for at least 25 s and only moves for a clearly better one.
@@ -327,6 +413,24 @@ You stay in charge. Posts are only picked within 45 m of the spot you ordered
 the squad to, and giving the squad a new order cancels them. A man leaves his
 post if the enemy gets within 35 m, or if he can't find a way there in 40 s.
 Switching a posture off hands the men back to the game's own squad AI.
+A man whose post hasn't given him sight of a live enemy for 12 s, while
+live enemies are in range, leaves it for a better one.
+
+### Assaults: the game's order with a base of fire
+
+A game **SUPPRESS, FLANK or ASSAULT** order is yours, and the squad follows
+it: the riflemen, grenadier and drone operator leave their posts and go with
+the game's assault. With AUTO or OVERWATCH on, the gun team (M250s and M7s)
+stays behind as the **base of fire**. They take posts near where the assault
+started that can see the enemy, and won't use a post whose line of fire passes
+through their own assaulting men. Once the assault is 90 m ahead, the base
+moves up behind it. This is fire and movement: one element shoots while the
+other moves.
+
+Why: in the second push on 7 December, AUTO kept moving men to standoff
+posts at least 70 m from the enemy while the game's assault order was trying
+to close. The men were pulled backwards, the distance never got below about
+75 m, and the push never locked in.
 
 ## Suppressors
 
@@ -440,7 +544,35 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.11)
+## Known issues (v0.12)
+
+- **Strike drones are new and untested in a match.** The game's FPV drone
+  script loads late, so its full API wasn't in the boot dump. Cancelling a
+  launch removes the drone the way the game does when one is spent. Pointing
+  one at a vehicle sets its own target fields (`ordered`, `_target`, `area`).
+  If the game won't take a vehicle as a target, the mod logs a warning and
+  cancels the drone. The game may also show its own drone count (pips) apart
+  from the mod's three. Whether the drone can reach a helicopter in flight is
+  unknown.
+- **The drone operator has no scout drone.** In the game, kind 6 is the FPV
+  operator, not a recon drone pilot. Scout-drone video reaches the datalink
+  only from a recon team on the field.
+
+- **Fixed in v0.12:** every "has he just fired?" check used the wrong clock.
+  The game stamps shots and hearing on its own clock (about 150 s ahead of
+  the match timer), not the engine's. So the tactics layer never saw an enemy
+  as just having fired. Every shooter counted as "countered" when deciding
+  whether to unpin. The threat model never gave the "firing" bonus. The
+  suppressor matched no shots (heard = 0). The mod now learns the game's
+  clock from the shots themselves.
+- **Fixed in v0.12:** too many men on one enemy. Fire control compared a new
+  target against how many men the plan had put on the current one, not how
+  many were really on him, so 8–11 men could stay on one enemy. Men now
+  answer the enemy aiming at them first. A fire-plan burst prefers the man's
+  own target, and if his own target is out of sight he takes the burst's
+  target as his new one. That means less swinging back and forth.
+- **Fixed in v0.12:** smoke at every move and AUTO fighting the game's
+  assault order (see above).
 
 - **Fixed in v0.11:** friendlies showing red or orange on the datalink and
   being shot by their own side. A friendly got into a squad's contact list
@@ -454,7 +586,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
   report and the probe's fight recording (role and post per man) will show
   whether they work. If the suppressor's "heard" count stays at 0, the hearing
   hook isn't matching the game's data.
-- The grenadier's launcher isn't built yet; he fights as a rifleman.
+- Grenadier: the launcher's breach power on buildings, its explosion look (`grenadier.fx`) and its damage to helicopters and enemy drones haven't been seen in a match yet. Check `grenadier_rounds` and `breach_opened` in the after-action report.
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.

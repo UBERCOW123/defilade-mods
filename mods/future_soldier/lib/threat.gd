@@ -56,7 +56,7 @@ func assess(members: Array, seen_by: Dictionary) -> void:
 	var ours := {}
 	for m in members:
 		ours[m.get_instance_id()] = m
-	var now_ms: int = Time.get_ticks_msec()
+	var now_ms: int = _gnow()
 	var watch_s: float = float(B.get("watch_s", 3.0))
 	var live_s: float = link.live_s()
 	for id in link.tracks.keys():
@@ -191,3 +191,8 @@ func _f(v, fallback: float) -> float:
 	if typeof(v) == TYPE_INT:
 		return float(v)
 	return fallback
+
+
+# The game's own millisecond clock (fired_ms, _heard_at), learned by main.gd.
+func _gnow() -> int:
+	return Time.get_ticks_msec() + int(Engine.get_meta("fs_gclock_off", 0))

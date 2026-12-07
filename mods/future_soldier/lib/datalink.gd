@@ -15,6 +15,12 @@ extends RefCounted
 # until ttl_s, then drop. Live eyes/uav pings are fed back into every FS squad
 # with squad.report_contact() so the AI fights on the shared picture.
 #
+# Vehicles (v0.12): enemy vehicles and helicopters get their own tracks
+# (vtracks) from the same eyes and drones, out to veh_sight_m: a vehicle is
+# big and loud. They last veh_ttl_s after the last sighting. A vehicle on
+# vtracks is "spotted on Eagle Eye": the only thing the drone operator's
+# strike drones may be launched at (lib/strike.gd).
+#
 # Casualties: a tracked enemy who goes down (downed: wounded and writhing, or
 # dead) leaves the track list at once, so nobody keeps shooting or tasking
 # onto him, and becomes a faint casualty marker (box with an X) where he fell
@@ -27,6 +33,7 @@ var B: Dictionary = {}
 
 var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "first"}
 var casualties: Dictionary = {}   # enemy id -> {"body", "pos", "t"} (time he went down)
+var vtracks: Dictionary = {}   # vehicle id -> {"body", "t", "src", "pos", "first", "heli"}
 var drones_linked := 0
 var now := 0.0
 var team := -1
@@ -39,6 +46,9 @@ var _uav_t := 0.0
 var _squad_t := 0.0
 var _feed_t := 0.0
 var _fed: Dictionary = {}     # enemy id -> sim time we last reported it
+var _vrr := 0
+var _vehicles: Array = []     # hostile, not wrecked; refreshed every 0.5 s
+var _veh_t := 0.0
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -49,6 +59,8 @@ func setup(a, balance: Dictionary) -> void:
 func reset() -> void:
 	tracks.clear()
 	casualties.clear()
+	vtracks.clear()
+	_vrr = 0
 	_fed.clear()
 	_drones.clear()
 	drones_linked = 0
@@ -148,7 +160,13 @@ func tick(delta: float, t_now: float, t_team: int, members: Array, fs_squads: Ar
 		_from_squads(fs_squads, now)
 		_purge_friendlies(fs_squads)
 
+	_veh_t -= delta
+	if _veh_t <= 0.0:
+		_veh_t = 0.5
+		_vehicles = _hostile_vehicles()
+	_vehicle_eyes(space, members, now)
 	_expire(now)
+	_expire_vehicles(now)
 
 	_feed_t -= delta
 	if _feed_t <= 0.0:
@@ -250,6 +268,17 @@ func _uav(space, enemies: Array, now: float) -> void:
 			var q := PhysicsRayQueryParameters3D.create(dp, e.chest_position(), MASK_LOS)
 			if space.intersect_ray(q).is_empty():
 				_mark(e, "uav", now, ep)
+		for v in _vehicles:
+			if not is_instance_valid(v):
+				continue
+			var vp: Vector3 = _veh_centre(v)
+			var vr: float = maxf(r, float(B.get("uav_veh_sight_m", r)))
+			if Vector2(vp.x - dp.x, vp.z - dp.z).length_squared() > vr * vr:
+				continue
+			var vq := PhysicsRayQueryParameters3D.create(dp, vp, MASK_LOS)
+			vq.exclude = [v.get_rid()]
+			if space.intersect_ray(vq).is_empty():
+				_mark_vehicle(v, "uav", now)
 
 
 func _from_squads(fs_squads: Array, now: float) -> void:
@@ -396,3 +425,118 @@ func _dead(e) -> bool:
 func _gone(e) -> bool:
 	var r = e.get("retired")
 	return typeof(r) == TYPE_BOOL and r
+
+
+# ---------------------------------------------------------------------------
+# Vehicle tracks
+
+func vehicle_age(v) -> float:
+	if v == null or not is_instance_valid(v):
+		return INF
+	var tr = vtracks.get(v.get_instance_id())
+	return INF if tr == null else now - float(tr["t"])
+
+
+func vehicle_live(v) -> bool:
+	return vehicle_age(v) <= float(B.get("veh_live_s", 1.5))
+
+
+# Spotted vehicles: [body, age s, src], freshest first.
+func spotted_vehicles() -> Array:
+	var out := []
+	for id in vtracks.keys():
+		var tr = vtracks[id]
+		if is_instance_valid(tr["body"]):
+			out.append([tr["body"], now - float(tr["t"]), tr["src"]])
+	out.sort_custom(func(a, b): return a[1] < b[1])
+	return out
+
+
+func is_heli(v) -> bool:
+	var h = v.get("heli")
+	return typeof(h) == TYPE_OBJECT and h != null
+
+
+func vehicle_dead(v) -> bool:
+	if v == null or not is_instance_valid(v):
+		return true
+	var d = v.get("dead")
+	return typeof(d) == TYPE_BOOL and d
+
+
+func _veh_centre(v) -> Vector3:
+	if is_heli(v) and v.has_method("air_centre"):
+		var c = v.air_centre()
+		if typeof(c) == TYPE_VECTOR3:
+			return c
+	return v.global_position + Vector3(0.0, float(B.get("veh_aim_h", 1.6)), 0.0)
+
+
+func _hostile_vehicles() -> Array:
+	var out := []
+	var g = api.get_game()
+	var list = g.get("vehicles") if g != null else null
+	if typeof(list) != TYPE_ARRAY:
+		return out
+	for v in list:
+		if typeof(v) != TYPE_OBJECT or not is_instance_valid(v) or not (v is Node3D):
+			continue
+		var t := _team_of(v)
+		if t < 0 or t == team or vehicle_dead(v):
+			continue
+		out.append(v)
+	return out
+
+
+func _mark_vehicle(v, src: String, t_obs: float) -> void:
+	var id: int = v.get_instance_id()
+	var pos: Vector3 = v.global_position
+	var tr = vtracks.get(id)
+	if tr == null:
+		vtracks[id] = {"body": v, "t": t_obs, "src": src, "pos": pos, "first": t_obs, "heli": is_heli(v)}
+		return
+	if t_obs < float(tr["t"]):
+		return
+	tr["t"] = t_obs
+	tr["pos"] = pos
+	tr["src"] = src
+
+
+# A few vehicles a frame: the first Future Infantry man with a clear line to
+# the hull (or airframe) within veh_sight_m spots it. The game's own spotting
+# (vehicle.seen_t) counts too when it is fresh.
+func _vehicle_eyes(space, members: Array, now: float) -> void:
+	var n := _vehicles.size()
+	if n == 0:
+		return
+	var r: float = float(B.get("veh_sight_m", 150.0))
+	var r2 := r * r
+	for k in mini(n, 2):
+		_vrr = (_vrr + 1) % n
+		var v = _vehicles[_vrr]
+		if not is_instance_valid(v) or vehicle_dead(v):
+			continue
+		if v.has_method("seen_t"):
+			var st = v.seen_t(team)
+			if typeof(st) == TYPE_FLOAT and st > -1.0e8 and now - float(st) >= 0.0 and now - float(st) <= 1.0:
+				_mark_vehicle(v, "game", float(st))
+				continue
+		var to: Vector3 = _veh_centre(v)
+		for m in members:
+			var from: Vector3 = m.chest_position() + Vector3(0.0, 0.35, 0.0)
+			if from.distance_squared_to(to) > r2:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(from, to, MASK_LOS)
+			q.exclude = [v.get_rid()]
+			if space.intersect_ray(q).is_empty():
+				_mark_vehicle(v, "eyes", now)
+				break
+
+
+func _expire_vehicles(now: float) -> void:
+	var ttl: float = float(B.get("veh_ttl_s", 20.0))
+	for id in vtracks.keys():
+		var tr = vtracks[id]
+		var v = tr["body"]
+		if not is_instance_valid(v) or vehicle_dead(v) or now - float(tr["t"]) > ttl:
+			vtracks.erase(id)

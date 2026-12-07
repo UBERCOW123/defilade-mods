@@ -106,6 +106,9 @@ func close(reason: String) -> void:
 	if xd.has("suppressor"):
 		var sd: Dictionary = xd["suppressor"]
 		line += " | heard %d: masked %d, blurred %d, crack %d" % [int(sd.get("heard", 0)), int(sd.get("masked", 0)), int(sd.get("blurred", 0)), int(sd.get("crack_blurred", 0))]
+	if xd.has("grenadier") and int(xd["grenadier"].get("rounds", 0)) > 0:
+		var gd: Dictionary = xd["grenadier"]
+		line += " | GL %d rds (air %d, breach %d/%d): %d hit, %d down, air hits %d, friendly hit %d" % [int(gd.get("rounds", 0)), int(gd.get("airburst", 0)), int(gd.get("breach_opened", 0)), int(gd.get("breach", 0)), int(gd.get("enemy_hit", 0)), int(gd.get("enemy_down", 0)), int(gd.get("air_hits", 0)), int(gd.get("friendly_hit", 0))]
 	api.log_info("future_soldier: " + line + "  (" + path + ")")
 	if reason != "quit":
 		api.notify("Datalink " + line, "info", 6.0)
@@ -260,6 +263,7 @@ func _report(reason: String) -> Dictionary:
 		"wall_shots": wall.shots - int(_base["wall_shots"]), "wall_hits": wall.hits - int(_base["wall_hits"])},
 		"tactics": _tac_delta(),
 		"systems": _x_delta(),
+		"grenadier_rounds": _gl_rounds(),
 		"men": men, "enemies": foes}
 
 
@@ -271,6 +275,19 @@ func _x_delta() -> Dictionary:
 		for s in extras[k].stats.keys():
 			d[s] = int(extras[k].stats[s]) - int(base.get(s, 0))
 		out[k] = d
+	return out
+
+
+# Every launcher round fired in this engagement: mode, range, burst point and
+# what it did to each man within suppress range (lib/grenadier.gd).
+func _gl_rounds() -> Array:
+	var gl = extras.get("grenadier")
+	if gl == null:
+		return []
+	var out := []
+	for r in gl.rounds_log:
+		if float(r["t"]) >= _t0 - 0.01:
+			out.append(r)
 	return out
 
 

@@ -98,7 +98,7 @@ func clear() -> void:
 
 # enemies: live tracks only. flank: enemy id -> true;
 # tasks: [[shooter, enemy], ...]; ghosts: [[last known pos, 0..1 age], ...]
-func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = [], dead: Array = []) -> void:
+func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = [], dead: Array = [], vehicles: Array = []) -> void:
 	_mesh.clear_surfaces()
 	if cam == null or not is_instance_valid(cam):
 		return
@@ -134,6 +134,8 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 		_ghost(gh[0], float(gh[1]), lpx)
 	for d in dead:
 		_casualty(d[0], d[1], float(d[2]), lpx)
+	for vm in vehicles:
+		_vehicle(vm[0], bool(vm[1]), bool(vm[2]), lpx)
 	if _v.is_empty():
 		return
 	var arr := []
@@ -429,3 +431,25 @@ func _col(v, fallback: Color) -> Color:
 	if typeof(v) == TYPE_ARRAY and v.size() >= 3:
 		return Color(float(v[0]), float(v[1]), float(v[2]), float(v[3]) if v.size() > 3 else 1.0)
 	return fallback
+
+
+# Eagle Eye vehicle: a red box around the hull (orange while a strike drone
+# is homing on it), faint when the track is not live.
+func _vehicle(v, live: bool, homing: bool, _px: float) -> void:
+	if v == null or not is_instance_valid(v) or not (v is Node3D):
+		return
+	var col := _flank_col if homing else _enemy_col
+	var a: float = 1.0 if live else 0.4
+	var edge := Color(col.r, col.g, col.b, col.a * a)
+	var fill := Color(col.r, col.g, col.b, 0.08 * a)
+	var h = v.get("heli")
+	var lo := Vector3(-1.9, 0.0, -3.4)
+	var hi := Vector3(1.9, 2.8, 3.4)
+	var xf: Transform3D = v.global_transform.orthonormalized()
+	if typeof(h) == TYPE_OBJECT and h != null and v.has_method("air_centre"):
+		var c = v.air_centre()
+		if typeof(c) == TYPE_VECTOR3:
+			xf = Transform3D(xf.basis, c)
+			lo = Vector3(-2.5, -1.6, -6.0)
+			hi = Vector3(2.5, 1.6, 6.0)
+	_box(xf, lo, hi, fill, edge)

@@ -43,6 +43,35 @@ Edit the tiles your look uses (see `us_body_regions.png`). Because looks
 share the atlas, you can either re-skin one look or give every look the
 same treatment.
 
+## Quick route: `tools/skin_tiles.py` (helmet and plate carrier)
+
+```
+python -I tools/skin_tiles.py cut
+```
+Reads all five US bodies and the two separate helmets, sorts their
+triangles by where they sit in the T-pose (helmet: top of the head and the
+helmet meshes; torso: hips to shoulders, arms excluded) and cuts the atlas
+into tiles for every look at once, so the skin is universal:
+
+- `art/skin_work/helmet/helmet_NN.png` and `torso/torso_NN.png`: edit these.
+  The big gear tiles are `torso_05` (plate carrier and pouches),
+  `helmet_02` and `helmet_03`.
+- `..._mask.png`: white = may change, already shrunk 6 px inside the UV islands.
+- `helmet_overview.png`, `torso_overview.png`: where each tile is on the atlas.
+
+Edit a tile with a masked image model, keep the same size, and save it next
+to the original as `..._NN_edit.png`. Then:
+```
+python -I tools/skin_tiles.py paste
+```
+This blends every `_edit.png` back inside its mask onto a copy of the stock
+atlas. The result goes to `mods/future_soldier/textures/future_soldier_atlas.png`,
+which git ignores because it is derived from the game's art. It also writes
+`art/skin_work/check_wire.png`: the result with every UV edge drawn on it.
+The mod (`lib/skin.gd`) puts the PNG on our men only. In game, F9 → Reload
+Mods shows a new paste. A second PNG, `textures/future_rifle_atlas.png`, would
+replace the US rifle's `blue_ac_atlas` the same way.
+
 ## The method (AI inpainting that won't break in game)
 
 1. **Crop a tile**, e.g. the 512×512 vest tile, from `west_mc_atlas.png`,

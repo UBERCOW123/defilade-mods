@@ -8,3 +8,6 @@ vendor/
 mods/probe/out/
 art/reference/
 mods/future_soldier/out/
+art/skin_work/
+mods/future_soldier/textures/*_atlas.png
+tools/__pycache__/

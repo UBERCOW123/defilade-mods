@@ -51,10 +51,12 @@ func _mod_init(a) -> void:
 	api.register_hotkey("probe_run", KEY_HOME, "Probe: full dump", _start_probe)
 	api.register_hotkey("probe_record", KEY_END, "Probe: record soldier behaviour 30 s", _start_record)
 	api.register_hotkey("probe_fight", KEY_PAGEDOWN, "Probe: record the whole fight (start/stop)", _toggle_fight)
+	api.register_hotkey("probe_gear", KEY_PAGEUP, "Probe: gear and weapon models dump", _gear_dump)
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("probe_run", "Probe: full dump", "Home", _start_probe, 90)
 		api.register_quick_button("probe_record", "Probe: record behaviour", "End", _start_record, 91)
 		api.register_quick_button("probe_fight", "Probe: record fight", "PgDn", _toggle_fight, 92)
+		api.register_quick_button("probe_gear", "Probe: gear/weapons", "PgUp", _gear_dump, 93)
 	api.register_setting("run_btn", {"type": "action", "label": "Run full probe (in a match)", "callback": func(_v): _start_probe()})
 	api.register_setting("rec_btn", {"type": "action", "label": "Record selected soldier 30 s", "callback": func(_v): _start_record()})
 	api.register_setting("auto_fight", {"type": "bool", "label": "Auto-record Future Infantry fights (all FI men + every datalink enemy)", "default": true})
@@ -63,7 +65,9 @@ func _mod_init(a) -> void:
 		api.log_error("probe: lib/fight_rec.gd failed to compile")
 	_boot_script_dump()
 	set_process(true)
-	api.log_info("Probe ready: Home = full dump, End = behaviour recording, PgDn = fight recording.")
+	if api.load_script("lib/gear_probe.gd") == null:
+		api.log_error("probe: lib/gear_probe.gd failed to compile")
+	api.log_info("Probe ready: Home = full dump, End = behaviour recording, PgDn = fight recording, PgUp = gear/weapon models.")
 
 
 # Quitting the game skips _mod_unload: save an open fight recording.
@@ -483,6 +487,36 @@ func _run_probe() -> void:
 # =====================================================================
 # Behaviour recorder
 # =====================================================================
+
+# PgUp: how soldiers carry weapons and kit (lib/gear_probe.gd). Selected
+# soldiers first, then one of each team/class and each Future Infantry role.
+func _gear_dump() -> void:
+	if not _in_match():
+		_say("No soldiers found: start a match first", "warn")
+		return
+	var G = api.load_script("lib/gear_probe.gd")
+	if G == null:
+		_say("gear_probe.gd failed to compile", "warn")
+		return
+	var dir := _new_out("gear")
+	var RR = api.load_script("lib/reflect.gd").new()
+	var AA = api.load_script("lib/assets.gd").new()
+	AA.setup(dir, RR, func(m): _logw(m))
+	var sel := []
+	var cmd = api.get_game().get("command")
+	if cmd and cmd.get("selected_men") is Array:
+		for m in cmd.get("selected_men"):
+			var b = _body_of(m)
+			if b:
+				sel.append(b)
+	var t0 := Time.get_ticks_msec()
+	var res: Dictionary = G.new().run(api, RR, AA, dir, api.get_soldiers(), sel)
+	var fa := FileAccess.open(dir.path_join("gear.json"), FileAccess.WRITE)
+	if fa != null:
+		fa.store_string(JSON.stringify(res, "	"))
+		fa.close()
+	_say("Gear dump: %d soldiers, %d meshes in %d ms -> %s" % [res["soldiers"].size(), int(res["meshes_exported"]), Time.get_ticks_msec() - t0, ProjectSettings.globalize_path(dir)])
+
 
 func _start_record() -> void:
 	if _rec_target != null:

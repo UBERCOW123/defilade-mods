@@ -56,6 +56,8 @@ func tick(delta: float, members: Array) -> void:
 			continue
 		if not _free_to_fire(m):
 			continue
+		if fc != null and fc.tac != null and fc.tac.firing(m):
+			continue
 		var e = _pick(space, m)
 		if e == null:
 			continue

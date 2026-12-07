@@ -117,6 +117,14 @@
   "weapons": {
     "M8": {
       "_note": "M8 carbine: short-barrel M7, 6.8x51 mm, 20-round mags. The squad's standard rifle (M4 replacement); prefers close range. Stock 5.56 rifle: dmg 15, 0.115 s, 30 rds.",
+      "_real": {
+        "what": "SIG M8 carbine, 6.8x51 mm, ~10.5 in barrel, XM157 optic: ~250-300 yd ballistic/armour-defeat, 500-600 m with the M157 optic. Every Future Infantry rifle carries the M157, so 550 m.",
+        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: 300-450 m reliable combat hits with standard optics (375 m). Its 5.56 counterpart, the Mk18 CQBR (10.3 in), manages 100-200 m optimal, ~300 m with Mk262.",
+        "real_m": 550,
+        "base_real_m": 375,
+        "base_sight_range": 64.4,
+        "base_spread": 1.0
+      },
       "damage": 24.0,
       "fire_interval": 0.14,
       "mag_size": 20,
@@ -128,11 +136,18 @@
       "muzzle_energy": 3.0,
       "suppression_weight": 1.3,
       "ideal_range": 18.0,
-      "sight_range": 85.0,
       "pref_range_m": 20.0
     },
     "M7": {
       "_note": "M7 rifle: 6.8x51 mm, 20-round mags, XM157 optic. Prefers longer range with slower aimed fire; goes full auto inside close.range_m.",
+      "_real": {
+        "what": "SIG M7 rifle, 6.8x51 mm, 13 in barrel: ~600 m doctrinal; 600-700 m reliable combat hits (650 m), 900-1000 m on static targets.",
+        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: 500 m point / 600 m area doctrine, 300-450 m reliable combat hits (375 m).",
+        "real_m": 650,
+        "base_real_m": 375,
+        "base_sight_range": 64.4,
+        "base_spread": 1.0
+      },
       "damage": 30.0,
       "fire_interval": 0.32,
       "mag_size": 20,
@@ -144,7 +159,6 @@
       "muzzle_energy": 3.3,
       "suppression_weight": 1.4,
       "ideal_range": 40.0,
-      "sight_range": 110.0,
       "pref_range_m": 45.0,
       "close": {
         "range_m": 25.0,
@@ -156,6 +170,14 @@
     },
     "M250": {
       "_note": "M250 6.8 mm belt-fed automatic rifle. Covering fire: long bursts, heavy suppression; kept on the main front by fire control. Stock LMG: dmg 16.8, 0.075 s, 100 rds x 12.",
+      "_real": {
+        "what": "SIG M250 LMG, 6.8x51 mm, 17.5 in barrel: 600 m+ doctrinal; 800-1000 m effective suppression (900 m).",
+        "vs": "M249 SAW (5.56, 18 in), the game's stock gunner: 600 m bipod point / 800-1000 m area doctrine, 600-800 m effective suppression (700 m), wind drift past 600 m.",
+        "real_m": 900,
+        "base_real_m": 700,
+        "base_sight_range": 103.6,
+        "base_spread": 1.85
+      },
       "damage": 27.0,
       "fire_interval": 0.09,
       "mag_size": 100,
@@ -167,7 +189,6 @@
       "muzzle_energy": 3.8,
       "suppression_weight": 3.0,
       "ideal_range": 35.0,
-      "sight_range": 110.0,
       "pref_range_m": 40.0,
       "covering_fire": true
     }
@@ -178,9 +199,9 @@
       "1": "M250",
       "2": "M7"
     },
-    "_order": "weapon values are set first (incl. ideal/sight range), then class_mult (XM157 fire control, training) scales them",
+    "_order": "weapon values are set first, then sight_range and spread come from the real-world range ratio in each weapon's _real block (6.8 mm weapon vs the 5.56 mm weapon the stock soldier stands for; set use_real_ranges false to skip), then class_mult (training: settle, recoil) scales them",
+    "use_real_ranges": true,
     "class_mult": {
-      "spread": 0.25,
       "settle_time": 0.5,
       "recoil": 0.5
     },
@@ -248,6 +269,37 @@
     "per_exposed_man": 0.12,
     "close_m": 50,
     "rocket_bonus": 0.3
+  },
+  "tactics": {
+    "_note": "Squad tactics layer (lib/tactics.gd), from the v0.7 recordings. exposure: an enemy with a clear line of fire to a man who is aiming at him or just fired his way. Under fire and exposed: drop prone (prone_hold_s). Pinned (pin_sup) in the open for pin_open_s: crawl away; once every shooter on him is countered (suppression >= countered_sup, quiet 2.5 s, or under our fire) his suppression drops to unpin_to and he moves to cover within unpin_cover_m. Shooters pinning or hitting our men, or shooting a casualty or rescuer, get counter-fire from up to counter_shooters men with a clear line (M250 first), wildness counter_wild. cued: a man with nothing visible fires aimed bursts (cued_wild) at a live ping within sight_range x cued_reach_k. ff_min_m: beyond this a man standing in the open uses the game's fire-first drill (shoot, then go prone). Spacing: closer than min_gap_m (or within crowd_m of a casualty, not rescuing) moves to other cover with a view. blind_s without a view while enemies are in reach: move to a fire position.",
+    "period_s": 0.25,
+    "exposure_range_m": 170,
+    "pin_sup": 0.85,
+    "prone_hold_s": 5.0,
+    "prone_cool_s": 4.0,
+    "pin_open_s": 1.5,
+    "countered_sup": 0.45,
+    "unpin_to": 0.45,
+    "unpin_cover_m": 25,
+    "unpin_cool_s": 5.0,
+    "crawl_cool_s": 6.0,
+    "pinner_keep_s": 4.0,
+    "casualty_s": 15.0,
+    "counter_shooters": 3,
+    "counter_wild": 0.8,
+    "cued_fire": true,
+    "cued_wild": 0.45,
+    "cued_reach_k": 1.15,
+    "reaction_s": 0.2,
+    "max_fire_speed": 1.6,
+    "ff_min_m": 40,
+    "ff_cool_s": 8.0,
+    "min_gap_m": 3.5,
+    "crowd_m": 4.0,
+    "spread_within_m": 14,
+    "blind_s": 4.0,
+    "fire_pos_within_m": 20,
+    "move_cool_s": 10.0
   },
   "aar": {
     "_note": "After-action report: an engagement closes after quiet_s with no live ping; written to out/aar/.",

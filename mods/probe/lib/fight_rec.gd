@@ -1,34 +1,51 @@
 extends RefCounted
-# Whole-fight recorder (probe, Page Down): one squad of ours and every enemy
-# within RADIUS of it, sampled every STEP seconds for SECONDS.
+# Whole-fight recorder (probe). Starts by itself on the first datalink
+# contact (setting "Auto-record Future Infantry fights", on by default) or
+# with Page Down, and records:
+#   ours    every Future Infantry man on the map (meta fs_member), wherever
+#           he is, including the wounded
+#   enemies every enemy the Future Infantry datalink has seen in the last
+#           DL_KEEP_MS (meta fs_dl_ms, set by future_soldier/lib/datalink.gd),
+#           and any enemy already recorded while he stays within RADIUS
+# If there are no Future Infantry men (manual start only) it falls back to
+# the selected squad (else the first player squad) and every enemy within
+# RADIUS of it, as before.
 #
-# Unlike the one-man behaviour recorder (End), this samples the SAME fixed
-# fields for every man, so fights can be replayed and measured:
+# Every STEP seconds, the same fields for every man:
 #   position, facing, velocity, health, ammo, spare mags, suppression,
-#   stance (posture, crouch), aiming, reloading, concealed, downed/dead,
-#   who his brain is targeting and whether he can see him, brain state,
-#   and the squad's tactic/plan/bounding/fire team.
-# Plus events: shots (fired_ms / ammo), hits (hp drops), down/dead, target
-# switches, and men entering or leaving the recording radius.
+#   stance (posture, crouch, lying prone), aiming, reloading, concealed,
+#   downed/dead, his brain's target and whether he sees it, brain state and
+#   reason, pinned, fire team, the game's prone reason, fire-first mode,
+#   his cover point, and for Future Infantry the mod's own tactic tag
+#   (meta fs_tac) and how many known enemies have a clear shot at him
+#   (meta fs_exp). Enemies also get their datalink age.
+# Events: shots, hits, down/dead, target switches, reloads, joined/left,
+# tactic changes. Each Future Infantry squad's tactic/plan is sampled too.
 #
-# Squad choice: the selected men's squad, else the first squad with Future
-# Infantry men (meta fs_member), else the first player squad.
-# Output: <probe>/out/fight_<time>/fight.json (+ enemy_fields.json: every
-# scalar on one enemy soldier and brain, to confirm what enemies expose).
+# An automatic recording ends after QUIET_S with no live datalink ping, or
+# after MAX_S (a new one starts at once if the fight is still on). A manual
+# one ends on Page Down, after MAX_S, or when quiet.
+# Output: <probe>/out/fight_<time>/fight.json (+ enemy_fields.json).
 
-const SECONDS := 60.0
 const STEP := 0.2
-const RADIUS := 120.0
+const RADIUS := 150.0
+const MAX_S := 300.0
+const QUIET_S := 20.0
+const LIVE_MS := 1500
+const DL_KEEP_MS := 20000
 
 var api = null
 var R = null
 var active := false
+var auto := false
 var dir := ""
 
-var _squad = null
+var _fs_mode := true
+var _squad = null              # fallback mode only
 var _team := 0
 var _t := 0.0
 var _acc := 0.0
+var _quiet := 0.0
 var _men: Dictionary = {}      # id -> body (everyone ever recorded)
 var _info: Dictionary = {}     # id -> static info
 var _last: Dictionary = {}     # id -> last sample (for events)
@@ -38,19 +55,46 @@ var _enemy_dumped := false
 
 
 func seconds() -> float:
-	return SECONDS
+	return MAX_S
 
 
-func start(a, reflect, out_dir: String) -> String:
+# Is there contact worth recording? (a live datalink ping and at least one
+# Future Infantry man)
+static func contact(a) -> bool:
+	var now := Time.get_ticks_msec()
+	var fs := false
+	var live := false
+	for s in a.get_soldiers():
+		if typeof(s) != TYPE_OBJECT or not is_instance_valid(s):
+			continue
+		if s.has_meta("fs_member"):
+			fs = true
+		elif s.has_meta("fs_dl_ms") and now - int(s.get_meta("fs_dl_ms")) <= LIVE_MS:
+			live = true
+		if fs and live:
+			return true
+	return false
+
+
+func start(a, reflect, out_dir: String, is_auto: bool) -> String:
 	api = a
 	R = reflect
 	dir = out_dir
-	_squad = _pick_squad()
-	if _squad == null:
-		return "No squad to record: select one of your squads"
-	_team = int(_squad.get("team")) if typeof(_squad.get("team")) == TYPE_INT else api.get_player_team()
+	auto = is_auto
+	_team = api.get_player_team()
+	_fs_mode = _fs_men().size() > 0
+	_squad = null
+	if not _fs_mode:
+		if auto:
+			return "No Future Infantry on the map"
+		_squad = _pick_squad()
+		if _squad == null:
+			return "No squad to record: select one of your squads"
+		if typeof(_squad.get("team")) == TYPE_INT:
+			_team = int(_squad.get("team"))
 	_t = 0.0
 	_acc = STEP
+	_quiet = 0.0
 	_men.clear()
 	_info.clear()
 	_last.clear()
@@ -61,6 +105,7 @@ func start(a, reflect, out_dir: String) -> String:
 	return ""
 
 
+# Returns false when the recording has ended (and was saved).
 func tick(delta: float) -> bool:
 	if not active:
 		return false
@@ -68,13 +113,18 @@ func tick(delta: float) -> bool:
 	_acc += delta
 	if _acc < STEP:
 		return true
+	var dt := _acc
 	_acc = 0.0
-	if _squad == null or not is_instance_valid(_squad):
+	if not _fs_mode and (_squad == null or not is_instance_valid(_squad)):
 		finish("squad gone")
 		return false
-	_sample()
-	if _t >= SECONDS:
-		finish("done")
+	var live := _sample()
+	_quiet = 0.0 if live > 0 else _quiet + dt
+	if _t >= MAX_S:
+		finish("max length")
+		return false
+	if _quiet >= QUIET_S and (_fs_mode or auto):
+		finish("quiet")
 		return false
 	return true
 
@@ -82,15 +132,23 @@ func tick(delta: float) -> bool:
 func finish(reason: String) -> Dictionary:
 	active = false
 	var summary := _summary()
-	var data := {"reason": reason, "seconds": snappedf(_t, 0.01), "step": STEP, "radius": RADIUS,
-		"squad": {"name": str(_squad.name) if _squad != null and is_instance_valid(_squad) else "",
-			"team": _team, "callsign": _squad.get("callsign") if _squad != null and is_instance_valid(_squad) else null},
+	var data := {"reason": reason, "auto": auto, "mode": "future_infantry" if _fs_mode else "squad",
+		"seconds": snappedf(_t, 0.01), "step": STEP, "radius": RADIUS,
+		"squad": {"name": str(_squad.name), "team": _team, "callsign": _squad.get("callsign")} if _squad != null and is_instance_valid(_squad) else {"team": _team},
 		"men": _info, "summary": summary, "events": _events, "samples": _samples}
 	_save("fight.json", data)
 	return summary
 
 
 # ---------------------------------------------------------------------------
+
+func _fs_men() -> Array:
+	var out := []
+	for s in api.get_soldiers():
+		if typeof(s) == TYPE_OBJECT and is_instance_valid(s) and s.has_meta("fs_member") and not _b(s.get("retired")):
+			out.append(s)
+	return out
+
 
 func _pick_squad():
 	var g = api.get_game()
@@ -103,59 +161,83 @@ func _pick_squad():
 				if br != null and typeof(br.get("squad")) == TYPE_OBJECT and br.get("squad") != null:
 					return br.get("squad")
 	var team: int = api.get_player_team()
-	var first = null
 	for s in api.get_soldiers():
 		if typeof(s) != TYPE_OBJECT or not is_instance_valid(s) or _team_of(s) != team:
 			continue
 		var br = s.get_node_or_null("Brain")
-		if br == null or typeof(br.get("squad")) != TYPE_OBJECT or br.get("squad") == null:
-			continue
-		if s.has_meta("fs_member"):
+		if br != null and typeof(br.get("squad")) == TYPE_OBJECT and br.get("squad") != null:
 			return br.get("squad")
-		if first == null:
-			first = br.get("squad")
-	return first
+	return null
 
 
-func _sample() -> void:
+# Samples everyone; returns how many enemies are live on the datalink.
+func _sample() -> int:
 	var ours := []
-	var list = _squad.get("members")
-	if typeof(list) == TYPE_ARRAY:
-		for br in list:
-			var b = _body_of(br)
-			if b != null:
-				ours.append(b)
-	if ours.is_empty():
-		return
-	var c := Vector3.ZERO
-	for b in ours:
-		c += b.global_position
-	c /= float(ours.size())
-	var now_ids := {}
+	if _fs_mode:
+		ours = _fs_men()
+	else:
+		var list = _squad.get("members")
+		if typeof(list) == TYPE_ARRAY:
+			for br in list:
+				var b = _body_of(br)
+				if b != null:
+					ours.append(b)
 	var frame := {"t": snappedf(_t, 0.01), "men": {}}
+	var now_ids := {}
+	var squads := {}
 	for b in ours:
 		now_ids[b.get_instance_id()] = true
 		frame["men"][str(b.get_instance_id())] = _state(b, "ours")
+		var br = b.get_node_or_null("Brain")
+		var sq = br.get("squad") if br != null else null
+		if typeof(sq) == TYPE_OBJECT and sq != null and is_instance_valid(sq):
+			squads[str(sq.get("callsign"))] = sq
+	var now_ms := Time.get_ticks_msec()
+	var live := 0
 	for s in api.get_soldiers():
 		if typeof(s) != TYPE_OBJECT or not is_instance_valid(s):
 			continue
 		var tm := _team_of(s)
 		if tm == _team or tm < 0:
 			continue
-		if s.global_position.distance_to(c) > RADIUS:
+		var dl_ms := int(s.get_meta("fs_dl_ms", -100000000))
+		var on_link := now_ms - dl_ms <= DL_KEEP_MS
+		if now_ms - dl_ms <= LIVE_MS and not _b(s.get("dead")) and not _b(s.get("downed")):
+			live += 1
+		var want := on_link if _fs_mode else false
+		if not want and (_info.has(str(s.get_instance_id())) or not _fs_mode):
+			want = _near(s, ours)
+		if not want:
 			continue
 		now_ids[s.get_instance_id()] = true
-		frame["men"][str(s.get_instance_id())] = _state(s, "enemy")
+		var st := _state(s, "enemy")
+		st["dl"] = snappedf(float(now_ms - dl_ms) / 1000.0, 0.1) if dl_ms > 0 else null
+		frame["men"][str(s.get_instance_id())] = st
 		if not _enemy_dumped:
 			_enemy_dumped = true
-			var br = s.get_node_or_null("Brain")
-			_save("enemy_fields.json", {"soldier": R.scalars(s), "brain": R.scalars(br) if br != null else {}})
+			var ebr = s.get_node_or_null("Brain")
+			_save("enemy_fields.json", {"soldier": R.scalars(s), "brain": R.scalars(ebr) if ebr != null else {}})
 	for id in _last.keys():
 		if not now_ids.has(id):
 			_events.append({"t": frame["t"], "id": id, "ev": "left"})
 			_last.erase(id)
-	frame["squad"] = _squad_state()
+	if _fs_mode:
+		var sqs := {}
+		for k in squads.keys():
+			sqs[k] = _squad_state(squads[k])
+		frame["squads"] = sqs
+	else:
+		frame["squad"] = _squad_state(_squad)
 	_samples.append(frame)
+	return live
+
+
+func _near(s, ours: Array) -> bool:
+	var p: Vector3 = s.global_position
+	for b in ours:
+		if b.global_position.distance_to(p) <= RADIUS:
+			return true
+	return false
 
 
 func _state(b, side: String) -> Dictionary:
@@ -164,7 +246,11 @@ func _state(b, side: String) -> Dictionary:
 		_men[id] = b
 		var rec = b.get("record")
 		var nm := str(b.name)
-		if typeof(rec) == TYPE_OBJECT and rec != null:
+		if b.has_meta("fs_name"):
+			var fnm = b.get_meta("fs_name")
+			if typeof(fnm) == TYPE_ARRAY and fnm.size() >= 2:
+				nm = "%s %s" % [fnm[0], fnm[1]]
+		elif typeof(rec) == TYPE_OBJECT and rec != null:
 			nm = "%s %s" % [str(rec.get("first")), str(rec.get("last"))]
 		var c = b.get("cls")
 		_info[str(id)] = {"side": side, "node": str(b.name), "name": nm, "team": _team_of(b),
@@ -186,12 +272,31 @@ func _state(b, side: String) -> Dictionary:
 	if typeof(sq) == TYPE_OBJECT and sq != null and sq.has_method("team_index"):
 		var ti = sq.team_index(br)
 		team_i = int(ti) if typeof(ti) == TYPE_INT else -1
+	var lying := false
+	var pr = b.get("prone")
+	if typeof(pr) == TYPE_OBJECT and pr != null and pr.has_method("lying"):
+		lying = _b(pr.lying())
+	var pwhy := 0
+	var pai = br.get("prone_ai") if br != null else null
+	if typeof(pai) == TYPE_OBJECT and pai != null:
+		var w = pai.get("why")
+		pwhy = int(w) if typeof(w) == TYPE_INT else 0
+	var ff := false
+	if br != null and br.has_method("_fire_first_live"):
+		ff = _b(br._fire_first_live())
+	var cov = null
+	var cp = br.get("cover") if br != null else null
+	if typeof(cp) == TYPE_OBJECT and cp != null and is_instance_valid(cp):
+		var cpp = cp.get("position")
+		if typeof(cpp) == TYPE_VECTOR3:
+			cov = [snappedf(cpp.x, 0.1), snappedf(cpp.z, 0.1)]
 	var st := {
 		"p": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
 		"yaw": snappedf(atan2(fwd.x, fwd.z), 0.01),
 		"v": snappedf(Vector2(vel.x, vel.z).length(), 0.01),
 		"hp": _n(b.get("hp")), "ammo": _n(b.get("ammo")), "mags": _n(b.get("spare_mags")),
 		"sup": _n(b.get("suppression")), "posture": _n(b.get("posture")), "crouch": _n(b.get("crouch_amount")),
+		"lying": lying, "pwhy": pwhy, "ff": ff, "cov": cov,
 		"aim": _b(b.get("aiming")), "rel": _b(b.get("reloading")), "hid": _b(b.get("concealed")),
 		"down": _b(b.get("downed")), "dead": _b(b.get("dead")),
 		"fired_ms": _n(b.get("fired_ms")),
@@ -201,6 +306,9 @@ func _state(b, side: String) -> Dictionary:
 		"pinned": _b(br.get("_pinned")) if br != null else false,
 		"team_i": team_i,
 	}
+	if side == "ours":
+		st["tac"] = str(b.get_meta("fs_tac", ""))
+		st["exp"] = int(b.get_meta("fs_exp", 0))
 	_events_for(id, st)
 	_last[id] = st
 	return st
@@ -216,7 +324,7 @@ func _events_for(id: int, st: Dictionary) -> void:
 		var used := 0
 		if typeof(st["ammo"]) == TYPE_INT and typeof(prev["ammo"]) == TYPE_INT and int(st["ammo"]) < int(prev["ammo"]):
 			used = int(prev["ammo"]) - int(st["ammo"])
-		_events.append({"t": t, "id": id, "ev": "shot", "rounds": used, "tgt": st["tgt"], "sees": st["sees"]})
+		_events.append({"t": t, "id": id, "ev": "shot", "rounds": used, "tgt": st["tgt"], "sees": st["sees"], "tac": st.get("tac", "")})
 	if typeof(st["hp"]) == TYPE_FLOAT and typeof(prev["hp"]) == TYPE_FLOAT and float(st["hp"]) < float(prev["hp"]) - 0.01:
 		_events.append({"t": t, "id": id, "ev": "hit", "dmg": snappedf(float(prev["hp"]) - float(st["hp"]), 0.1), "hp": st["hp"]})
 	if st["down"] and not prev["down"]:
@@ -227,14 +335,18 @@ func _events_for(id: int, st: Dictionary) -> void:
 		_events.append({"t": t, "id": id, "ev": "target", "from": prev["tgt"], "to": st["tgt"], "sees": st["sees"]})
 	if st["rel"] and not prev["rel"]:
 		_events.append({"t": t, "id": id, "ev": "reload"})
+	if st.get("tac", "") != prev.get("tac", ""):
+		_events.append({"t": t, "id": id, "ev": "tac", "from": prev.get("tac", ""), "to": st.get("tac", "")})
 
 
-func _squad_state() -> Dictionary:
+func _squad_state(sq) -> Dictionary:
 	var out := {}
-	for k in ["tactic", "plan", "bounding", "flank_side", "flank_stage", "enemy_pinned", "team_count", "formation", "standing", "_pin_n", "_pin_live", "contact_last", "return_fire_t", "area_fire_t", "fight_xp"]:
-		out[k] = R.v(_squad.get(k), 1)
-	var known = _squad.get("known")
+	for k in ["tactic", "plan", "bounding", "flank_side", "flank_stage", "enemy_pinned", "team_count", "formation", "standing", "_pin_n", "_pin_live", "contact_last", "return_fire_t", "area_fire_t", "fight_xp", "cmd"]:
+		out[k] = R.v(sq.get(k), 1)
+	var known = sq.get("known")
 	out["known_n"] = known.size() if typeof(known) == TYPE_DICTIONARY else -1
+	var resc = sq.get("rescuer")
+	out["rescuers"] = resc.size() if typeof(resc) == TYPE_DICTIONARY else -1
 	return out
 
 
@@ -289,7 +401,7 @@ func _save(rel: String, data) -> void:
 	if fa == null:
 		api.log_warn("probe: cannot write " + path)
 		return
-	fa.store_string(JSON.stringify(data, "\t"))
+	fa.store_string(JSON.stringify(data))
 	fa.close()
 
 

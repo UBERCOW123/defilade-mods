@@ -158,6 +158,7 @@ func tick(delta: float, t_now: float, team: int, members: Array, fs_squads: Arra
 # One observation of enemy e by src at time t_obs, where he was seen.
 func _mark(e, src: String, t_obs: float, pos: Vector3) -> void:
 	var id: int = e.get_instance_id()
+	e.set_meta("fs_dl_ms", Time.get_ticks_msec())   # for the probe's fight recorder
 	var tr = tracks.get(id)
 	if tr == null:
 		tracks[id] = {"body": e, "t": t_obs, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": t_obs}

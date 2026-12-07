@@ -85,7 +85,7 @@ fewer rounds of it.
 
 | | Stock rifle (5.56 mm) | M8 carbine | M7 rifle | M250 |
 | --- | --- | --- | --- | --- |
-| Hit (damage) | 15 | 22 | 26 | 24 |
+| Hit (damage) | 15 | 24 | 30 | 27 |
 | Rate of fire | fast | a bit slower | slow, aimed (fast when close) | very fast |
 | Magazine | 30 | 20 | 20 | 100-round belt |
 | Preferred range | ~15 m | ~20 m | ~45 m | ~40 m |
@@ -100,12 +100,31 @@ fewer rounds of it.
   it's the squad's base of fire: long bursts, heavy suppression, and it stays
   on the main threat instead of being pulled onto side targets.
 
+### Range and accuracy from real-world data
+
+Spotting range and accuracy come from each 6.8 mm weapon's real effective
+range, compared with the real 5.56 mm weapon the game's stock soldier stands
+for. If a weapon reaches 1.5 times as far, it gets 1.5 times the stock
+spotting range and two-thirds of the stock aim spread. That gives it the
+same hit odds at 1.5 times the distance.
+
+| | Real effective range | 5.56 mm counterpart (game's stock soldier) | Ratio | In game: spotting / aim spread |
+| --- | --- | --- | --- | --- |
+| **M8** (10.5 in) | 500–600 m with the M157 optic (550 m) | M4A1 (14.5 in): 300–450 m reliable hits (375 m). The Mk18 CQBR (10.3 in) only manages 100–200 m, ~300 m with Mk262. | ×1.47 | 95 m / 0.68 (stock 64 m / 1.0) |
+| **M7** (13 in) | 600–700 m reliable combat hits (650 m), 900–1,000 m on static targets | M4A1: 300–450 m (375 m) | ×1.73 | 112 m / 0.58 |
+| **M250** (17.5 in) | 800–1,000 m effective suppression (900 m) | M249 SAW (18 in): 600–800 m (700 m) | ×1.29 | 133 m / 1.44 (stock 104 m / 1.85) |
+
+The game's distances are compressed (the stock rifleman spots at about 64 m),
+so these are ratios, not real metres. The figures are in `balance.json`
+under each weapon's `_real` block. Set `boost.use_real_ranges` to `false` to
+turn them off.
+
 ### Smart optic (XM157 fire control)
 
 Every rifle carries a fire-control optic with a laser rangefinder and a
-ballistic computer that shows the shooter where to aim. In the mod this makes
-the squad **much more accurate**, lets them **settle onto a target faster**,
-and **halves felt recoil**.
+ballistic computer that shows the shooter where to aim. Its range benefit is
+already in the M8's real-world figure above. On top of that, training and
+the optic **settle onto a target faster** and **halve felt recoil**.
 
 ---
 
@@ -216,6 +235,44 @@ between cover, peeking, grenades, bounding and suppressing.
 
 ---
 
+## Squad tactics
+
+Four times a second, each soldier works out which known enemies have a
+**clear line of fire** to him and are a danger to him: aiming at him, or
+just fired his way. The squad acts on that.
+
+- **Get down.** A soldier under fire in the open drops prone at once, as
+  the enemy does. He no longer stands half-crouched taking hits.
+- **Pinned behind cover: stay down.** Suppression that keeps a man in real
+  cover is left alone. He isn't sent running into bullets.
+- **Pinned in the open: move.** A pinned man with no cover from the
+  shooters crawls away from the fire.
+- **Counter the suppression, then unpin.** The enemies pinning or hitting
+  our men get counter-fire from up to three soldiers with a clear line of
+  fire, M250 first. Once every shooter on the pinned man is suppressed,
+  quiet, or under our fire, his pin lifts and he moves to cover that
+  protects him.
+- **Fire on datalink cues.** A soldier with nothing visible to shoot, but a
+  clear line of fire to a live ping within his weapon's reach, fires aimed
+  bursts at it. The datalink hands the target to his optic.
+- **Fire first at range.** A soldier who sees his target beyond 40 m while
+  standing in the open uses the game's own fire-first drill: shoot, then go
+  prone.
+- **Casualty drill.** When one of ours goes down, everyone who could shoot
+  him is countered for 15 seconds, and so is anyone firing at his rescuer.
+  Men bunched around him who aren't rescuing move to other cover.
+- **Spacing.** Two soldiers closer than 3.5 m in a fight split up. One moves
+  to other cover that has a view of the enemy.
+- **Fire positions.** A soldier who can't see an enemy for 4 seconds while
+  enemies are within reach moves to cover with a view, such as a window or
+  a wall edge.
+
+The display's status line shows how many men are exposed, how many are
+pinned in the open, and how many are giving counter-fire. Turn it all off
+with the **Squad tactics** setting.
+
+---
+
 ## Shooting through cover
 
 The 6.8 mm round penetrates light cover far better than 5.56 mm. When a
@@ -295,6 +352,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 | X-ray silhouettes | Behind cover only | Red silhouettes on hidden tracked enemies: behind cover only, always, or off |
 | Shoot through thin walls | On | Through-cover fire at tracked enemies |
 | Datalink fire control | On | Spread fire and flank refocus |
+| Squad tactics | On | Prone, counter-fire, unpin, casualty drill, spacing, fire positions |
 | Deploy at | Base | Squad walks in from your base, or appears at the camera centre |
 | Free deploy (testing) | Off | No cost, research or training: the squad appears at once |
 
@@ -307,7 +365,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.7)
+## Known issues (v0.8)
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.
@@ -320,8 +378,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 
 - **Squad posture.** The squad falls back or splits into teams when it is
   being surrounded, and uses the game's bounding and ambush orders on its own.
-- **Self-preservation.** Each man breaks contact, changes cover or reloads
-  behind cover when he is the one being targeted.
+- **Rescue under cover.** Smoke and a covered route before a rescuer goes out.
 
 - **Squad drone.** The squad launches its own small reconnaissance drone that
   feeds the datalink.

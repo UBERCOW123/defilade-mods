@@ -25,6 +25,7 @@ var link = null
 var fc = null
 var wall = null
 var names = null
+var tac = null    # tactics layer, set by main
 
 var active := false
 var reports := 0
@@ -36,7 +37,8 @@ var _men: Dictionary = {}       # id -> record
 var _foes: Dictionary = {}      # id -> record
 var _watched: Dictionary = {}   # "man_id:enemy_id" -> last time he was pre-aiming at him
 var _ambush := 0
-var _base := {}                 # fire control / wall counters at the start
+var _base := {}
+var _base_tac := {}                 # fire control / wall counters at the start
 
 
 func setup(a, balance: Dictionary, datalink, fire_control, wallshot, name_book) -> void:
@@ -87,12 +89,16 @@ func close(reason: String) -> void:
 		fa.store_string(JSON.stringify(rep, "\t"))
 		fa.close()
 	var s: Dictionary = rep["summary"]
+	var td: Dictionary = rep["tactics"]
 	var line := "AAR %ds: enemies %d seen, %d down | ours %d down | ping->shot median %s s | ambush shots %d | rounds %d | pinned %d%% | switches %d | wall %d/%d" % [
 		int(s["duration_s"]), int(s["enemies_seen"]), int(s["enemies_down"]), int(s["ours_down"]),
 		str(s["ping_to_shot_median_s"]), int(s["ambush_shots"]), int(s["rounds"]), int(round(float(s["pinned_share"]) * 100.0)),
 		int(s["switches"]), int(s["wall_hits"]), int(s["wall_shots"])]
+	if not td.is_empty():
+		line += " | prone %d, unpin %d, counter %d, cued %d, fire-first %d, moves %d" % [int(td.get("prone", 0)), int(td.get("unpin", 0)), int(td.get("counter_bursts", 0)), int(td.get("cued_bursts", 0)), int(td.get("fire_first", 0)), int(td.get("spread", 0)) + int(td.get("fire_pos", 0))]
 	api.log_info("future_soldier: " + line + "  (" + path + ")")
-	api.notify("Datalink " + line, "info", 6.0)
+	if reason != "quit":
+		api.notify("Datalink " + line, "info", 6.0)
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +112,7 @@ func _open(now: float) -> void:
 	_watched.clear()
 	_ambush = 0
 	_base = {"switches": fc.switches, "retargets": fc.retargets, "wall_shots": wall.shots, "wall_hits": wall.hits, "alerts": fc.alerts}
+	_base_tac = tac.stats.duplicate() if tac != null else {}
 
 
 func _sample_man(m, dt: float) -> void:
@@ -224,7 +231,17 @@ func _report(reason: String) -> Dictionary:
 		"switches": fc.switches - int(_base["switches"]), "retargets": fc.retargets - int(_base["retargets"]),
 		"flank_alerts": fc.alerts - int(_base["alerts"]),
 		"wall_shots": wall.shots - int(_base["wall_shots"]), "wall_hits": wall.hits - int(_base["wall_hits"])},
+		"tactics": _tac_delta(),
 		"men": men, "enemies": foes}
+
+
+func _tac_delta() -> Dictionary:
+	var out := {}
+	if tac == null:
+		return out
+	for k in tac.stats.keys():
+		out[k] = int(tac.stats[k]) - int(_base_tac.get(k, 0))
+	return out
 
 
 func _target(m):

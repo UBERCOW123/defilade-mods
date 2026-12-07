@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.7 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.8 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -16,6 +16,7 @@ extends Node
 # lib/wallshot.gd  bursts through thin walls at tracked enemies
 # lib/threat.gd    scores every tracked enemy (weapon, aim, fire, range, exposure)
 # lib/fire_control.gd  matches men to enemies by threat, overwatch, flank refocus
+# lib/tactics.gd   exposure, prone, crawl, unpin, counter-fire, casualty drill, spacing
 # lib/aar.gd       after-action numbers per engagement -> out/aar/
 #
 # Every Future Infantry man carries node metadata (fs_member, fs_index,
@@ -37,6 +38,7 @@ var wall = null
 var fc = null
 var threat = null
 var aar = null
+var tac = null
 var ov = null
 var shop = null
 var names = null
@@ -72,11 +74,12 @@ func _mod_init(a) -> void:
 	threat = _make("lib/threat.gd")
 	fc = _make("lib/fire_control.gd")
 	aar = _make("lib/aar.gd")
+	tac = _make("lib/tactics.gd")
 	ov = _make("lib/overlay.gd")
 	shop = _make("lib/shop.gd")
 	names = _make("lib/names.gd")
 	var card_script = api.load_script("lib/buy_card.gd")
-	if boost == null or link == null or wall == null or fc == null or threat == null or aar == null or ov == null or shop == null or names == null or card_script == null:
+	if boost == null or link == null or wall == null or fc == null or threat == null or aar == null or tac == null or ov == null or shop == null or names == null or card_script == null:
 		api.log_error("future_soldier: a helper script failed to compile; mod disabled.")
 		return
 	boost.setup(api, B.get("boost", {}), B.get("weapons", {}))
@@ -88,7 +91,10 @@ func _mod_init(a) -> void:
 	api.add_overlay(ov)
 	shop.setup(api, B.get("squad", {}), card_script, _order, _cancel)
 	names.setup(api, B.get("names", {}))
+	tac.setup(api, B.get("tactics", {}), link, threat, fc, wall)
+	fc.tac = tac
 	aar.setup(api, B.get("aar", {}), link, fc, wall, names)
+	aar.tac = tac
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
@@ -96,6 +102,7 @@ func _mod_init(a) -> void:
 	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
 	api.register_setting("fire_control", {"type": "bool", "label": "Datalink fire control (spread fire, flank refocus)", "default": true})
+	api.register_setting("tactics", {"type": "bool", "label": "Squad tactics (prone, counter-fire, unpin, casualty drill, spacing)", "default": true})
 	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -108,7 +115,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.7 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, after-action reports in out/aar.")
+	api.log_info("Future Infantry v0.8 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, after-action reports in out/aar.")
 
 
 func _mod_unload() -> void:
@@ -131,6 +138,12 @@ func _mod_unload() -> void:
 		wall.stop()
 	if link != null:
 		link.reset()
+
+
+# Quitting the game skips _mod_unload: close the open after-action report.
+func _exit_tree() -> void:
+	if aar != null:
+		aar.close("quit")
 
 
 func _make(rel: String):
@@ -202,6 +215,10 @@ func _process(delta: float) -> void:
 		fc.tick(delta, _fs_squads, _members)
 	else:
 		fc.reset()
+	if _is_true(api.get_setting("tactics", true)):
+		tac.tick(delta, _members)
+	else:
+		tac.reset()
 	if _is_true(api.get_setting("wallshots", true)):
 		wall.tick(delta, _members)
 	_aar_t -= delta
@@ -248,6 +265,8 @@ func _stand_down() -> void:
 		fc.reset()
 	if threat != null:
 		threat.reset()
+	if tac != null:
+		tac.reset()
 	if ov != null:
 		ov.release()
 	if wall != null:
@@ -263,6 +282,9 @@ func _hud_text() -> String:
 		link.count_src("eyes"), link.count_src("uav"), link.count_src("squad"), link.drones_linked]
 	if fc.top_text != "":
 		line += "  |  TOP: " + fc.top_text
+	var tline: String = tac.hud()
+	if tline != "":
+		line += "  |  " + tline
 	if fc.watching > 0:
 		line += "  |  watching %d" % fc.watching
 	if fc.flankers.size() > 0:

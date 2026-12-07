@@ -43,6 +43,7 @@ var api = null
 var B: Dictionary = {}
 var link = null
 var threat = null
+var tac = null      # tactics layer (lib/tactics.gd), set by main
 
 var tasks: Dictionary = {}      # member id -> {"m", "e", "until", "why"}  why: flank / watch / assign
 var flankers: Dictionary = {}   # enemy id -> {"e", "side", "dist"}
@@ -482,6 +483,8 @@ func _hold_aims(delta: float) -> void:
 		var e = tk["e"]
 		if tk["why"] == "assign" or not _alive(m) or not _alive(e) or _busy(m):
 			continue
+		if tac != null and tac.firing(m):
+			continue   # the tactics layer is aiming him (counter or cued fire)
 		var tr = link.tracks.get(e.get_instance_id())
 		if tr == null:
 			continue

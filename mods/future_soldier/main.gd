@@ -54,6 +54,8 @@ var _enemies: Array = []
 var _was_in_match := false
 var _pending: Dictionary = {}   # deploy waiting for a squad to appear: {"before", "t", "price"}
 var _units := 0                 # Future Infantry squads still alive (distinct fs_index)
+var _audit_t := 3.0
+var _time_scale_seen := 1.0
 
 
 func _mod_init(a) -> void:
@@ -96,7 +98,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.5 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
+	api.log_info("Future Infantry v0.5.1 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:
@@ -165,6 +167,10 @@ func _process(delta: float) -> void:
 	if _roster_t <= 0.0:
 		_roster_t = 0.5
 		_refresh_roster()
+	_audit_t -= delta
+	if _audit_t <= 0.0:
+		_audit_t = 5.0
+		_audit()
 	_check_pending()
 	_tick_queue(sdt)
 	_shop_t -= delta
@@ -267,6 +273,21 @@ func _refresh_roster() -> void:
 			_fs_squads.append(sq)
 	_units = units.size()
 	names.ensure(api.get_game(), _members)
+
+
+# Keeps the two kinds of troops apart: nobody outside Future Infantry may
+# carry the boost. Also notes a changed game speed (DefiladeSE's time-scale
+# slider speeds up everyone, which looks like faster soldiers).
+func _audit() -> void:
+	var ids := {}
+	var all: Array = api.get_soldiers()
+	for s in all:
+		if typeof(s) == TYPE_OBJECT and is_instance_valid(s) and s.has_meta(META_MEMBER):
+			ids[s.get_instance_id()] = true
+	boost.audit(all, ids)
+	if not is_equal_approx(Engine.time_scale, _time_scale_seen):
+		_time_scale_seen = Engine.time_scale
+		api.log_info("future_soldier: game time scale is now %.2fx" % Engine.time_scale)
 
 
 # v0.4 tagged the squad object; move those squads onto per-man tags.

@@ -1,120 +1,129 @@
-extends Control
+extends Button
 # The FUTURE INFANTRY card in the buy menu's Infantry tab.
 #
 # The game's cards come from fixed tool lists a mod can't extend, so this is
-# our own card placed beside them. It copies a real card's size and panel
-# style, shows the card art, price, lock reason, training progress and queue,
-# and emits buy (left click) / cancel (right click, last queued squad).
+# our own card placed beside them. It is built like the game's card (a
+# Button with an image, a training clock and a face, and the same fields:
+# label, cost, men, ok, why, state, progress, seconds...) so the game's own
+# UI look (sidebar._look: dress_card, update_card, draw_card, draw_clock)
+# styles and draws it exactly like its neighbours. If that look is missing,
+# the card draws a close copy itself.
+#
+# Left click emits buy, right click emits cancel (last queued squad).
 
 signal buy
 signal cancel
 
-var _bg := Panel.new()
-var _tex := TextureRect.new()
-var _shade := ColorRect.new()
-var _bar := ColorRect.new()
-var _title := Label.new()
-var _price := Label.new()
-var _status := Label.new()
-var _count := Label.new()
-var _hover := false
+# Same fields as the game's card (rts_sidebar ProductionCard), read by the look.
+var tool := 67               # rifle squad: closest stock card, used only for styling
+var has_queue := true
+var label := ""
+var cost := 0
+var men := 9
+var texture = null
+var ok := true
+var why := ""
+var short_supply := false
+var state := "ready"
+var queued_count := 0
+var is_front := false
+var running := false
+var progress := 0.0
+var seconds := 0
+var roll := ""
+var current_words := ""
+var is_unit := true
+var men_line := ""
+var _image: TextureRect = null
+var _clock: Control = null
+var _face: Control = null
+var _look = null
+var _sig: Array = []
+
+var _native := false         # drawn by the game's look
+var _note := ""
+var _count := ""             # "1/3" for the tooltip
 
 
-func build(texture, title: String, note: String, min_size: Vector2, panel_style) -> void:
+func build(tex, title: String, note: String, look, ref_card) -> void:
 	name = "FutureInfantryCard"
-	custom_minimum_size = min_size
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	label = title
+	texture = tex
+	_note = note
 	tooltip_text = note
+	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	clip_contents = true
+	if ref_card != null:
+		custom_minimum_size = ref_card.custom_minimum_size
+		size_flags_horizontal = ref_card.size_flags_horizontal
+		size_flags_vertical = ref_card.size_flags_vertical
+		if custom_minimum_size.y < 16.0:
+			custom_minimum_size.y = maxf(ref_card.size.y, 73.0)
 
-	if panel_style != null:
-		_bg.add_theme_stylebox_override("panel", panel_style)
-	_full(_bg)
+	_image = TextureRect.new()
+	_image.texture = tex
+	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_full(_image)
+	_clock = Control.new()
+	_full(_clock)
+	_face = Control.new()
+	_full(_face)
+	if ref_card != null:
+		_copy_child_layout(ref_card)
+	_clock.draw.connect(_draw_clock)
+	_face.draw.connect(_draw_face)
 
-	_tex.texture = texture
-	_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_full(_tex)
-	_tex.offset_left = 3
-	_tex.offset_top = 3
-	_tex.offset_right = -3
-	_tex.offset_bottom = -3
-
-	_shade.color = Color(0, 0, 0, 0.6)
-	_full(_shade)
-	_shade.visible = false
-
-	_bar.color = Color(0.35, 0.7, 1.0, 0.9)
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.anchor_left = 0.0
-	_bar.anchor_right = 0.0
-	_bar.anchor_top = 1.0
-	_bar.anchor_bottom = 1.0
-	_bar.offset_top = -5
-	add_child(_bar)
-
-	_label(_title, 13, Color(1, 1, 1))
-	_title.text = title
-	_title.anchor_left = 0.0
-	_title.anchor_right = 1.0
-	_title.anchor_top = 1.0
-	_title.anchor_bottom = 1.0
-	_title.offset_top = -24
-	_title.offset_bottom = -6
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-	_label(_price, 13, Color(1.0, 0.85, 0.45))
-	_price.anchor_left = 0.5
-	_price.anchor_right = 1.0
-	_price.offset_right = -6
-	_price.offset_top = 4
-	_price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-	_label(_count, 13, Color(0.55, 0.8, 1.0))
-	_count.offset_left = 6
-	_count.offset_top = 4
-
-	_label(_status, 12, Color(1, 1, 1))
-	_status.anchor_left = 0.0
-	_status.anchor_right = 1.0
-	_status.anchor_top = 0.5
-	_status.anchor_bottom = 0.5
-	_status.offset_top = -10
-	_status.offset_bottom = 10
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	mouse_entered.connect(_on_enter)
-	mouse_exited.connect(_on_exit)
+	_look = look
+	_native = look != null and typeof(look) == TYPE_OBJECT and look.has_method("draw_card")
+	if _native and look.has_method("dress_card"):
+		look.dress_card(self)
+	if not _native:
+		_fallback_style(ref_card)
+	mouse_entered.connect(_restyle)
+	mouse_exited.connect(_restyle)
 
 
-func set_texture(texture) -> void:
-	_tex.texture = texture
+func uses_game_look() -> bool:
+	return _native
+
+
+func set_texture(tex) -> void:
+	texture = tex
+	_image.texture = tex
 
 
 # locked: reason text, "" when buyable. progress: 0..1 of the squad training
 # now, < 0 when nothing trains. queued: squads paid for and waiting.
-func set_state(price: int, affordable: bool, locked: String, progress: float, secs_left: int, queued: int, active: int, cap: int) -> void:
-	_price.text = str(price)
-	_price.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45) if affordable else Color(1.0, 0.35, 0.3))
-	_count.text = "%d/%d" % [active + queued, cap]
-	var status := ""
-	var dim := false
+func set_state(price: int, affordable: bool, locked: String, p: float, secs_left: int, queued: int, active: int, cap: int) -> void:
+	cost = price
+	running = p >= 0.0
+	progress = clampf(p, 0.0, 1.0) if running else 0.0
+	seconds = secs_left
+	queued_count = queued
+	short_supply = false
+	why = ""
 	if locked != "":
-		status = locked.to_upper()
-		dim = true
-	elif progress >= 0.0:
-		status = "TRAINING %ds" % secs_left
-		if queued > 1:
-			status += "  x%d" % queued
-	elif active + queued >= cap:
-		status = "LIMIT REACHED"
-		dim = true
-	_status.text = status
-	_shade.visible = dim or progress >= 0.0
-	_bar.visible = progress >= 0.0
-	_bar.anchor_right = clampf(progress, 0.0, 1.0)
-	_tint()
+		ok = false
+		why = locked.to_upper()
+		state = "locked"
+	elif active + queued >= cap and not running:
+		ok = false
+		why = "LIMIT %d/%d" % [active + queued, cap]
+		state = "ready"
+	else:
+		ok = affordable
+		state = "training" if running else "ready"
+	_count = "%d/%d" % [active + queued, cap]
+	var sig := [cost, ok, why, state, running, snappedf(progress, 0.01), seconds, queued_count, _count]
+	if sig == _sig:
+		return
+	_sig = sig
+	tooltip_text = "%s\n\nFuture Infantry squads: %s" % [_note, _count]
+	if running:
+		tooltip_text += "\nTraining: %d s left%s" % [seconds, ("  (+%d queued)" % (queued_count - 1)) if queued_count > 1 else ""]
+	_restyle()
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -127,18 +136,79 @@ func _gui_input(e: InputEvent) -> void:
 			accept_event()
 
 
-func _on_enter() -> void:
-	_hover = true
-	_tint()
+func _restyle() -> void:
+	if _native and _look.has_method("update_card"):
+		_look.update_card(self)
+	elif not _native:
+		modulate = Color(1.12, 1.12, 1.12) if is_hovered() else Color(1, 1, 1)
+		_image.modulate = Color(1, 1, 1) if ok or running else Color(0.55, 0.55, 0.55)
+	_face.queue_redraw()
+	_clock.queue_redraw()
 
 
-func _on_exit() -> void:
-	_hover = false
-	_tint()
+func _draw_face() -> void:
+	if _native:
+		_look.draw_card(_face, self)
+		return
+	# Fallback copy of the game's card face: cost and men along the top,
+	# the name in small spaced capitals at the bottom left.
+	var f: Font = get_theme_default_font()
+	var w: float = _face.size.x
+	var h: float = _face.size.y
+	var top := Color(1, 1, 1) if ok else Color(1.0, 0.62, 0.25)
+	_face.draw_string_outline(f, Vector2(6, 15), _thousands(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+	_face.draw_string(f, Vector2(6, 15), _thousands(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, top)
+	_face.draw_string_outline(f, Vector2(0, 15), "%d" % men, HORIZONTAL_ALIGNMENT_RIGHT, w - 6, 13, 4, Color(0, 0, 0, 0.8))
+	_face.draw_string(f, Vector2(0, 15), "%d" % men, HORIZONTAL_ALIGNMENT_RIGHT, w - 6, 13, Color(1, 1, 1))
+	var word := why if why != "" else label
+	var col := Color(0.72, 0.74, 0.76) if why == "" else Color(1.0, 0.62, 0.25)
+	_face.draw_string_outline(f, Vector2(6, h - 6), word, HORIZONTAL_ALIGNMENT_LEFT, w - 10, 9, 3, Color(0, 0, 0, 0.85))
+	_face.draw_string(f, Vector2(6, h - 6), word, HORIZONTAL_ALIGNMENT_LEFT, w - 10, 9, col)
 
 
-func _tint() -> void:
-	modulate = Color(1.15, 1.15, 1.15) if _hover else Color(1, 1, 1)
+func _draw_clock() -> void:
+	if not running:
+		return
+	if _native and _look.has_method("draw_clock"):
+		_look.draw_clock(_clock, progress, queued_count > 0, running)
+		return
+	var r := Rect2(Vector2.ZERO, _clock.size)
+	_clock.draw_rect(r, Color(0, 0, 0, 0.45))
+	_clock.draw_rect(Rect2(0, r.size.y - 3, r.size.x * progress, 3), Color(0.9, 0.9, 0.9, 0.9))
+	var f: Font = get_theme_default_font()
+	_clock.draw_string(f, Vector2(0, r.size.y * 0.5 + 5), "%ds" % seconds, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, Color(1, 1, 1))
+
+
+# Same offsets for image/clock/face as the game card's own children.
+func _copy_child_layout(ref) -> void:
+	var mine := [_image, _clock, _face]
+	var i := 0
+	for c in ref.get_children():
+		if i >= mine.size():
+			break
+		if not (c is Control):
+			continue
+		var m = mine[i]
+		m.anchor_left = c.anchor_left
+		m.anchor_top = c.anchor_top
+		m.anchor_right = c.anchor_right
+		m.anchor_bottom = c.anchor_bottom
+		m.offset_left = c.offset_left
+		m.offset_top = c.offset_top
+		m.offset_right = c.offset_right
+		m.offset_bottom = c.offset_bottom
+		if c is TextureRect and m is TextureRect:
+			m.expand_mode = c.expand_mode
+			m.stretch_mode = c.stretch_mode
+		i += 1
+
+
+func _fallback_style(ref) -> void:
+	if ref == null:
+		return
+	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
+		if ref.has_theme_stylebox(s):
+			add_theme_stylebox_override(s, ref.get_theme_stylebox(s))
 
 
 func _full(c: Control) -> void:
@@ -147,10 +217,10 @@ func _full(c: Control) -> void:
 	add_child(c)
 
 
-func _label(l: Label, size: int, col: Color) -> void:
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
-	l.add_theme_constant_override("outline_size", 5)
-	add_child(l)
+func _thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if n < 0 else "") + s + out

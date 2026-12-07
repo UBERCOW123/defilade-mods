@@ -22,6 +22,7 @@ var _men: Dictionary = {}   # instance id -> soldier body
 # id -> {"b", "cls", "range", "far": {k: v}, "close": {k: v}, "on": bool}
 var _modes: Dictionary = {}
 var _mode_t := 0.0
+var _clones: Dictionary = {}   # instance ids of our class copies
 
 
 func setup(a, balance: Dictionary, weapons: Dictionary) -> void:
@@ -88,6 +89,32 @@ func restore_all() -> void:
 	_modes.clear()
 
 
+# Proof that the boost stays on Future Infantry: any soldier that is NOT a
+# member but carries our class copy or markers is put back to normal and
+# logged. Returns how many were fixed.
+func audit(soldiers: Array, member_ids: Dictionary) -> int:
+	var fixed := 0
+	for s in soldiers:
+		if typeof(s) != TYPE_OBJECT or not is_instance_valid(s) or member_ids.has(s.get_instance_id()):
+			continue
+		var c = s.get("cls")
+		var ours: bool = s.has_meta(META_BOOSTED) or s.has_meta(META_ORIG_CLS)
+		if typeof(c) == TYPE_OBJECT and c != null and _clones.has(c.get_instance_id()):
+			ours = true
+		if not ours:
+			continue
+		fixed += 1
+		if s.has_meta(META_ORIG_CLS):
+			s.set("cls", s.get_meta(META_ORIG_CLS))
+		for m in [META_ORIG_CLS, META_ORIG_BRAIN, META_BOOSTED, META_KIT, META_WEAPON, META_PREF, META_COVER]:
+			if s.has_meta(m):
+				s.remove_meta(m)
+		_men.erase(s.get_instance_id())
+	if fixed > 0:
+		api.log_warn("future_soldier: audit found %d non-Future-Infantry soldier(s) with the boost; restored." % fixed)
+	return fixed
+
+
 func count() -> int:
 	return _men.size()
 
@@ -123,6 +150,7 @@ func _boost_class(body) -> void:
 		elif typeof(v) == TYPE_FLOAT:
 			c.set(k, v + float(add[k]))
 	body.set("cls", c)
+	_clones[c.get_instance_id()] = true
 	_setup_modes(body, c, prof)
 
 

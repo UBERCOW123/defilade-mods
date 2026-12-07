@@ -21,6 +21,7 @@ var _on_cancel: Callable
 var _diag_done := false
 var _art_done := false
 var _remade := 0
+var _look_logged := false
 
 
 func setup(a, squad_cfg: Dictionary, card_script, buy_cb: Callable, cancel_cb: Callable) -> void:
@@ -80,25 +81,21 @@ func sidebar(g):
 func _make(sb, grid) -> void:
 	var sib = null
 	for c in grid.get_children():
-		if c is Control and not is_same(c, card):
+		if c is Button and not is_same(c, card) and typeof(c.get("label")) == TYPE_STRING:
 			sib = c
 			break
-	var size := Vector2(136, 96)
-	var style = null
-	if sib != null:
-		var s: Vector2 = sib.size
-		var m: Vector2 = sib.get_combined_minimum_size()
-		size = Vector2(maxf(s.x, m.x), maxf(s.y, m.y))
-		if size.x < 16.0 or size.y < 16.0:
-			size = Vector2(136, 96)
-		if sib.has_theme_stylebox("panel"):
-			style = sib.get_theme_stylebox("panel")
 	if not _diag_done:
 		_diagnose(grid, sib)
+	var look = sb.get("_look")
+	if (look == null or typeof(look) != TYPE_OBJECT) and sib != null:
+		look = sib.get("_look")
 	card = _card_script.new()
-	card.build(_art(sb), str(C.get("card_title", "FUTURE INFANTRY")), str(C.get("card_note", "")), size, style)
+	card.build(_art(sb), str(C.get("card_title", "FUTURE INFANTRY")), str(C.get("card_note", "")), look, sib)
 	card.buy.connect(_on_buy)
 	card.cancel.connect(_on_cancel)
+	if not _look_logged:
+		_look_logged = true
+		api.log_info("future_soldier: buy card drawn by %s" % ("the game's card look" if card.uses_game_look() else "the mod (game look not found)"))
 	var parent = grid.get_parent()
 	if parent is Container and not (parent is ScrollContainer):
 		holder = GridContainer.new()

@@ -33,7 +33,7 @@ Nine men, deployed together as one squad.
 | Automatic riflemen | 2 | **M250** | Covering fire. Keep the enemy's heads down on the main front; first onto overwatch posts. |
 | Riflemen (pushers) | 3 | **M8 carbine** | Fight at close and medium range; the men who move forward. |
 | Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switch to full auto when the enemy gets close. |
-| Grenadier | 1 | **M8 carbine + precision launcher** | Airbursts over trenches and behind cover, breaches walls, shoots down helicopters and closing drones. 12 rounds; see [The grenadier](#the-grenadier). |
+| Grenadier | 1 | **MCX light carbine + precision launcher** | Airbursts over trenches and behind cover, breaches walls, shoots down helicopters and closing drones. 12 rounds; see [The grenadier](#the-grenadier). |
 | Drone operator | 1 | **M8 carbine** | Three heat-homing strike drones, launched from cover at vehicles the datalink has spotted (see below). |
 
 Every weapon is suppressed (see [Suppressors](#suppressors)).
@@ -291,6 +291,14 @@ between cover, peeking, grenades, bounding and suppressing.
 
 ## The grenadier
 
+His rifle is the lightest gun we could justify: a **SIG MCX Rattler** PDW in
+.300 Blackout. It has a 5.5 in barrel, a folding stock and weighs about 2.6 kg
+empty, against about 3.9 kg for a 6.8 mm carbine. He carries the launcher and
+its rounds, so the rifle is only for close defence. Its effective range is
+about 300 m, against 425 m for the stock M4. The game has no SMG or light
+carbine, so the mod adds this profile (`weapons.MCX`, given to the grenadier
+by `boost.role_weapon`).
+
 The grenadier is the squad's answer to enemies it can see but can't hit.
 Rifles lose to defilade: men lying in a trench, behind a wall or at a window
 only show themselves briefly. His laser-ranged airburst launcher reaches
@@ -416,39 +424,41 @@ Switching a posture off hands the men back to the game's own squad AI.
 A man whose post hasn't given him sight of a live enemy for 12 s, while
 live enemies are in range, leaves it for a better one.
 
-### Assaults: the game's assault plays come first
+### Assaults: every move is a play
 
-The ASSAULT row in the game's order bar holds 14 plays. The two used most are
-**DEFAULT ASSAULT**, which goes where you click unless it meets contact, and
-**AUTO**, which picks a play from the enemy and the ground. The others include
-squad assault, pincer, frontal, smoke, trench, house, bunker, infiltrate,
-assault through, support by fire, and round the left or right.
+In the game, every move order is a play from the ASSAULT row. **DEFAULT
+ASSAULT** is the plain "go there": the men go where you click unless they
+meet contact. **AUTO** picks the recommended play from the enemy and the
+ground. The others are squad assault, pincer, frontal, smoke, trench, house,
+bunker, infiltrate, assault through, support by fire, and round the left or
+right.
 
 A play runs in phases: win the firefight, smoke, round the flank, rushes,
 grenades, assault through, the base comes through, and all-round watch. It
-splits the squad into elements and sends its guns to a base of fire. Its
-smoke and rushes are its own. While it runs, the squad's order keeps
-switching between MOVE and HOLD as the play moves its elements.
+splits the squad into elements, sends its guns to a base of fire, and throws
+its own smoke.
 
-So while a play runs, Future Infantry **stays out of the way**:
+So the play moves the men, and Future Infantry helps them fight:
 
-- **Posture** lets go of every post and doesn't throw smoke for the play's
-  moves. The panel shows the play and its phase.
-- **Tactics** doesn't move men to other cover or crawl them away. It still
-  drops men prone under fire. It still lifts a man's suppression once the
-  enemy firing at him is countered, so the play's rushes can go.
-- **Fire control and the fire plan** keep working. They are how the squad
-  "wins the firefight": the datalink feeds the play's contact list, and the
-  men's fire is spread over the enemy.
+- **While a play is moving or fighting,** posture holds no posts and throws
+  no smoke, and tactics doesn't move men to other cover or crawl them away.
+  Tactics still drops men prone under fire. It still lifts a man's
+  suppression once the enemy firing at him is countered, so the play's
+  rushes can go. Fire control, the fire plan and the datalink keep working:
+  that's our part of "win the firefight". The panel shows the play and its
+  phase.
+- **Once the play has taken the ground** (its all-round-watch phase), or no
+  play is running, posture takes over. AUTO, overwatch, standoff and garrison
+  place the men to hold what they took.
 
-A bare SUPPRESS or FLANK order, with no play running, gets our own base of
-fire when AUTO or OVERWATCH is on. The gun team (M250s and M7s) stays back on
-posts that see the enemy, never firing through its own assaulting men, and
-moves up once the assault is 90 m ahead.
+If the squad has an attack order with no play behind it, the gun team
+(M250s and M7s) stays back as a base of fire when AUTO or OVERWATCH is on.
+It never fires through its own assaulting men, and moves up once the assault
+is 90 m ahead.
 
 Why: in the second push on 7 December, AUTO's standoff posts and smoke moves
-ran on top of the game's assault. Every step the play took looked like a new
-move order, which released posts, threw smoke and posted men 70 m back. The
+ran on top of the play. Every step the play took looked like a new move
+order, which released posts, threw smoke and posted men 70 m back. The
 distance never got below about 75 m.
 
 ## Suppressors

@@ -35,8 +35,13 @@ func setup(a, balance: Dictionary, weapons: Dictionary) -> void:
 	W = weapons
 
 
-# Weapon profile name for a soldier_class kind ("" = keep the stock gun).
-func weapon_for(kind: int) -> String:
+# Weapon profile name for a man: his role first (role_weapon, e.g. the
+# grenadier's light carbine), else his soldier_class kind ("" = stock gun).
+func weapon_for(kind: int, role: String = "") -> String:
+	var rmap: Dictionary = B.get("role_weapon", {})
+	var rw = rmap.get(role, "")
+	if role != "" and W.has(str(rw)):
+		return str(rw)
 	var map: Dictionary = B.get("kind_weapon", {})
 	var w = map.get(str(kind), "")
 	return str(w) if W.has(str(w)) else ""
@@ -151,7 +156,7 @@ func _boost_class(body) -> void:
 	if c == null:
 		api.log_warn("future_soldier: could not copy soldier_class for %s" % body.name)
 		return
-	var wname := weapon_for(int(c.get("kind")))
+	var wname := weapon_for(int(c.get("kind")), str(body.get_meta("fs_role", "")))
 	var prof: Dictionary = W[wname] if wname != "" else {}
 	for k in prof.keys():
 		if not str(k).begins_with("_"):
@@ -243,7 +248,7 @@ func _give_kit(body) -> void:
 	var c = body.get("cls")
 	if c == null:
 		return
-	var wname := weapon_for(int(c.get("kind")))
+	var wname := weapon_for(int(c.get("kind")), str(body.get_meta("fs_role", "")))
 	if wname == "" or str(body.get_meta(META_WEAPON, "")) == wname:
 		return
 	body.set_meta(META_WEAPON, wname)

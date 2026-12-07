@@ -667,7 +667,15 @@ func play_of(sq):
 	var a = sq.get("assault")
 	if typeof(a) != TYPE_OBJECT or a == null or not a.has_method("active"):
 		return null
-	return a if _b(a.active()) else null
+	if not _b(a.active()):
+		return null
+	# Every move in the game is a play (DEFAULT ASSAULT is the plain "go
+	# there"). Once the play has taken the ground and is only watching
+	# (CONSOLIDATE, "ALL-ROUND WATCH"), posture may place the men.
+	var ph = a.get("phase")
+	if typeof(ph) == TYPE_INT and int(ph) in [8]:
+		return null
+	return a
 
 
 func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictionary) -> void:

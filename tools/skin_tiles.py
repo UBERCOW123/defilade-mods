@@ -5,6 +5,17 @@ the edits back.
     python -I tools/skin_tiles.py paste    # *_edit.png -> mods/future_soldier/textures/
     python -I tools/skin_tiles.py guns     # rifle tile, mask, wireframe, side views
     python -I tools/skin_tiles.py paste_guns   # rifle[_M8|_M7|_MCX]_edit.png -> textures/future_rifle_*.png
+    python -I tools/skin_tiles.py align RAW TILE [x0,y0,x1,y1 ...]
+                                           # fit an AI output onto its tile -> TILE_edit.png
+                                           # (boxes, in RAW pixels: watermarks to paint out)
+
+align
+    Image tools return the edit at their own size and aspect (1024x1024,
+    1280x720, ...) and often shift it a little. This fits it back: edge
+    maps of both images are matched over a range of x/y scales and offsets
+    (normalised cross-correlation), and the best fit is cropped to the
+    tile's exact size. Boxes given after TILE are inpainted first (text and
+    watermarks); anything the edit does not cover keeps the tile's pixels.
 
 guns
     The game draws every US rifle on two models that share one texture area:
@@ -426,5 +437,57 @@ def paste_guns():
         print("no rifle_*_edit.png in", GUN_DIR)
 
 
+def _edges(a):
+    import cv2
+    g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    e = cv2.magnitude(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
+    return cv2.GaussianBlur(e, (0, 0), 2.0)
+
+
+def align():
+    import cv2
+    raw_p, tile_p = Path(sys.argv[2]), Path(sys.argv[3])
+    raw = np.array(Image.open(raw_p).convert("RGB"))
+    tile = np.array(Image.open(tile_p).convert("RGB"))
+    for b in sys.argv[4:]:
+        x0, y0, x1, y1 = (int(v) for v in b.split(","))
+        m = np.zeros(raw.shape[:2], np.uint8)
+        m[y0:y1, x0:x1] = 255
+        raw = cv2.inpaint(raw, m, 9, cv2.INPAINT_TELEA)
+    th, tw = tile.shape[:2]
+    pad = max(th, tw) // 12
+    te = _edges(tile)
+
+    def fit(sx, sy, k):
+        # score of RAW scaled so the tile maps to (sx, sy) of its size; k = work scale
+        r = cv2.resize(raw, (round(tw * sx * k), round(th * sy * k)), interpolation=cv2.INTER_AREA)
+        r = cv2.copyMakeBorder(r, round(pad * k), round(pad * k), round(pad * k), round(pad * k), cv2.BORDER_REPLICATE)
+        t = cv2.resize(te, (round(tw * k), round(th * k)), interpolation=cv2.INTER_AREA)
+        res = cv2.matchTemplate(_edges(r), t, cv2.TM_CCOEFF_NORMED)
+        _, v, _, loc = cv2.minMaxLoc(res)
+        return v, loc, r
+
+    best = (-1, 1, 1)
+    for sx in np.arange(0.88, 1.18, 0.02):
+        for sy in np.arange(0.88, 1.18, 0.02):
+            v = fit(sx, sy, 0.35)[0]
+            if v > best[0]:
+                best = (v, sx, sy)
+    _, bx, by = best
+    for sx in np.arange(bx - 0.02, bx + 0.021, 0.005):
+        for sy in np.arange(by - 0.02, by + 0.021, 0.005):
+            v = fit(sx, sy, 0.6)[0]
+            if v > best[0]:
+                best = (v, sx, sy)
+    _, bx, by = best
+    v, (lx, ly), r = fit(bx, by, 1.0)
+    out = r[ly:ly + th, lx:lx + tw]
+    plain = float(cv2.matchTemplate(_edges(cv2.resize(raw, (tw, th))), te, cv2.TM_CCOEFF_NORMED)[0, 0])
+    dst = tile_p.with_name(tile_p.stem + "_edit.png")
+    Image.fromarray(out).save(dst)
+    print(f"{raw_p.name} -> {dst.name}: scale {bx:.3f} x {by:.3f}, offset {lx - pad},{ly - pad}; "
+          f"edge match {v:.2f} (plain resize {plain:.2f})")
+
+
 if __name__ == "__main__":
-    {"cut": cut, "paste": paste, "guns": guns, "paste_guns": paste_guns}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()
+    {"cut": cut, "paste": paste, "guns": guns, "paste_guns": paste_guns, "align": align}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()

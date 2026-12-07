@@ -74,7 +74,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Soldier v0.2 ready: Insert = deploy squad, F6 = datalink overlay.")
+	api.log_info("Future Soldier v0.3 ready: Insert = deploy squad, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:

@@ -2,64 +2,103 @@
   "squad": {
     "price": 520,
     "max_active": 3,
-    "kinds": [0, 0, 0, 0, 0, 0, 2, 2, 1],
-    "_kinds_note": "6x M7 riflemen, 2x M8, 1x M250 LMG. soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. Each kind gets the weapon in boost.kind_weapon."
+    "kinds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      2,
+      1
+    ],
+    "_kinds_note": "6x M8 carbine (rifleman body), 2x M7 rifle (marksman body: scoped, hangs further back), 1x M250 (gunner body). soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. Each kind gets the weapon in boost.kind_weapon."
   },
   "weapons": {
-    "M7": {
-      "_note": "XM7/M7 (SIG MCX Spear), 6.8x51 mm, 20-round mags. Slower, heavier hitting than the stock 5.56 rifle (dmg 15, 0.115 s, 30 rds).",
-      "damage": 24.0,
-      "fire_interval": 0.16,
+    "M8": {
+      "_note": "M8 carbine: short-barrel M7, 6.8x51 mm, 20-round mags. The squad's standard rifle (M4 replacement); prefers close range. Stock 5.56 rifle: dmg 15, 0.115 s, 30 rds.",
+      "damage": 22.0,
+      "fire_interval": 0.14,
       "mag_size": 20,
       "mags": 10,
-      "reload_time": 2.5,
-      "burst_lo": 2,
-      "burst_hi": 4,
-      "recoil": 0.42,
+      "reload_time": 2.4,
+      "burst_lo": 3,
+      "burst_hi": 5,
+      "recoil": 0.45,
       "muzzle_energy": 2.6,
-      "suppression_weight": 1.3
+      "suppression_weight": 1.3,
+      "ideal_range": 18.0,
+      "sight_range": 85.0,
+      "pref_range_m": 20.0
     },
-    "M8": {
-      "_note": "PLACEHOLDER designated-marksman 6.8 mm rifle on the marksman body (stock marksman: dmg 58, 1.6 s, 5 rds). Replace once M8 is defined.",
-      "damage": 40.0,
-      "fire_interval": 0.45,
+    "M7": {
+      "_note": "M7 rifle: 6.8x51 mm, 20-round mags, XM157 optic. Prefers longer range with slower aimed fire; goes full auto inside close.range_m.",
+      "damage": 26.0,
+      "fire_interval": 0.32,
       "mag_size": 20,
-      "mags": 8,
-      "reload_time": 2.8,
+      "mags": 9,
+      "reload_time": 2.6,
       "burst_lo": 1,
       "burst_hi": 3,
       "recoil": 0.5,
-      "muzzle_energy": 3.0
+      "muzzle_energy": 2.9,
+      "suppression_weight": 1.4,
+      "ideal_range": 40.0,
+      "sight_range": 110.0,
+      "pref_range_m": 45.0,
+      "close": {
+        "range_m": 25.0,
+        "fire_interval": 0.12,
+        "burst_lo": 3,
+        "burst_hi": 6,
+        "spread_k": 1.5
+      }
     },
     "M250": {
-      "_note": "XM250/M250 6.8 mm belt-fed automatic rifle (stock LMG: dmg 16.8, 0.075 s, 100 rds x 12).",
+      "_note": "M250 6.8 mm belt-fed automatic rifle. Covering fire: long bursts, heavy suppression; kept on the main front by fire control. Stock LMG: dmg 16.8, 0.075 s, 100 rds x 12.",
       "damage": 24.0,
       "fire_interval": 0.09,
       "mag_size": 100,
       "mags": 6,
       "reload_time": 5.5,
-      "burst_lo": 6,
-      "burst_hi": 12,
+      "burst_lo": 8,
+      "burst_hi": 14,
       "recoil": 1.1,
       "muzzle_energy": 3.6,
-      "suppression_weight": 2.8
+      "suppression_weight": 3.0,
+      "ideal_range": 35.0,
+      "sight_range": 110.0,
+      "pref_range_m": 40.0,
+      "covering_fire": true
     }
   },
   "boost": {
-    "kind_weapon": { "0": "M7", "1": "M250", "2": "M8" },
-    "_order": "weapon values are set first, then class_mult (XM157 fire control, training) scales them",
+    "kind_weapon": {
+      "0": "M8",
+      "1": "M250",
+      "2": "M7"
+    },
+    "_order": "weapon values are set first (incl. ideal/sight range), then class_mult (XM157 fire control, training) scales them",
     "class_mult": {
       "spread": 0.35,
       "settle_time": 0.5,
-      "recoil": 0.5,
-      "sight_range": 1.35,
-      "ideal_range": 1.5
+      "recoil": 0.5
     },
-    "class_add": { "grenades": 1 },
+    "class_add": {
+      "grenades": 1
+    },
     "hp_mult": 1.25,
-    "brain_mult": { "reaction": 0.5, "aggression": 1.1 },
-    "brain_min": { "reaction": 0.12 },
-    "brain_set": { "discipline": 1.0 },
+    "brain_mult": {
+      "reaction": 0.5,
+      "aggression": 1.1
+    },
+    "brain_min": {
+      "reaction": 0.12
+    },
+    "brain_set": {
+      "discipline": 1.0
+    },
     "suppression_keep_per_s": 0.35,
     "_note": "No move_scale change: normal infantry speed. reaction looks like a delay in seconds (0.29-0.46 seen), so lower = faster."
   },
@@ -102,10 +141,35 @@
     "box_alpha": 0.14,
     "edge_alpha": 0.85,
     "box_grey": 0.72,
-    "friend_limb": [0.25, 0.62, 1.0, 0.95],
-    "enemy_limb": [1.0, 0.22, 0.16, 0.95],
-    "flank_limb": [1.0, 0.68, 0.1, 0.95],
-    "task_line": [1.0, 0.68, 0.1, 0.55],
-    "xray_tint": [1.0, 0.25, 0.2, 0.6]
+    "friend_limb": [
+      0.25,
+      0.62,
+      1.0,
+      0.95
+    ],
+    "enemy_limb": [
+      1.0,
+      0.22,
+      0.16,
+      0.95
+    ],
+    "flank_limb": [
+      1.0,
+      0.68,
+      0.1,
+      0.95
+    ],
+    "task_line": [
+      1.0,
+      0.68,
+      0.1,
+      0.55
+    ],
+    "xray_tint": [
+      1.0,
+      0.25,
+      0.2,
+      0.6
+    ]
   }
 }

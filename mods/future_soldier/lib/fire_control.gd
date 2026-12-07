@@ -12,6 +12,11 @@ extends RefCounted
 # 3. Spread fire: no more than max_per_target men on one enemy; extras move
 #    to the least-engaged enemy they can see, held for hold_s.
 #
+# Weapon preferences (balance.json weapons.*.pref_range_m, set on each man by
+# boost.gd as metadata) break ties: M8 carbines take the close flankers and
+# close targets, M7s the far ones. The M250 (covering_fire) is never moved:
+# it keeps suppressing the main front.
+#
 # Tasks are put on the brain with _adopt_target() and re-asserted while held,
 # because the brain's own target picking may pull a man back.
 
@@ -205,15 +210,15 @@ func _flank_picks(men: Array, vis: Dictionary, e, n: int) -> Array:
 		var tk = tasks.get(m.get_instance_id())
 		if tk != null and tk["why"] == "flank":
 			continue
-		var c = m.get("cls")
-		var lmg: bool = c != null and int(c.get("kind")) == 1
 		var seen_list: Array = vis.get(m.get_instance_id(), [])
 		var sees := seen_list.has(e)
-		# score: can see it first, LMG last, then distance
-		var score: float = m.global_position.distance_to(e.global_position)
+		# score: can see it first, covering gunner last, then fit to his
+		# preferred range, then distance
+		var dist: float = m.global_position.distance_to(e.global_position)
+		var score: float = dist + 2.0 * absf(dist - _pref(m))
 		if not sees:
 			score += 1000.0
-		if lmg:
+		if _covering(m):
 			score += 5000.0
 		pool.append([score, m])
 	pool.sort_custom(func(x, y): return x[0] < y[0])
@@ -233,6 +238,8 @@ func _spread(men: Array, vis: Dictionary) -> void:
 			var id: int = tg.get_instance_id()
 			count[id] = int(count.get(id, 0)) + 1
 	for m in men:
+		if _covering(m):
+			continue
 		var tk = tasks.get(m.get_instance_id())
 		if tk != null and tk["why"] == "flank":
 			continue
@@ -247,7 +254,7 @@ func _spread(men: Array, vis: Dictionary) -> void:
 			var n: int = int(count.get(e.get_instance_id(), 0))
 			if n >= cap:
 				continue
-			var score: float = n * 1000.0 + m.global_position.distance_to(e.global_position)
+			var score: float = n * 1000.0 + absf(m.global_position.distance_to(e.global_position) - _pref(m))
 			if score < best_score:
 				best_score = score
 				best = e
@@ -289,6 +296,14 @@ func _target(m):
 	if typeof(t) == TYPE_OBJECT and is_instance_valid(t):
 		return t
 	return null
+
+
+func _pref(m) -> float:
+	return float(m.get_meta("fs_pref_range", 30.0))
+
+
+func _covering(m) -> bool:
+	return bool(m.get_meta("fs_covering", false))
 
 
 func _sight(m) -> float:

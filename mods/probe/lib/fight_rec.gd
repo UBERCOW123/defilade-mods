@@ -22,6 +22,22 @@ extends RefCounted
 # Events: shots, hits, down/dead, target switches, reloads, joined/left,
 # tactic changes. Each Future Infantry squad's tactic/plan is sampled too.
 #
+# Added for the suppressor, drone and datalink work:
+#   enemy hearing  per enemy: _heard_at / _heard_dir, far_at / far_dir /
+#                  far_try, ears, and how many Future Infantry men are in his
+#                  contacts (kn), seen (kv) or from radio (kr). "heard" and
+#                  "far" events when those change, with the bearing error to
+#                  each Future Infantry man who fired in the last second.
+#   clocks         every frame (clk): ticks and the game's clock fields, to
+#                  tell which clock the brain's timestamps use
+#   drones         every second: every drone (game.drones + scout drones):
+#                  team, state, flying, battery, jammed, how much it sees, its
+#                  operator; drone_seen / drone_state events
+#   vehicles       every second: team, kind, hp, dead, helicopter, position,
+#                  and when each side last spotted it (seen_t)
+#   grenades       every frame: live grenades (game.grenades) and positions
+#   objects.json   all fields of the first drone, vehicle and grenade seen
+#
 # An automatic recording ends after QUIET_S with no live datalink ping, or
 # after MAX_S (a new one starts at once if the fight is still on). A manual
 # one ends on Page Down, after MAX_S, or when quiet.
@@ -54,6 +70,10 @@ var _samples := []
 var _events := []
 var _enemy_dumped := false
 var _save_t := 0.0
+var _frame_n := 0
+var _drone_last: Dictionary = {}  # drone id -> last state
+var _objs: Dictionary = {}        # "drone"/"vehicle"/"grenade" -> fields of the first one
+const CLOCK_KEYS := ["sim_time", "clock", "now", "match_time", "time", "elapsed", "_now", "game_time"]
 
 
 func seconds() -> float:
@@ -104,6 +124,9 @@ func start(a, reflect, out_dir: String, is_auto: bool) -> String:
 	_events = []
 	_enemy_dumped = false
 	_save_t = 0.0
+	_frame_n = 0
+	_drone_last.clear()
+	_objs.clear()
 	active = true
 	return ""
 
@@ -126,6 +149,8 @@ func tick(delta: float) -> bool:
 	if _save_t >= SAVE_S:
 		_save_t = 0.0
 		_save_all("in progress")
+		if not _objs.is_empty():
+			_save("objects.json", _objs)
 	_quiet = 0.0 if live > 0 else _quiet + dt
 	if _t >= MAX_S:
 		finish("max length")
@@ -195,6 +220,8 @@ func _sample() -> int:
 				if b != null:
 					ours.append(b)
 	var frame := {"t": snappedf(_t, 0.01), "men": {}}
+	_frame_n += 1
+	_world(frame, _frame_n % 5 == 1)
 	var now_ids := {}
 	var squads := {}
 	for b in ours:
@@ -324,6 +351,32 @@ func _state(b, side: String) -> Dictionary:
 		st["desp"] = _n(b.get("surrender"))
 		st["role"] = str(b.get_meta("fs_role", ""))
 		st["post"] = b.has_meta("fs_post")
+		var dop = b.get("drone_op")
+		st["drone"] = str(dop.get_instance_id()) if typeof(dop) == TYPE_OBJECT and dop != null and is_instance_valid(dop) else null
+	elif br != null:
+		st["ha"] = _n(br.get("_heard_at"))
+		st["hd"] = _v2(br.get("_heard_dir"))
+		st["fa"] = _n(br.get("far_at"))
+		st["fd"] = _v2(br.get("far_dir"))
+		st["ft"] = _n(br.get("far_try"))
+		st["ears"] = _n(br.get("ears"))
+		var kn := 0
+		var kv := 0
+		var kr := 0
+		var cs = br.get("contacts")
+		if typeof(cs) == TYPE_DICTIONARY:
+			for ck in cs:
+				var c = cs[ck]
+				var ce = c.get("enemy") if typeof(c) == TYPE_OBJECT and c != null else null
+				if typeof(ce) == TYPE_OBJECT and ce != null and is_instance_valid(ce) and ce.has_meta("fs_member"):
+					kn += 1
+					if _b(c.get("visible")):
+						kv += 1
+					if _b(c.get("from_radio")):
+						kr += 1
+		st["kn"] = kn
+		st["kv"] = kv
+		st["kr"] = kr
 	_events_for(id, st)
 	_last[id] = st
 	return st
@@ -350,8 +403,123 @@ func _events_for(id: int, st: Dictionary) -> void:
 		_events.append({"t": t, "id": id, "ev": "target", "from": prev["tgt"], "to": st["tgt"], "sees": st["sees"]})
 	if st["rel"] and not prev["rel"]:
 		_events.append({"t": t, "id": id, "ev": "reload"})
+	if st.has("ha") and st["ha"] != prev.get("ha"):
+		_events.append(_hear_ev(t, id, "heard", st.get("hd")))
+	if st.has("fa") and st["fa"] != prev.get("fa"):
+		_events.append(_hear_ev(t, id, "far", st.get("fd")))
 	if st.get("tac", "") != prev.get("tac", ""):
 		_events.append({"t": t, "id": id, "ev": "tac", "from": prev.get("tac", ""), "to": st.get("tac", "")})
+
+
+# A hearing event: the recorded bearing, and how far off it is from each
+# Future Infantry man who fired in the last second (smallest error first).
+func _hear_ev(t: float, id: int, kind: String, d) -> Dictionary:
+	var ev := {"t": t, "id": id, "ev": kind, "dir": d}
+	var me = _men.get(id)
+	if me == null or not is_instance_valid(me) or typeof(d) != TYPE_ARRAY:
+		return ev
+	var dv := Vector2(float(d[0]), float(d[1]))
+	var now_ms := Time.get_ticks_msec()
+	var best := []
+	for oid in _men:
+		var o = _men[oid]
+		if not is_instance_valid(o) or not o.has_meta("fs_member"):
+			continue
+		var ms = o.get("fired_ms")
+		if typeof(ms) != TYPE_INT or now_ms - int(ms) > 1000:
+			continue
+		var to: Vector3 = o.global_position - me.global_position
+		var tv := Vector2(to.x, to.z)
+		var err := 999.0
+		if dv.length() > 0.001 and tv.length() > 0.01:
+			err = rad_to_deg(absf(dv.angle_to(tv)))
+		best.append([snappedf(err, 0.1), snappedf(tv.length(), 0.1), str(oid), now_ms - int(ms)])
+	best.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	ev["shooters"] = best.slice(0, 3)   # [bearing error deg (999 = no bearing), distance m, id, ms since he fired]
+	return ev
+
+
+# Clocks and grenades every frame; drones and vehicles every second.
+func _world(frame: Dictionary, slow: bool) -> void:
+	var g = api.get_game()
+	if g == null:
+		return
+	var clk := {"ticks": snappedf(float(Time.get_ticks_msec()) / 1000.0, 0.001)}
+	for k in CLOCK_KEYS:
+		var v = g.get(k)
+		if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
+			clk[k] = _n(v)
+	frame["clk"] = clk
+	var gl = g.get("grenades")
+	if typeof(gl) == TYPE_ARRAY and not gl.is_empty():
+		var nades := []
+		for n in gl:
+			if typeof(n) == TYPE_OBJECT and n != null and is_instance_valid(n) and n is Node3D:
+				nades.append([str(n.get_instance_id()), _p3(n.global_position), _n(n.get("team"))])
+				_obj("grenade", n)
+		frame["nades"] = nades
+	if not slow:
+		return
+	var drones := {}
+	var all := []
+	var dl = g.get("drones")
+	if typeof(dl) == TYPE_ARRAY:
+		all.append_array(dl)
+	all.append_array(api.find_nodes_by_script("scout_drone"))
+	for d in all:
+		if typeof(d) != TYPE_OBJECT or d == null or not is_instance_valid(d) or not (d is Node3D):
+			continue
+		var did := str(d.get_instance_id())
+		if drones.has(did):
+			continue
+		_obj("drone", d)
+		var op = d.get("operator")
+		var sd = d.get("seen")
+		var st := {"team": _n(d.get("team")), "p": _p3(d.global_position), "state": _n(d.get("state")),
+			"fly": _b(d.call("flying")) if d.has_method("flying") else null,
+			"batt": _n(d.get("battery")), "jam": _b(d.get("jammed")), "live": _b(d.get("live")),
+			"seen": sd.size() if typeof(sd) == TYPE_DICTIONARY else null, "flights": _n(d.get("flights")),
+			"op": str(op.get_instance_id()) if typeof(op) == TYPE_OBJECT and op != null and is_instance_valid(op) else null,
+			"script": str(d.get_script().resource_path) if d.get_script() != null else ""}
+		drones[did] = st
+		var was = _drone_last.get(did)
+		if was == null:
+			_events.append({"t": frame["t"], "id": did, "ev": "drone_seen", "team": st["team"], "op": st["op"], "script": st["script"]})
+		elif was["state"] != st["state"] or was["fly"] != st["fly"]:
+			_events.append({"t": frame["t"], "id": did, "ev": "drone_state", "from": was["state"], "to": st["state"], "fly": st["fly"]})
+		_drone_last[did] = st
+	frame["drones"] = drones
+	var vehs := {}
+	var vl = g.get("vehicles")
+	if typeof(vl) == TYPE_ARRAY:
+		for v in vl:
+			if typeof(v) != TYPE_OBJECT or v == null or not is_instance_valid(v) or not (v is Node3D):
+				continue
+			_obj("vehicle", v)
+			var hv = v.get("heli")
+			var vs := {"team": _n(v.get("team")), "kind": _n(v.get("kind")), "hp": _n(v.get("hp")), "dead": _b(v.get("dead")),
+				"heli": typeof(hv) == TYPE_OBJECT and hv != null, "p": _p3(v.global_position)}
+			if v.has_method("seen_t"):
+				vs["seen_us"] = _n(v.seen_t(_team))
+				vs["seen_them"] = _n(v.seen_t(1 if _team == 0 else 0))
+			vehs[str(v.get_instance_id())] = vs
+	frame["vehicles"] = vehs
+
+
+func _obj(kind: String, o) -> void:
+	if _objs.has(kind):
+		return
+	_objs[kind] = {"script": str(o.get_script().resource_path) if o.get_script() != null else "", "class": o.get_class(), "fields": R.scalars(o)}
+
+
+func _p3(p: Vector3) -> Array:
+	return [snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(p.z, 0.1)]
+
+
+func _v2(v):
+	if typeof(v) != TYPE_VECTOR3:
+		return null
+	return [snappedf(v.x, 0.001), snappedf(v.z, 0.001)]
 
 
 func _squad_state(sq) -> Dictionary:

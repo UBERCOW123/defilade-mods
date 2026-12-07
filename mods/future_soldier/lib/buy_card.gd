@@ -13,6 +13,7 @@ extends Button
 
 signal buy
 signal cancel
+signal diag(text: String)
 
 # Same fields as the game's card (rts_sidebar ProductionCard), read by the look.
 var tool := 67               # rifle squad: closest stock card, used only for styling
@@ -43,6 +44,9 @@ var _sig: Array = []
 var _native := false         # drawn by the game's look
 var _note := ""
 var _count := ""             # "1/3" for the tooltip
+var _mod_text := false       # draw the text ourselves even with the game look
+var _diag_sent := false
+var _ref = null
 
 
 func build(tex, title: String, note: String, look, ref_card) -> void:
@@ -53,7 +57,8 @@ func build(tex, title: String, note: String, look, ref_card) -> void:
 	tooltip_text = note
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	clip_contents = true
+	clip_contents = false
+	_ref = ref_card
 	if ref_card != null:
 		custom_minimum_size = ref_card.custom_minimum_size
 		size_flags_horizontal = ref_card.size_flags_horizontal
@@ -147,23 +152,75 @@ func _restyle() -> void:
 
 
 func _draw_face() -> void:
-	if _native:
+	if not _diag_sent and _face.size.x > 1.0:
+		_send_diag()
+	if _native and not _mod_text:
 		_look.draw_card(_face, self)
 		return
-	# Fallback copy of the game's card face: cost and men along the top,
-	# the name in small spaced capitals at the bottom left.
-	var f: Font = get_theme_default_font()
+	# Our copy of the game's card face (as on RIFLE SQUAD): "275 [crates] 9
+	# [man]" along the top in white, the name in small spaced capitals at the
+	# bottom left. Uses the game's own font and man glyph when it can.
 	var w: float = _face.size.x
 	var h: float = _face.size.y
-	var top := Color(1, 1, 1) if ok else Color(1.0, 0.62, 0.25)
-	_face.draw_string_outline(f, Vector2(6, 15), _thousands(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	_face.draw_string(f, Vector2(6, 15), _thousands(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, top)
-	_face.draw_string_outline(f, Vector2(0, 15), "%d" % men, HORIZONTAL_ALIGNMENT_RIGHT, w - 6, 13, 4, Color(0, 0, 0, 0.8))
-	_face.draw_string(f, Vector2(0, 15), "%d" % men, HORIZONTAL_ALIGNMENT_RIGHT, w - 6, 13, Color(1, 1, 1))
+	var big: Font = _font(700, 14, 0.0, true)
+	var small: Font = _font(600, 10, 0.12, false)
+	var top := Color(1, 1, 1) if ok or running else Color(1.0, 0.62, 0.25)
+	var x := 6.0
+	var y := 17.0
+	var txt := _thousands(cost)
+	_text(big, Vector2(x, y), txt, 14, top)
+	x += big.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 4.0
+	_crates(Vector2(x, y - 9.0), top)
+	x += 14.0
+	txt = "%d" % men
+	_text(big, Vector2(x, y), txt, 14, Color(1, 1, 1))
+	x += big.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 3.0
+	if _native and _look.has_method("draw_man"):
+		_look.draw_man(_face, Vector2(x + 4.0, y), 11.0, Color(1, 1, 1))
+	else:
+		_man(Vector2(x + 4.0, y), Color(1, 1, 1))
 	var word := why if why != "" else label
-	var col := Color(0.72, 0.74, 0.76) if why == "" else Color(1.0, 0.62, 0.25)
-	_face.draw_string_outline(f, Vector2(6, h - 6), word, HORIZONTAL_ALIGNMENT_LEFT, w - 10, 9, 3, Color(0, 0, 0, 0.85))
-	_face.draw_string(f, Vector2(6, h - 6), word, HORIZONTAL_ALIGNMENT_LEFT, w - 10, 9, col)
+	var col := Color(0.62, 0.68, 0.74) if why == "" else Color(1.0, 0.62, 0.25)
+	_text(small, Vector2(6, h - 7), _spaced(word), 10, col, w - 10)
+
+
+func _font(weight: int, opsz: int, track: float, tnum: bool) -> Font:
+	if _native and _look.has_method("inter"):
+		var f = _look.inter(weight, opsz, track, tnum)
+		if f is Font:
+			return f
+	return get_theme_default_font()
+
+
+func _text(f: Font, at: Vector2, t: String, px: int, col: Color, width: float = -1.0) -> void:
+	_face.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, width, px, 4, Color(0, 0, 0, 0.75))
+	_face.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, width, px, col)
+
+
+# Letter spacing for the default font (the game's font is tracked already).
+func _spaced(t: String) -> String:
+	if _native and _look.has_method("inter"):
+		return t
+	var out := ""
+	for i in t.length():
+		out += t[i] + (" " if i < t.length() - 1 else "")
+	return out
+
+
+# Small stacked-crates glyph after the price.
+func _crates(o: Vector2, col: Color) -> void:
+	var sh := Color(0, 0, 0, 0.7)
+	for r in [Rect2(o + Vector2(0, 4), Vector2(5, 5)), Rect2(o + Vector2(5, 4), Vector2(5, 5)), Rect2(o + Vector2(2.5, -1), Vector2(5, 5))]:
+		_face.draw_rect(r.grow(1.0), sh, false, 1.0)
+		_face.draw_rect(r, col, false, 1.2)
+
+
+# Small standing-man glyph after the head count.
+func _man(foot: Vector2, col: Color) -> void:
+	_face.draw_circle(foot + Vector2(0, -9.5), 1.8, col)
+	_face.draw_line(foot + Vector2(0, -7.5), foot + Vector2(0, -3.5), col, 2.4)
+	_face.draw_line(foot + Vector2(0, -3.5), foot + Vector2(-1.5, 0), col, 1.4)
+	_face.draw_line(foot + Vector2(0, -3.5), foot + Vector2(1.5, 0), col, 1.4)
 
 
 func _draw_clock() -> void:
@@ -179,28 +236,42 @@ func _draw_clock() -> void:
 	_clock.draw_string(f, Vector2(0, r.size.y * 0.5 + 5), "%ds" % seconds, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, Color(1, 1, 1))
 
 
-# Same offsets for image/clock/face as the game card's own children.
+# The game card's image layout. (v0.5.1 also copied the clock/face layout,
+# but the game sizes those in code, so ours came out 0x0 and the text never
+# showed: they stay full-card now.)
 func _copy_child_layout(ref) -> void:
-	var mine := [_image, _clock, _face]
-	var i := 0
 	for c in ref.get_children():
-		if i >= mine.size():
-			break
-		if not (c is Control):
-			continue
-		var m = mine[i]
-		m.anchor_left = c.anchor_left
-		m.anchor_top = c.anchor_top
-		m.anchor_right = c.anchor_right
-		m.anchor_bottom = c.anchor_bottom
-		m.offset_left = c.offset_left
-		m.offset_top = c.offset_top
-		m.offset_right = c.offset_right
-		m.offset_bottom = c.offset_bottom
-		if c is TextureRect and m is TextureRect:
-			m.expand_mode = c.expand_mode
-			m.stretch_mode = c.stretch_mode
-		i += 1
+		if c is TextureRect:
+			_image.anchor_left = c.anchor_left
+			_image.anchor_top = c.anchor_top
+			_image.anchor_right = c.anchor_right
+			_image.anchor_bottom = c.anchor_bottom
+			_image.offset_left = c.offset_left
+			_image.offset_top = c.offset_top
+			_image.offset_right = c.offset_right
+			_image.offset_bottom = c.offset_bottom
+			_image.expand_mode = c.expand_mode
+			_image.stretch_mode = c.stretch_mode
+			return
+
+
+func set_mod_text(on: bool) -> void:
+	if on == _mod_text:
+		return
+	_mod_text = on
+	_face.queue_redraw()
+
+
+func _send_diag() -> void:
+	_diag_sent = true
+	var t := "buy card: card %s, face %s, clock %s, text by %s" % [str(size), str(_face.size), str(_clock.size), "the game's look" if _native and not _mod_text else "the mod"]
+	if _ref != null and is_instance_valid(_ref):
+		var kids := []
+		for c in _ref.get_children():
+			if c is Control:
+				kids.append("%s %s anchors(%.1f,%.1f,%.1f,%.1f)" % [c.get_class(), str(c.size), c.anchor_left, c.anchor_top, c.anchor_right, c.anchor_bottom])
+		t += " | game card %s: %s" % [str(_ref.size), "; ".join(kids)]
+	diag.emit(t)
 
 
 func _fallback_style(ref) -> void:

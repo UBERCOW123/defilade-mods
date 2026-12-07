@@ -49,6 +49,7 @@ func tick(g, state: Dictionary) -> void:
 	var node = holder if holder != null and is_instance_valid(holder) else card
 	node.visible = show
 	if show:
+		card.set_mod_text(bool(state.get("mod_text", false)))
 		card.set_state(int(state["price"]), bool(state["affordable"]), str(state["locked"]),
 			float(state["progress"]), int(state["secs_left"]), int(state["queued"]),
 			int(state["active"]), int(state["cap"]))
@@ -93,6 +94,7 @@ func _make(sb, grid) -> void:
 	card.build(_art(sb), str(C.get("card_title", "FUTURE INFANTRY")), str(C.get("card_note", "")), look, sib)
 	card.buy.connect(_on_buy)
 	card.cancel.connect(_on_cancel)
+	card.diag.connect(_on_diag)
 	if not _look_logged:
 		_look_logged = true
 		api.log_info("future_soldier: buy card drawn by %s" % ("the game's card look" if card.uses_game_look() else "the mod (game look not found)"))
@@ -114,6 +116,10 @@ func _make(sb, grid) -> void:
 		_remade += 1
 		if _remade == 20:
 			api.log_warn("future_soldier: buy card was rebuilt 20 times (the sidebar keeps clearing its grid).")
+
+
+func _on_diag(t: String) -> void:
+	api.log_info("future_soldier: " + t)
 
 
 func _art(sb):

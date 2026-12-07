@@ -87,6 +87,7 @@ func _mod_init(a) -> void:
 	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
 	api.register_setting("fire_control", {"type": "bool", "label": "Datalink fire control (spread fire, flank refocus)", "default": true})
+	api.register_setting("card_text", {"type": "choice", "label": "Buy card text", "options": ["Game look", "Mod style"], "default": "Game look"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
 	api.register_setting("deploy_btn", {"type": "action", "label": "Buy Future Infantry squad (%d)" % price, "callback": func(_v): _order()})
@@ -98,7 +99,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.5.1 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
+	api.log_info("Future Infantry v0.5.2 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:
@@ -461,7 +462,8 @@ func _card_state() -> Dictionary:
 	return {"price": price, "affordable": free or have >= price,
 		"locked": "" if free else _lock_reason(), "progress": progress,
 		"secs_left": left, "queued": _queue.size(), "active": _units,
-		"cap": int(sq_b.get("max_active", 3))}
+		"cap": int(sq_b.get("max_active", 3)),
+		"mod_text": str(api.get_setting("card_text", "Game look")) == "Mod style"}
 
 
 func _refund(price: int) -> void:

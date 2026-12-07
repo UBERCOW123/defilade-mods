@@ -98,21 +98,27 @@ Start every prompt with this block, then add one of the specific ones:
 
 **M8 with optic** (`rifle_M8_edit.png`)
 
-Some image tools refuse anything that names or shows a firearm. Give them
-`guns/rifle_M8_context_plain.png` (tile + UV layout only, no 3D view) as the
-reference, `guns/rifle_M8.png` as the image to edit, and this wording:
+Use the tool's **image edit / img2img** mode with `guns/rifle_M8.png` as the
+input image, not text-to-image. If it has a strength / denoise slider, keep
+it low (0.3–0.45): high values draw a new picture of a rifle, which is no
+use. Attach `guns/rifle_M8_context.png` as the reference if it takes one.
 
-> This is a flat texture sheet for a low-poly video game prop (a piece of
-> equipment). Recolour it only: keep every shape, edge and position exactly
-> where it is, same size, no shadows or lighting, nothing new drawn in 3D.
-> Make the long main body and the rear section a matte sand / flat dark
-> earth colour (#9C8461), with the long thin front tube and its tip matte
-> black. The small rectangular box on top (the sight unit) is a tan housing
-> (#8F7A5A) with black end caps and a dark blue-grey glass lens. The hand
-> grip and the curved box underneath are black polymer with a faint tan
-> stripe. Smooth ceramic-paint finish with light silver wear only on the
-> sharpest edges. Keep the palette strips (thin bars of solid colour) as
-> solid colours, just shifted to the new scheme.
+> OUTPUT FORMAT: return the input image itself, edited. It is a texture
+> atlas (UV map) for a low-poly game rifle: a flat 1029 × 1018 sheet of
+> unwrapped surface pieces packed edge to edge, NOT a picture of a rifle.
+> The output must be the same size and the same layout: every piece, strip,
+> seam and border stays exactly where it is, pixel for pixel. Do not draw a
+> rifle, do not draw any object, no background, no scene, no lighting, no
+> shadows, no perspective, no text, no watermark.
+>
+> EDIT: recolour only, inside the existing pieces. Use the reference sheet's
+> 3D views to tell which piece is which part. Receiver, handguard and stock
+> pieces: matte flat dark earth (#9C8461). Barrel, muzzle device, front sight
+> and rail edges: matte black. Optic housing pieces: tan (#8F7A5A) with
+> black end caps; its lens pieces: dark blue-grey. Pistol grip and magazine
+> pieces: black polymer. Keep the existing small detail (screws, ribs, slots,
+> wear) and the thin solid-colour palette strips, shifted to the new colours.
+> Light silver wear only on the sharpest edges. Flat, evenly lit texture.
 
 If that still gets refused, do it by hand: open `rifle_M8.png` with
 `rifle_M8_mask.png` as the selection and use Colour Balance / Hue-Saturation

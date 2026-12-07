@@ -429,7 +429,12 @@ func _start_record() -> void:
 	var target: Object = null
 	var cmd = g.get("command")
 	if cmd and cmd.get("selected_men") is Array and cmd.get("selected_men").size() > 0:
-		target = cmd.get("selected_men")[0]
+		var sel: Array = cmd.get("selected_men")
+		target = sel[0]
+		for m in sel:  # selecting a whole squad is fine: prefer a plain rifleman
+			if is_instance_valid(m) and _kind_of(m) == 0 and m.get("is_leader") != true:
+				target = m
+				break
 	if target == null:
 		target = _rifleman(api.get_soldiers())
 	if target == null:

@@ -445,6 +445,7 @@ func _role_rank(m) -> int:
 		"rifle": return 1
 		"grenadier": return 2
 		"drone_op": return 4
+		"at_drone": return 4
 	return 3
 
 

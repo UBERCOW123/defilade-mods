@@ -20,7 +20,8 @@ extends Node
 # lib/posture.gd  overwatch / standoff / garrison posts, smoke-screened moves
 # lib/suppressor.gd  suppressed fire: enemies struggle to place our shooters
 # lib/panel.gd    in-game tactics panel while the squad is selected
-# lib/strike.gd    drone operator: 3 heat-homing strike drones, from cover, at Eagle Eye vehicles
+# lib/at_drones.gd AT drone operator (own role, M8): 3 heat-homing strike drones, from cover, at Eagle Eye vehicles
+# lib/at_drone_body.gd  the mod's own AT drone in flight (homing, top-attack dive, warhead)
 # lib/aar.gd       after-action numbers per engagement -> out/aar/
 #
 # Every Future Infantry man carries node metadata (fs_member, fs_index,
@@ -45,8 +46,9 @@ var aar = null
 var tac = null
 var posture = null
 var supp = null
+var skin = null    # our men's own texture atlases (lib/skin.gd)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
-var strike = null  # drone operator's strike drones (lib/strike.gd)
+var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
 var _panel_t := 0.0
 var ov = null
@@ -109,6 +111,9 @@ func _mod_init(a) -> void:
 	aar.tac = tac
 	posture.setup(api, B.get("posture", {}), link, tac)
 	supp.setup(api, B.get("suppressor", {}))
+	skin = _make("lib/skin.gd")
+	if skin != null:
+		skin.setup(api, B.get("skin", {}))
 	aar.extras = {"posture": posture, "suppressor": supp}
 	gl = _make("lib/grenadier.gd")
 	if gl != null:
@@ -116,12 +121,14 @@ func _mod_init(a) -> void:
 		aar.extras["grenadier"] = gl
 	else:
 		api.log_warn("future_soldier: grenadier launcher failed to load; the grenadier fights as a rifleman.")
-	strike = _make("lib/strike.gd")
-	if strike != null:
-		strike.setup(api, B.get("strike", {}), link, tac)
-		aar.extras["strike"] = strike
+	atd = _make("lib/at_drones.gd")
+	var at_body = api.load_script("lib/at_drone_body.gd")
+	if atd != null and at_body != null:
+		atd.setup(api, B.get("at_drone", {}), link, tac, at_body)
+		aar.extras["at_drone"] = atd
 	else:
-		api.log_warn("future_soldier: strike drones failed to load; the drone operator flies the game's own FPV drones.")
+		atd = null
+		api.log_warn("future_soldier: AT drones failed to load; the AT drone operator fights as a rifleman.")
 	var panel_script = api.load_script("lib/panel.gd")
 	if panel_script != null and ov.ui_layer != null:
 		panel = panel_script.new()
@@ -138,8 +145,10 @@ func _mod_init(a) -> void:
 	api.register_setting("posture", {"type": "bool", "label": "Squad posture (overwatch, standoff, garrison, smoke moves; set per squad in the in-game panel)", "default": true})
 	api.register_setting("tactics_panel", {"type": "bool", "label": "In-game tactics panel when Future Infantry is selected", "default": true})
 	api.register_setting("grenadier", {"type": "bool", "label": "Grenadier launcher (airburst on defilade, wall breach, counter-air)", "default": true})
-	api.register_setting("strike_drones", {"type": "choice", "label": "Drone operator strike drones (3 each, from cover, at vehicles on Eagle Eye)", "options": ["Auto: best spotted vehicle", "Player picks only", "Off (game's own FPV drones)"], "default": "Auto: best spotted vehicle"})
+	api.register_setting("at_drones", {"type": "choice", "label": "AT drone operator (3 drones, from cover, at vehicles on Eagle Eye; F7 = strike vehicle under cursor)", "options": ["Auto: best spotted vehicle", "Player orders only (F7)", "Off"], "default": "Auto: best spotted vehicle"})
+	api.register_setting("at_drone_test", {"type": "bool", "label": "AT drone test mode (ignore spotted / cover / reach rules)", "default": false})
 	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
+	api.register_setting("skin", {"type": "bool", "label": "Future Infantry skin (textures/*.png from tools/skin_tiles.py)", "default": true})
 	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -147,6 +156,7 @@ func _mod_init(a) -> void:
 
 	api.register_hotkey("fs_deploy", KEY_INSERT, "Future Infantry: buy squad", _order)
 	api.register_hotkey("fs_overlay", KEY_F6, "Future Infantry: datalink overlay on/off", _toggle_overlay)
+	api.register_hotkey("fs_at_strike", KEY_F7, "Future Infantry: AT drone strike on the vehicle under the cursor", _order_strike)
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("fs_deploy", "Buy Future Infantry (%d)" % price, "Ins", _order, 20)
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
@@ -161,6 +171,8 @@ func _mod_unload() -> void:
 	if aar != null:
 		aar.close("unload")
 	_refund_queue()
+	if skin != null:
+		skin.stand_down()
 	if shop != null:
 		shop.release()
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
@@ -175,8 +187,8 @@ func _mod_unload() -> void:
 		wall.stop()
 	if gl != null:
 		gl.reset()
-	if strike != null:
-		strike.reset()
+	if atd != null:
+		atd.new_match()
 	if link != null:
 		link.reset()
 
@@ -199,7 +211,7 @@ func _load_balance() -> Dictionary:
 	var d = api.load_json("balance.json", {})
 	if typeof(d) != TYPE_DICTIONARY or d.is_empty():
 		api.log_warn("future_soldier: balance.json missing or invalid; using built-in defaults.")
-		return {"squad": {"price": 520, "max_active": 3, "kinds": [1, 1, 0, 0, 0, 2, 2, 0, 6]}}
+		return {"squad": {"price": 520, "max_active": 3, "kinds": [1, 1, 0, 0, 0, 2, 2, 0, 0]}}
 	return d
 
 
@@ -252,8 +264,11 @@ func _process(delta: float) -> void:
 	_enemies = _living_enemies()
 	_learn_clock()
 	link.tick(delta, now, _team, _members, _fs_squads, _enemies)
-	if strike != null:
-		strike.tick(now, _team, _members, str(api.get_setting("strike_drones", "Auto: best spotted vehicle")))
+	if atd != null:
+		var at_mode := str(api.get_setting("at_drones", "Auto: best spotted vehicle"))
+		atd.test_mode = _is_true(api.get_setting("at_drone_test", false))
+		if not at_mode.begins_with("Off"):
+			atd.tick(delta, now, _team, _members, at_mode)
 	boost.tick(delta, _members)
 	if _is_true(api.get_setting("fire_control", true)):
 		fc.tick(delta, _fs_squads, _members)
@@ -276,6 +291,11 @@ func _process(delta: float) -> void:
 		supp.tick(delta, _members, _enemies, _team)
 	if _is_true(api.get_setting("wallshots", true)):
 		wall.tick(delta, _members)
+	if skin != null:
+		if _is_true(api.get_setting("skin", true)):
+			skin.tick(delta, _members)
+		else:
+			skin.stand_down()
 	_panel_t -= delta
 	if _panel_t <= 0.0:
 		_panel_t = 0.2
@@ -371,8 +391,8 @@ func _stand_down() -> void:
 		wall.stop()
 	if gl != null:
 		gl.reset()
-	if strike != null:
-		strike.reset()
+	if atd != null and not _in_match():
+		atd.new_match()   # drones already in the air finish their run mid-match
 	if link != null:
 		link.reset()
 
@@ -399,10 +419,10 @@ func _hud_text() -> String:
 		var gline: String = gl.hud()
 		if gline != "":
 			line += "  |  %s, %d left" % [gline, gl.rounds_left(_members)]
-	if strike != null:
+	if atd != null:
 		var vn: int = link.vtracks.size()
-		if vn > 0 or int(strike.stats["launched"]) > 0:
-			line += "  |  vehicles %d  strikes %d (hit %d)" % [vn, int(strike.stats["launched"]), int(strike.stats["hits"])]
+		if vn > 0 or int(atd.stats["launched"]) > 0:
+			line += "  |  vehicles %d  AT drones %d (hit %d, kill %d)" % [vn, int(atd.stats["launched"]), int(atd.stats["hits"]), int(atd.stats["kills"])]
 	return line + "  [F6]"
 
 
@@ -465,13 +485,13 @@ func _update_panel(g) -> void:
 	head += "  (FI %s)" % ", ".join(PackedStringArray(nums))
 	var info := [
 		"%d men: %d MG  %d M8  %d M7" % [men, int(roles.get("gunner", 0)), int(roles.get("pusher", 0)), int(roles.get("rifle", 0))],
-		"%d grenadier  %d drone op" % [int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0))] + _gl_rounds_text(int(best)),
+		"%d grenadier  %d drone op" % [int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0)) + int(roles.get("at_drone", 0))] + _gl_rounds_text(int(best)),
 		str(posture.status.get(int(best), "standing by")),
 		"Suppressors: %d lost, %d misplaced" % [int(supp.stats["masked"]), int(supp.stats["blurred"])]]
-	if strike != null:
+	if atd != null:
 		for m in _members:
-			if posture.key_of(m) == int(best) and str(m.get_meta("fs_role", "")) == "drone_op":
-				info.append(str(strike.status.get(m.get_instance_id(), "Strike drones %d/%d" % [strike.drones_left(m), strike.carry_n()])))
+			if posture.key_of(m) == int(best) and atd.is_op(m):
+				info.append(str(atd.status.get(m.get_instance_id(), "AT drones %d/%d" % [atd.drones_left(m), atd.carry_n()])))
 	panel.show_squad(int(best), head, info)
 
 
@@ -545,20 +565,23 @@ func _tag(bodies: Array, idx: int) -> void:
 
 
 # Roles follow squad.roles (lined up with squad.kinds): one rifleman-body
-# man per grenadier slot becomes the grenadier; the rest come from the kind.
+# man per grenadier slot becomes the grenadier, then one per at_drone slot
+# becomes the AT drone operator (from the back of the squad); the rest come
+# from the kind.
 func _give_roles(bodies: Array) -> void:
-	var want := 0
-	for r in B.get("squad", {}).get("roles", []):
-		if str(r) == "grenadier":
-			want += 1
 	for b in bodies:
 		b.set_meta("fs_role", _role_of_kind(b))
-	for i in range(bodies.size() - 1, -1, -1):
-		if want <= 0:
-			break
-		if str(bodies[i].get_meta("fs_role")) == "pusher":
-			bodies[i].set_meta("fs_role", "grenadier")
-			want -= 1
+	for special in ["grenadier", "at_drone"]:
+		var want := 0
+		for r in B.get("squad", {}).get("roles", []):
+			if str(r) == special:
+				want += 1
+		for i in range(bodies.size() - 1, -1, -1):
+			if want <= 0:
+				break
+			if str(bodies[i].get_meta("fs_role")) == "pusher":
+				bodies[i].set_meta("fs_role", special)
+				want -= 1
 
 
 func _role_of_kind(b) -> String:
@@ -745,7 +768,7 @@ func _spawn_now(charged: int) -> void:
 	if str(api.get_setting("deploy_at", "Base")) == "Camera centre":
 		from = _camera_ground()
 	var kinds: Array = []
-	for k in sq_b.get("kinds", [1, 1, 0, 0, 0, 2, 2, 0, 6]):
+	for k in sq_b.get("kinds", [1, 1, 0, 0, 0, 2, 2, 0, 0]):
 		kinds.append(int(k))
 	var before := {}
 	for s in api.get_squads():
@@ -924,16 +947,46 @@ func _body_of(m):
 	return null
 
 
-# Eagle Eye vehicle marks: [vehicle, live, a strike drone is homing on it].
+# Eagle Eye vehicle marks: [vehicle, live, an AT drone is homing on it].
 func _vehicle_marks() -> Array:
 	var out := []
-	var homing := {}
-	if strike != null:
-		for id in strike._flying:
-			var v = strike._flying[id]["v"]
-			if v != null and is_instance_valid(v):
-				homing[v.get_instance_id()] = true
+	var homing: Dictionary = atd.homing_ids() if atd != null else {}
 	for rec in link.spotted_vehicles():
 		var v = rec[0]
 		out.append([v, link.vehicle_live(v), homing.has(v.get_instance_id())])
 	return out
+
+
+# F7: AT drone strike on the enemy vehicle nearest the cursor's line of sight.
+func _order_strike() -> void:
+	if atd == null or not _in_match() or _members.is_empty():
+		return
+	if str(api.get_setting("at_drones", "Auto")).begins_with("Off"):
+		api.notify("AT drones are off in Settings.", "warn", 2.0)
+		return
+	var cam = api.get_camera()
+	if cam == null or not is_instance_valid(cam):
+		return
+	var mp: Vector2 = cam.get_viewport().get_mouse_position()
+	var o: Vector3 = cam.project_ray_origin(mp)
+	var dir: Vector3 = cam.project_ray_normal(mp)
+	var best = null
+	var bd: float = float(B.get("at_drone", {}).get("pick_r_m", 12.0))
+	for v in link._hostile_vehicles():
+		var c: Vector3 = link._veh_centre(v)
+		var along: float = (c - o).dot(dir)
+		if along <= 0.0:
+			continue
+		var d: float = (o + dir * along).distance_to(c)
+		if d < bd:
+			bd = d
+			best = v
+	var sel := []
+	var cmd = api.get_game().get("command")
+	var sm = cmd.get("selected_men") if cmd != null else null
+	if typeof(sm) == TYPE_ARRAY:
+		for x in sm:
+			var b = _body_of(x)
+			if b != null:
+				sel.append(b)
+	api.notify(atd.order(best, _members, sel), "info", 3.0)

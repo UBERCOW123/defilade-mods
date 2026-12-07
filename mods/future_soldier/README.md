@@ -34,7 +34,7 @@ Nine men, deployed together as one squad.
 | Riflemen (pushers) | 3 | **M8 carbine** | Fight at close and medium range; the men who move forward. |
 | Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switch to full auto when the enemy gets close. |
 | Grenadier | 1 | **MCX light carbine + precision launcher** | Airbursts over trenches and behind cover, breaches walls, shoots down helicopters and closing drones. 12 rounds; see [The grenadier](#the-grenadier). |
-| Drone operator | 1 | **M8 carbine** | Three heat-homing strike drones, launched from cover at vehicles the datalink has spotted (see below). |
+| AT drone operator | 1 | **M8 carbine** | Three heat-homing anti-vehicle drones, launched from cover at vehicles the datalink has spotted (see below). |
 
 Every weapon is suppressed (see [Suppressors](#suppressors)).
 
@@ -176,38 +176,45 @@ friendly drone's view. A spotted vehicle gets a red box through walls. The
 box is faint when the track is old and orange while a strike drone is homing
 on it. The track lasts about 20 seconds after the last sighting.
 
-## The drone operator: strike drones
+## The AT drone operator
 
-The drone operator gives the squad reach against vehicles without exposing
-anyone. He carries **three** short-range strike drones that home on a
-vehicle's heat.
+The AT drone operator gives the squad reach against vehicles without exposing
+anyone. He is a rifleman with the **M8 carbine** and fights like one. On top
+of the rifle he carries **three** small anti-vehicle drones that home on a
+vehicle's heat. They are the mod's own drones, not the game's FPV operator
+(whose unlimited drones fly at infantry) and not a recon team's scout drone.
 
 - **Only at a spotted vehicle.** He can only launch at an enemy vehicle or
   helicopter that is on the datalink and was seen in the last 10 seconds,
-  within 250 m. A vehicle the datalink can't see is out of reach. He never
-  launches at infantry.
+  within 250 m. A vehicle the datalink can't see is out of reach.
 - **Only from cover.** Something solid has to stand between him and the
   target close to him: a wall, a ridge, a cover post or a roof. No tracked
   enemy may have a clear shot at him.
-- **Three per operator, no resupply.** Every launch is a choice. In
-  **Auto** he picks the vehicle that matters most: helicopters and armour
+- **Three per operator, no resupply.** He flies one drone at a time.
+  In **Auto** he picks the vehicle that matters most: helicopters and armour
   before light vehicles, armed before unarmed, close to the squad before far
   away. He never spends a drone on an unarmed truck and never sends two
-  drones at one vehicle. Point him at a vehicle with the game's own drone
-  order and he flies at it if it passes the rules.
-- **Heat homing.** Once a drone is in the air it keeps steering onto the
-  vehicle, even if the datalink loses it. If the vehicle is destroyed first,
-  the drone switches to another spotted vehicle within 40 m. If there is
-  none, it is dropped.
+  drones at one vehicle.
+- **Your call.** Press **F7** with the cursor on an enemy vehicle to order a
+  strike on it. The order waits up to 12 seconds for the rules to be met (for
+  example, for him to reach cover), then lapses and says why.
+- **Flight.** The drone climbs off his position, cruises about 20 m up at
+  about 80 km/h, and leads a moving target. From about 45 m out it makes a
+  steep top-attack dive onto the engine deck, or into a helicopter's
+  airframe. Once launched it homes on the vehicle's heat and does not need
+  the datalink. If the vehicle is destroyed first, it switches to another
+  spotted vehicle within 40 m, or self-destructs. Its battery lasts 60 s.
+- **Warhead.** Hits go through the game's own vehicle-damage entry
+  (`take_blast`), so the game's armour model decides the result. The warhead
+  is 150, scaled from the game's RPG-7 (100) by real penetration: a
+  Javelin-class charge (~750 mm) against the PG-7VL (~500 mm). Men within a
+  few metres of the blast are hurt too.
 
-Any launch that breaks a rule is cancelled before the drone leaves the
-ground, and costs no drone. The tactics panel shows each operator's count and
-his next target, or why he is holding: "no vehicle on Eagle Eye", "operator
-not in cover" or "target out of reach". The setting **Drone operator strike
-drones** chooses Auto, Player picks only, or Off. Off gives back the game's
-own unlimited drones at infantry.
-
----
+The tactics panel shows each operator's count and his next target, or why he
+is holding: "not on Eagle Eye", "operator not in cover" or "out of reach".
+The setting **AT drone operator** chooses Auto, Player orders only (F7) or
+Off. **AT drone test mode** skips the spotted, cover and reach rules, for
+trying the drone out.
 
 ## The AR display
 
@@ -461,6 +468,17 @@ ran on top of the play. Every step the play took looked like a new move
 order, which released posts, threw smoke and posted men 70 m back. The
 distance never got below about 75 m.
 
+## Skin
+
+Our men can wear their own textures. `lib/skin.gd` gives each Future
+Infantry man a copy of his material with `textures/future_soldier_atlas.png`
+in place of the stock US atlas. That covers body, helmet and plate carrier,
+for all five US looks. `textures/future_rifle_atlas.png` likewise replaces
+the rifle's texture. Other soldiers keep the stock look. Without the PNGs
+nothing changes. You make the PNGs with `tools/skin_tiles.py` (see
+`docs/texture-workflow.md`). They are derived from the game's art, so they
+stay out of git. Turn the skin off with **Future Infantry skin** in Settings.
+
 ## Suppressors
 
 A suppressor on a supersonic 6.8 mm rifle doesn't make it quiet. It removes
@@ -544,6 +562,7 @@ counters.
 | --- | --- |
 | **Insert** | Buy a Future Infantry squad (same as clicking the card) |
 | **F6** | Datalink overlay on/off |
+| **F7** | AT drone strike on the enemy vehicle under the cursor |
 
 Both are also in the DefiladeSE Mod Dock. In the buy menu, left-click the
 FUTURE INFANTRY card to buy and right-click it to cancel training.
@@ -575,18 +594,15 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 
 ## Known issues (v0.12)
 
-- **Strike drones are new and untested in a match.** The game's FPV drone
-  script loads late, so its full API wasn't in the boot dump. Cancelling a
-  launch removes the drone the way the game does when one is spent. Pointing
-  one at a vehicle sets its own target fields (`ordered`, `_target`, `area`).
-  If the game won't take a vehicle as a target, the mod logs a warning and
-  cancels the drone. The game may also show its own drone count (pips) apart
-  from the mod's three. Whether the drone can reach a helicopter in flight is
-  unknown.
-- **The drone operator has no scout drone.** In the game, kind 6 is the FPV
-  operator, not a recon drone pilot. Scout-drone video reaches the datalink
-  only from a recon team on the field.
-
+- **AT drones are new and untested in a match.** The flight, homing and
+  warhead use only stable hooks (`vehicle.take_blast`, `Main.apply_blast`,
+  `Main.on_explosion`), but the damage, the explosion effect's look and the
+  dive against a moving helicopter haven't been seen in play yet. Try them
+  with **AT drone test mode**; the probe's fight recording (PgDn) records
+  each drone and every vehicle hit.
+- **Enemies can't shoot the AT drone down yet.** It isn't one of the game's
+  drones, so the game's anti-drone fire doesn't see it. It has no sound of
+  its own yet either.
 - **Fixed in v0.12:** every "has he just fired?" check used the wrong clock.
   The game stamps shots and hearing on its own clock (about 150 s ahead of
   the match timer), not the engine's. So the tactics layer never saw an enemy

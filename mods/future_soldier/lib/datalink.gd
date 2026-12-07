@@ -437,6 +437,10 @@ func vehicle_age(v) -> float:
 	return INF if tr == null else now - float(tr["t"])
 
 
+func has_vehicle(v) -> bool:
+	return v != null and is_instance_valid(v) and vtracks.has(v.get_instance_id())
+
+
 func vehicle_live(v) -> bool:
 	return vehicle_age(v) <= float(B.get("veh_live_s", 1.5))
 

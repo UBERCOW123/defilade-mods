@@ -6,7 +6,7 @@
     "unlock_like_tool": 12,
     "_unlock_note": "Uses the same lock as this buy-menu tool (12 = MARKSMAN: needs research and a barracks). The squad trains for train_s seconds, then walks out from base.",
     "card_title": "FUTURE INFANTRY",
-    "card_note": "Nine-man 6.8 mm squad: 2x M250, 3x M8 carbine, 2x M7 rifle, grenadier with an airburst launcher, drone operator. Suppressed weapons, smart optics, datalink helmets that share every contact, and an in-game tactics panel. Trains at the barracks; needs research. Right click cancels training.",
+    "card_note": "Nine-man 6.8 mm squad: 2x M250, 3x M8 carbine, 2x M7 rifle, grenadier with an airburst launcher, AT drone operator. Suppressed weapons, smart optics, datalink helmets that share every contact, and an in-game tactics panel. Trains at the barracks; needs research. Right click cancels training.",
     "card_art": "art/future_infantry_card.png",
     "kinds": [
       1,
@@ -17,9 +17,9 @@
       2,
       2,
       0,
-      6
+      0
     ],
-    "_kinds_note": "2x M250 (gunner body), 3x M8 pushers (rifleman), 2x M7 (marksman body: scoped), 1x grenadier (rifleman body, M8 plus the precision launcher in the grenadier section: airburst on defilade, wall breach, counter-air), 1x drone operator (kind 6: the game's FPV operator; this mod limits him to 3 heat-homing strike drones, fired from cover at vehicles spotted on the datalink). soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. roles[] lines up with kinds[] and is stored per man as fs_role.",
+    "_kinds_note": "2x M250 (gunner body), 3x M8 pushers (rifleman), 2x M7 (marksman body: scoped), 1x grenadier (rifleman body, M8 plus the precision launcher in the grenadier section: airburst on defilade, wall breach, counter-air), 1x AT drone operator (rifleman body, M8, the mod's own role: 3 heat-homing strike drones, launched from cover at vehicles spotted on the datalink; see the at_drone section). Not the game's kind 6 FPV operator, whose unlimited drones fly at infantry. soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. roles[] lines up with kinds[] and is stored per man as fs_role.",
     "roles": [
       "gunner",
       "gunner",
@@ -29,7 +29,7 @@
       "rifle",
       "rifle",
       "grenadier",
-      "drone_op"
+      "at_drone"
     ]
   },
   "names": {
@@ -234,7 +234,7 @@
       "2": "M7",
       "6": "M8"
     },
-    "role_weapon": {"grenadier": "MCX"},
+    "role_weapon": {"grenadier": "MCX", "at_drone": "M8"},
     "_order": "weapon values are set first, then sight_range and spread come from the real-world range ratio in each weapon's _real block (6.8 mm weapon vs the 5.56 mm weapon the stock soldier stands for; set use_real_ranges false to skip), then class_mult (training: settle, recoil) scales them",
     "use_real_ranges": true,
     "optic": {
@@ -494,6 +494,12 @@
       0.6
     ]
   },
+  "skin": {
+    "_note": "lib/skin.gd: our men's mesh surfaces whose albedo_tex is a stock atlas named here get our PNG from textures/ instead (made by tools/skin_tiles.py; a missing file = no swap). west_mc_atlas = the US body and helmet, blue_ac_atlas = the US rifle.",
+    "period_s": 1.0,
+    "param": "albedo_tex",
+    "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"}
+  },
   "posture": {
     "_note": "lib/posture.gd: AUTO / overwatch / standoff / garrison posts and smoke-screened moves, per game squad, set from the in-game panel. Distances are game metres (stock rifle sight 64, ours 107-173). A man keeps a post hold_s and only moves for one better_by higher; garrison keeps its building building_keep_s; AUTO keeps a pick auto_keep_s. v0.12: smoke only when pinned (smoke_sup) or the crossing is inside smoke_close_m of a live enemy who sees it; posts blind to live enemies for blind_post_s are let go; game SUPPRESS/FLANK/ASSAULT orders (assault_cmds) are followed, the gun team staying as base of fire (base_*).",
     "period_s": 1.0,
@@ -553,19 +559,44 @@
     "crack_blur_deg": 20,
     "match_deg": 22
   },
-  "strike": {
+  "at_drone": {
     "carry_n": 3,
     "reach_m": 250,
     "track_fresh_s": 10,
     "cover_close_m": 5,
-    "seeker_lock_m": 8,
-    "seeker_m": 40,
+    "launch_cool_s": 4,
+    "order_wait_s": 12,
+    "pick_r_m": 12,
     "auto_min_value": 1.0,
     "heli_value": 5.0,
     "unarmed_k": 0.3,
     "threat_near_m": 120,
-    "note_every_s": 8,
-    "_note": "Drone operator's strike drones (lib/strike.gd): carry_n per operator, no resupply; launched only at a vehicle on the datalink seen within track_fresh_s, within reach_m, with the operator behind cover (something solid within cover_close_m on the line to the target, a cover post or a roof, and no tracked enemy with a clear line to him). Auto never picks a vehicle worth less than auto_min_value (unarmed trucks). seeker_m: a drone whose vehicle dies switches to another spotted vehicle this close, else it is scrubbed.",
-    "_real": "GAMEPLAY, not yet a real ratio: reach_m 250 sits between the datalink feed range (160 m) and the game's scout-drone reach (DRONE_REACH 340 m). Probe run 21:38: the game's FPV drones flew 100-200 m before ending. A real short-range heat-seeking strike drone outranges rifles many times over; give its real range and this becomes a ratio like the weapons."
+    "seeker_m": 40,
+    "climb_mps": 6,
+    "launch_agl_m": 5,
+    "cruise_mps": 22,
+    "cruise_agl_m": 20,
+    "dive_start_m": 45,
+    "dive_mps": 32,
+    "agility": 4.0,
+    "battery_s": 60,
+    "fuse_m": 2.2,
+    "deck_back_m": 1.5,
+    "deck_h_m": 2.0,
+    "warhead": 150,
+    "near_r_m": 4,
+    "near_k": 0.25,
+    "blast_lethal_m": 2.0,
+    "blast_radius_m": 7.0,
+    "blast_max_damage": 100,
+    "fx_size": 1.0,
+    "fx_kind": 0,
+    "fx_db": 0.0,
+    "_note": "AT drone operator (lib/at_drones.gd, lib/at_drone_body.gd): the mod's own drones, not the game's FPV or scout drones. carry_n per operator, no resupply, one in the air at a time. Launch only at a vehicle on the datalink seen within track_fresh_s, within reach_m, with the operator behind cover (something solid within cover_close_m on the line to the target, a cover post or a roof, and no tracked enemy with a clear line to him). F7 orders a strike on the vehicle under the cursor (waits order_wait_s for the rules). Flight: climb to launch_agl_m, cruise at cruise_agl_m and cruise_mps with lead, top-attack dive inside dive_start_m onto the engine deck (deck_back_m behind centre, deck_h_m up) or a helicopter's airframe; fuse_m contact radius; self-destructs after battery_s or if its vehicle dies and no other spotted vehicle is within seeker_m.",
+    "_real": {
+      "warhead": "Delivered with vehicle.take_blast(), the same entry the game uses for its own AT hits; the game's per-weapon numbers are GRENADE_ARMOUR 12, DRONE_ARMOUR 70 (its FPV), ROCKET_ARMOUR 100 (RPG-7), MINE_ARMOUR 120, SHELL_ARMOUR 150, TOW_ARMOUR 200. Ours is a ratio on the RPG-7: PG-7VL tandem/HEAT ~500 mm RHA vs a Javelin-class shaped charge (as in the Switchblade 600) ~750 mm RHA: 100 x 750/500 = 150. Check: TOW-2A ~900 mm gives 180 against the game's 200, so the game's scale is close to linear. Top attack is left to the game's own armour model (take_blast gets the dive direction and a point above the hull).",
+      "reach_m": "GAMEPLAY, not a ratio yet: between the datalink feed range (160 m) and the game's scout-drone reach (DRONE_REACH 340 m). Give a real system's range to turn it into a ratio.",
+      "speeds": "cruise 22 m/s (~80 km/h) and dive 32 m/s: typical small quadcopter strike drones; GAMEPLAY within that band."
+    }
   }
 }

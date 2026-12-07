@@ -492,6 +492,7 @@ func _world(frame: Dictionary, slow: bool) -> void:
 	if typeof(dl) == TYPE_ARRAY:
 		all.append_array(dl)
 	all.append_array(api.find_nodes_by_script("scout_drone"))
+	all.append_array(api.find_nodes_by_script("at_drone_body"))   # Future Infantry AT drones
 	for d in all:
 		if typeof(d) != TYPE_OBJECT or d == null or not is_instance_valid(d) or not (d is Node3D):
 			continue
@@ -513,7 +514,8 @@ func _world(frame: Dictionary, slow: bool) -> void:
 			"seen": sd.size() if typeof(sd) == TYPE_DICTIONARY else null, "flights": _n(d.get("flights")),
 			"op": str(op.get_instance_id()) if typeof(op) == TYPE_OBJECT and op != null and is_instance_valid(op) else null,
 			"script": str(d.get_script().resource_path) if d.get_script() != null else "",
-			"strike": d.get_meta("fs_strike", 0), "tgt": _id_of(d.get("_target")), "ord": _id_of(d.get("ordered"))}
+			"tgt": _id_of(d.get("_target") if d.get("_target") != null else d.get("target")), "ord": _id_of(d.get("ordered")),
+			"res": str(d.get("result")) if d.get("result") != null else null}
 		drones[did] = st
 		var was = _drone_last.get(did)
 		if was == null:

@@ -1,0 +1,58 @@
+{
+  "squad": {
+    "price": 520,
+    "max_active": 3,
+    "kinds": [0, 0, 1, 0, 2, 0, 1, 0, 3],
+    "_kinds_note": "soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. A stock rifle squad is 9 men; a rifleman costs 33, so 9 stock men are ~300."
+  },
+  "boost": {
+    "class_mult": {
+      "spread": 0.35,
+      "damage": 1.25,
+      "fire_interval": 0.9,
+      "reload_time": 0.7,
+      "settle_time": 0.5,
+      "recoil": 0.5,
+      "move_scale": 1.3,
+      "sight_range": 1.35,
+      "ideal_range": 1.5
+    },
+    "class_add": { "mags": 4, "grenades": 1 },
+    "hp_mult": 1.25,
+    "brain_mult": { "reaction": 0.5, "aggression": 1.1 },
+    "brain_min": { "reaction": 0.12 },
+    "brain_set": { "discipline": 1.0 },
+    "suppression_keep_per_s": 0.35,
+    "_note": "reaction looks like a delay in seconds (0.29-0.46 seen), so lower = faster."
+  },
+  "datalink": {
+    "sight_m": 90,
+    "ttl_s": 6,
+    "los_frames": 6,
+    "uav_sight_m": 100,
+    "fpv_sight_m": 40,
+    "feed_squads": true,
+    "feed_range_m": 160
+  },
+  "wallshot": {
+    "range_m": 55,
+    "max_wall_m": 0.6,
+    "hit_chance": 0.45,
+    "damage_k": 0.6,
+    "wildness": 0.5,
+    "suppress": 0.35,
+    "reaction_s": 0.25
+  },
+  "overlay": {
+    "friend_radius_m": 60,
+    "max_units": 90,
+    "limb_px": 2.6,
+    "edge_px": 1.4,
+    "box_alpha": 0.14,
+    "edge_alpha": 0.85,
+    "box_grey": 0.72,
+    "friend_limb": [0.25, 0.62, 1.0, 0.95],
+    "enemy_limb": [1.0, 0.22, 0.16, 0.95],
+    "xray_tint": [1.0, 0.25, 0.2, 0.6]
+  }
+}

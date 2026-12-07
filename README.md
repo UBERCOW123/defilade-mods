@@ -8,6 +8,9 @@ My mods for Defilade (Godot 4.7.1), built on
 ```
 mods/
   hello_defilade/   starter mod (mod.json + main.gd)
+  probe/            modder tool: dumps game data (Home) / records a soldier (End)
+  future_soldier/   Future Soldier squad: Insert = deploy, F6 = datalink overlay
+                    (tuning in balance.json; plan in docs/plan-future-soldier-squad.md)
 link-mods.ps1       links mods/ into the game's user-data mods folder
 ```
 

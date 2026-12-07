@@ -1,0 +1,159 @@
+extends RefCounted
+# Combat boost for Future Soldier men.
+#
+# Each soldier gets its OWN copy of its soldier_class (cls is per-man, but we
+# never edit a shared instance), built from the original every time, so hot
+# reloads never stack. The original class and brain traits are kept in node
+# metadata and put back in restore_all() on unload.
+
+const META_ORIG_CLS := "fs_orig_cls"
+const META_ORIG_BRAIN := "fs_orig_brain"
+const META_BOOSTED := "fs_boosted"
+const META_KIT := "fs_kit_given"
+
+var api = null
+var B: Dictionary = {}
+var _men: Dictionary = {}   # instance id -> soldier body
+
+
+func setup(a, balance: Dictionary) -> void:
+	api = a
+	B = balance
+
+
+func apply(body, brain) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	var id: int = body.get_instance_id()
+	if _men.has(id) and body.has_meta(META_BOOSTED):
+		return
+	_men[id] = body
+	_boost_class(body)
+	_give_kit(body)
+	if brain != null and is_instance_valid(brain):
+		_boost_brain(body, brain)
+	body.set_meta(META_BOOSTED, true)
+
+
+# Extra suppression decay on top of the game's own, every frame.
+func tick(delta: float, members: Array) -> void:
+	var keep: float = pow(float(B.get("suppression_keep_per_s", 1.0)), delta)
+	if keep >= 0.999:
+		return
+	for m in members:
+		var s = m.get("suppression")
+		if typeof(s) == TYPE_FLOAT and s > 0.0:
+			m.set("suppression", s * keep)
+
+
+func restore_all() -> void:
+	for id in _men.keys():
+		var body = _men[id]
+		if body == null or not is_instance_valid(body):
+			continue
+		if body.has_meta(META_ORIG_CLS):
+			body.set("cls", body.get_meta(META_ORIG_CLS))
+			body.remove_meta(META_ORIG_CLS)
+		if body.has_meta(META_ORIG_BRAIN):
+			var brain = body.get_node_or_null("Brain")
+			var orig: Dictionary = body.get_meta(META_ORIG_BRAIN)
+			if brain != null:
+				for k in orig.keys():
+					brain.set(k, orig[k])
+			body.remove_meta(META_ORIG_BRAIN)
+		if body.has_meta(META_BOOSTED):
+			body.remove_meta(META_BOOSTED)
+	_men.clear()
+
+
+func count() -> int:
+	return _men.size()
+
+
+# ---------------------------------------------------------------------------
+
+func _boost_class(body) -> void:
+	var cur = body.get("cls")
+	if cur == null or typeof(cur) != TYPE_OBJECT:
+		return
+	if not body.has_meta(META_ORIG_CLS):
+		body.set_meta(META_ORIG_CLS, cur)
+	var orig = body.get_meta(META_ORIG_CLS)
+	var c = _clone(orig)
+	if c == null:
+		api.log_warn("future_soldier: could not copy soldier_class for %s" % body.name)
+		return
+	var mult: Dictionary = B.get("class_mult", {})
+	for k in mult.keys():
+		_scale(c, k, float(mult[k]))
+	var add: Dictionary = B.get("class_add", {})
+	for k in add.keys():
+		var v = c.get(k)
+		if typeof(v) == TYPE_INT:
+			c.set(k, v + int(add[k]))
+		elif typeof(v) == TYPE_FLOAT:
+			c.set(k, v + float(add[k]))
+	body.set("cls", c)
+
+
+# One-off live changes: armour (hp) and the extra mags/grenades in hand.
+func _give_kit(body) -> void:
+	if body.has_meta(META_KIT):
+		return
+	body.set_meta(META_KIT, true)
+	var hp = body.get("hp")
+	if typeof(hp) == TYPE_FLOAT:
+		body.set("hp", hp * float(B.get("hp_mult", 1.0)))
+	var add: Dictionary = B.get("class_add", {})
+	var spare = body.get("spare_mags")
+	if typeof(spare) == TYPE_INT and add.has("mags"):
+		body.set("spare_mags", spare + int(add["mags"]))
+	var nades = body.get("grenades")
+	if typeof(nades) == TYPE_INT and add.has("grenades"):
+		body.set("grenades", nades + int(add["grenades"]))
+
+
+func _boost_brain(body, brain) -> void:
+	var mult: Dictionary = B.get("brain_mult", {})
+	var mins: Dictionary = B.get("brain_min", {})
+	var sets: Dictionary = B.get("brain_set", {})
+	if not body.has_meta(META_ORIG_BRAIN):
+		var orig := {}
+		for k in mult.keys() + sets.keys():
+			var v = brain.get(k)
+			if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
+				orig[k] = v
+		body.set_meta(META_ORIG_BRAIN, orig)
+	var base: Dictionary = body.get_meta(META_ORIG_BRAIN)
+	for k in mult.keys():
+		if base.has(k):
+			var v: float = float(base[k]) * float(mult[k])
+			if mins.has(k):
+				v = maxf(v, float(mins[k]))
+			brain.set(k, v)
+	for k in sets.keys():
+		if base.has(k):
+			brain.set(k, float(sets[k]))
+
+
+func _clone(src):
+	if src == null or not is_instance_valid(src):
+		return null
+	var S = src.get_script()
+	if S == null:
+		return null
+	var c = S.new()
+	if c == null:
+		return null
+	for p in src.get_property_list():
+		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			c.set(p["name"], src.get(p["name"]))
+	return c
+
+
+func _scale(o, key: String, k: float) -> void:
+	var v = o.get(key)
+	if typeof(v) == TYPE_FLOAT:
+		o.set(key, v * k)
+	elif typeof(v) == TYPE_INT:
+		o.set(key, int(round(v * k)))

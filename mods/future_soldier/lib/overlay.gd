@@ -27,6 +27,7 @@ var _mesh := ArrayMesh.new()
 var _mi := MeshInstance3D.new()
 var _mat := StandardMaterial3D.new()
 var _hud: Label = null
+var ui_layer: CanvasLayer = null   # HUD layer, also holds the tactics panel
 var _skel: Dictionary = {}    # body id -> {"b", "s", "par", "head", "local", "cb"} or {"b"}
 var _xray: Dictionary = {}    # enemy id -> [body, was_on]
 
@@ -75,6 +76,7 @@ func setup(a, balance: Dictionary) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	add_child(layer)
+	ui_layer = layer
 	_hud = Label.new()
 	_hud.position = Vector2(14, 96)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE

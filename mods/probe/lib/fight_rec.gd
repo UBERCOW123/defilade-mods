@@ -322,6 +322,8 @@ func _state(b, side: String) -> Dictionary:
 		st["tac"] = str(b.get_meta("fs_tac", ""))
 		st["exp"] = int(b.get_meta("fs_exp", 0))
 		st["desp"] = _n(b.get("surrender"))
+		st["role"] = str(b.get_meta("fs_role", ""))
+		st["post"] = b.has_meta("fs_post")
 	_events_for(id, st)
 	_last[id] = st
 	return st

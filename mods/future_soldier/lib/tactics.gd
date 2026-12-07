@@ -555,6 +555,8 @@ func _fire_positions(space, men: Array, live: Array) -> void:
 
 func _move_cover(m, why: String, within: float) -> bool:
 	var id: int = m.get_instance_id()
+	if m.has_meta("fs_post"):
+		return false   # on an overwatch / standoff / garrison post (lib/posture.gd)
 	if not _ready(id, "move", float(B.get("move_cool_s", 10.0))):
 		return false
 	var br = m.get_node_or_null("Brain")

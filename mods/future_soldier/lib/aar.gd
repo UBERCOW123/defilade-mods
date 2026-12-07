@@ -39,6 +39,8 @@ var _watched: Dictionary = {}   # "man_id:enemy_id" -> last time he was pre-aimi
 var _ambush := 0
 var _base := {}
 var _base_tac := {}
+var extras: Dictionary = {}     # name -> module with a `stats` dict (posture, suppressor), set by main
+var _base_x: Dictionary = {}
 var _stamp := ""
 var _saved_at := 0.0                 # fire control / wall counters at the start
 
@@ -97,6 +99,13 @@ func close(reason: String) -> void:
 		int(s["switches"]), int(s["wall_hits"]), int(s["wall_shots"])]
 	if not td.is_empty():
 		line += " | prone %d, unpin %d, counter %d, fire-plan %d bursts (%d rounds, %d misfires), gunner kept %d, moves %d" % [int(td.get("prone", 0)), int(td.get("unpin", 0)), int(td.get("counter_bursts", 0)), int(td.get("fire_bursts", 0)), int(td.get("burst_rounds", 0)), int(td.get("burst_misfires", 0)), int(td.get("gunner_kept", 0)), int(td.get("spread", 0)) + int(td.get("fire_pos", 0))]
+	var xd: Dictionary = rep.get("systems", {})
+	if xd.has("posture"):
+		var pd: Dictionary = xd["posture"]
+		line += " | posts %d (overwatch %d, standoff %d, garrison %d), smoke %d" % [int(pd.get("posts", 0)), int(pd.get("overwatch", 0)), int(pd.get("standoff", 0)), int(pd.get("garrison", 0)), int(pd.get("smokes", 0))]
+	if xd.has("suppressor"):
+		var sd: Dictionary = xd["suppressor"]
+		line += " | heard %d: masked %d, blurred %d, crack %d" % [int(sd.get("heard", 0)), int(sd.get("masked", 0)), int(sd.get("blurred", 0)), int(sd.get("crack_blurred", 0))]
 	api.log_info("future_soldier: " + line + "  (" + path + ")")
 	if reason != "quit":
 		api.notify("Datalink " + line, "info", 6.0)
@@ -127,6 +136,9 @@ func _open(now: float) -> void:
 	_ambush = 0
 	_base = {"switches": fc.switches, "retargets": fc.retargets, "wall_shots": wall.shots, "wall_hits": wall.hits, "alerts": fc.alerts}
 	_base_tac = tac.stats.duplicate() if tac != null else {}
+	_base_x.clear()
+	for k in extras:
+		_base_x[k] = extras[k].stats.duplicate()
 
 
 func _sample_man(m, dt: float) -> void:
@@ -246,7 +258,19 @@ func _report(reason: String) -> Dictionary:
 		"flank_alerts": fc.alerts - int(_base["alerts"]),
 		"wall_shots": wall.shots - int(_base["wall_shots"]), "wall_hits": wall.hits - int(_base["wall_hits"])},
 		"tactics": _tac_delta(),
+		"systems": _x_delta(),
 		"men": men, "enemies": foes}
+
+
+func _x_delta() -> Dictionary:
+	var out := {}
+	for k in extras:
+		var d := {}
+		var base: Dictionary = _base_x.get(k, {})
+		for s in extras[k].stats.keys():
+			d[s] = int(extras[k].stats[s]) - int(base.get(s, 0))
+		out[k] = d
+	return out
 
 
 func _tac_delta() -> Dictionary:

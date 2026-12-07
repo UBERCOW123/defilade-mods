@@ -6,20 +6,31 @@
     "unlock_like_tool": 12,
     "_unlock_note": "Uses the same lock as this buy-menu tool (12 = MARKSMAN: needs research and a barracks). The squad trains for train_s seconds, then walks out from base.",
     "card_title": "FUTURE INFANTRY",
-    "card_note": "Nine-man 6.8 mm rifle squad: 6x M8 carbine, 2x M7 rifle, 1x M250. Smart optics and datalink helmets that share every contact. Trains at the barracks; needs research. Right click cancels training.",
+    "card_note": "Nine-man 6.8 mm squad: 2x M250, 3x M8 carbine, 2x M7 rifle, grenadier, drone operator. Suppressed weapons, smart optics, datalink helmets that share every contact, and an in-game tactics panel. Trains at the barracks; needs research. Right click cancels training.",
     "card_art": "art/future_infantry_card.png",
     "kinds": [
-      0,
-      0,
-      0,
+      1,
+      1,
       0,
       0,
       0,
       2,
       2,
-      1
+      0,
+      6
     ],
-    "_kinds_note": "6x M8 carbine (rifleman body), 2x M7 rifle (marksman body: scoped, hangs further back), 1x M250 (gunner body). soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. Each kind gets the weapon in boost.kind_weapon."
+    "_kinds_note": "2x M250 (gunner body), 3x M8 pushers (rifleman), 2x M7 (marksman body: scoped), 1x grenadier (rifleman body, M8; launcher not built yet), 1x drone operator (the game's drone op: scout drone feeds the datalink). soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. roles[] lines up with kinds[] and is stored per man as fs_role.",
+    "roles": [
+      "gunner",
+      "gunner",
+      "pusher",
+      "pusher",
+      "pusher",
+      "rifle",
+      "rifle",
+      "grenadier",
+      "drone_op"
+    ]
   },
   "names": {
     "_note": "Same format as the game's own soldiers: FIRST and LAST in capitals. Squad 1's leader is leaders[0], its M250 gunner gunners[0]; squad 2 gets leaders[1] and gunners[1], and so on. Pools avoid the stock US names.",
@@ -197,7 +208,8 @@
     "kind_weapon": {
       "0": "M8",
       "1": "M250",
-      "2": "M7"
+      "2": "M7",
+      "6": "M8"
     },
     "_order": "weapon values are set first, then sight_range and spread come from the real-world range ratio in each weapon's _real block (6.8 mm weapon vs the 5.56 mm weapon the stock soldier stands for; set use_real_ranges false to skip), then class_mult (training: settle, recoil) scales them",
     "use_real_ranges": true,
@@ -208,7 +220,9 @@
     },
     "class_mult": {
       "settle_time": 0.5,
-      "recoil": 0.5
+      "recoil": 0.5,
+      "muzzle_energy": 0.3,
+      "muzzle_scale": 0.4
     },
     "class_add": {
       "grenades": 1
@@ -234,7 +248,8 @@
     },
     "body_mult": {
       "spot_r": 1.3
-    }
+    },
+    "_suppressor": "muzzle_energy x0.3 and muzzle_scale x0.4 in class_mult: suppressors all but remove the flash. Hearing effects are in the suppressor section."
   },
   "datalink": {
     "sight_m": 90,
@@ -371,5 +386,46 @@
       0.2,
       0.6
     ]
+  },
+  "posture": {
+    "_note": "lib/posture.gd: overwatch / standoff / garrison posts and smoke-screened moves, per unit, toggled from the in-game panel. Distances are game metres (stock rifle sight 64, ours 107-173).",
+    "period_s": 1.0,
+    "overwatch": true,
+    "standoff": false,
+    "smoke_moves": true,
+    "threat_radius_m": 220,
+    "track_age_s": 20,
+    "max_threats": 10,
+    "max_points": 60,
+    "leash_m": 45,
+    "high_m": 2.2,
+    "standoff_m": 70,
+    "reach_m": 150,
+    "too_close_m": 35,
+    "height_k": 1.5,
+    "cover_k": 0.6,
+    "close_k": 1.5,
+    "travel_k": 0.02,
+    "better_by": 0.8,
+    "building_cell_m": 12,
+    "post_radius_m": 1.2,
+    "smoke_min_m": 12,
+    "smoke_exposed": 0.35,
+    "smoke_wait_s": 3.0,
+    "smoke_cool_s": 25,
+    "give_up_s": 40,
+    "repost_cool_s": 15
+  },
+  "suppressor": {
+    "_note": "lib/suppressor.gd: an enemy who hears one of our men fire beyond quiet_m may not place him (chance rises to mask_max at quiet_m+mask_full_m) or places him with up to blur_deg error; the supersonic crack still pins but its bearing gets up to crack_blur_deg error.",
+    "period_s": 0.1,
+    "fired_within_ms": 450,
+    "listen_m": 260,
+    "quiet_m": 25,
+    "mask_full_m": 110,
+    "mask_max": 0.8,
+    "blur_deg": 35,
+    "crack_blur_deg": 20,
+    "match_deg": 22
   }
 }

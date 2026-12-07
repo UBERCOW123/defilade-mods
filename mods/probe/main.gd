@@ -106,6 +106,24 @@ func _boot_script_dump() -> void:
 		_write(path.trim_prefix("res://").replace("/", "__") + ".json", R2.script_info(s))
 		n += 1
 	api.log_info("probe: dumped %d scripts to %s" % [n, _out])
+	_boot_res_dump(R2)
+
+
+# Same idea for resources (.tres): out/dump_res.txt lists res:// paths; their
+# property values go to out/scripts_boot/res__*.json.
+func _boot_res_dump(R2) -> void:
+	var list_path: String = api.mod_dir.path_join("out").path_join("dump_res.txt")
+	if not FileAccess.file_exists(list_path):
+		return
+	for line in FileAccess.get_file_as_string(list_path).split("\n"):
+		var path := line.strip_edges()
+		if path == "" or path.begins_with("#"):
+			continue
+		var r = load(path)
+		if r == null:
+			_logw("probe: cannot load resource " + path)
+			continue
+		_write("res__" + path.trim_prefix("res://").replace("/", "__") + ".json", R2.obj(r, 2))
 
 
 func _say(msg: String, kind: String = "info") -> void:

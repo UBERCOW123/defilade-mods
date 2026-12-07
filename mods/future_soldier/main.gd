@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.9 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.10 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -17,6 +17,9 @@ extends Node
 # lib/threat.gd    scores every tracked enemy (weapon, aim, fire, range, exposure)
 # lib/fire_control.gd  matches men to enemies by threat, overwatch, flank refocus
 # lib/tactics.gd   exposure, prone, crawl, unpin, counter-fire, casualty drill, spacing
+# lib/posture.gd  overwatch / standoff / garrison posts, smoke-screened moves
+# lib/suppressor.gd  suppressed fire: enemies struggle to place our shooters
+# lib/panel.gd    in-game tactics panel while the squad is selected
 # lib/aar.gd       after-action numbers per engagement -> out/aar/
 #
 # Every Future Infantry man carries node metadata (fs_member, fs_index,
@@ -39,6 +42,10 @@ var fc = null
 var threat = null
 var aar = null
 var tac = null
+var posture = null
+var supp = null
+var panel = null
+var _panel_t := 0.0
 var ov = null
 var shop = null
 var names = null
@@ -75,11 +82,13 @@ func _mod_init(a) -> void:
 	fc = _make("lib/fire_control.gd")
 	aar = _make("lib/aar.gd")
 	tac = _make("lib/tactics.gd")
+	posture = _make("lib/posture.gd")
+	supp = _make("lib/suppressor.gd")
 	ov = _make("lib/overlay.gd")
 	shop = _make("lib/shop.gd")
 	names = _make("lib/names.gd")
 	var card_script = api.load_script("lib/buy_card.gd")
-	if boost == null or link == null or wall == null or fc == null or threat == null or aar == null or tac == null or ov == null or shop == null or names == null or card_script == null:
+	if boost == null or link == null or wall == null or fc == null or threat == null or aar == null or tac == null or posture == null or supp == null or ov == null or shop == null or names == null or card_script == null:
 		api.log_error("future_soldier: a helper script failed to compile; mod disabled.")
 		return
 	boost.setup(api, B.get("boost", {}), B.get("weapons", {}))
@@ -95,6 +104,14 @@ func _mod_init(a) -> void:
 	fc.tac = tac
 	aar.setup(api, B.get("aar", {}), link, fc, wall, names)
 	aar.tac = tac
+	posture.setup(api, B.get("posture", {}), link, tac)
+	supp.setup(api, B.get("suppressor", {}))
+	aar.extras = {"posture": posture, "suppressor": supp}
+	var panel_script = api.load_script("lib/panel.gd")
+	if panel_script != null and ov.ui_layer != null:
+		panel = panel_script.new()
+		panel.setup(api, posture)
+		ov.ui_layer.add_child(panel)
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
@@ -103,6 +120,9 @@ func _mod_init(a) -> void:
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
 	api.register_setting("fire_control", {"type": "bool", "label": "Datalink fire control (spread fire, flank refocus)", "default": true})
 	api.register_setting("tactics", {"type": "bool", "label": "Squad tactics (prone, counter-fire, unpin, casualty drill, spacing)", "default": true})
+	api.register_setting("posture", {"type": "bool", "label": "Squad posture (overwatch, standoff, garrison, smoke moves; set per squad in the in-game panel)", "default": true})
+	api.register_setting("tactics_panel", {"type": "bool", "label": "In-game tactics panel when Future Infantry is selected", "default": true})
+	api.register_setting("suppressor_hearing", {"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
 	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -115,7 +135,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.9 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, after-action reports in out/aar.")
+	api.log_info("Future Infantry v0.10 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, select the squad for the tactics panel, after-action reports in out/aar.")
 
 
 func _mod_unload() -> void:
@@ -158,7 +178,7 @@ func _load_balance() -> Dictionary:
 	var d = api.load_json("balance.json", {})
 	if typeof(d) != TYPE_DICTIONARY or d.is_empty():
 		api.log_warn("future_soldier: balance.json missing or invalid; using built-in defaults.")
-		return {"squad": {"price": 520, "max_active": 3, "kinds": [0, 0, 0, 0, 0, 0, 2, 2, 1]}}
+		return {"squad": {"price": 520, "max_active": 3, "kinds": [1, 1, 0, 0, 0, 2, 2, 0, 6]}}
 	return d
 
 
@@ -219,8 +239,18 @@ func _process(delta: float) -> void:
 		tac.tick(delta, _members)
 	else:
 		tac.reset()
+	if _is_true(api.get_setting("posture", true)):
+		posture.tick(delta, _members)
+	else:
+		posture.reset()
+	if _is_true(api.get_setting("suppressor_hearing", true)):
+		supp.tick(delta, _members, _enemies, _team)
 	if _is_true(api.get_setting("wallshots", true)):
 		wall.tick(delta, _members)
+	_panel_t -= delta
+	if _panel_t <= 0.0:
+		_panel_t = 0.2
+		_update_panel(g)
 	_aar_t -= delta
 	if _aar_t <= 0.0:
 		aar.tick(0.2 - _aar_t, now, _members)
@@ -267,6 +297,12 @@ func _stand_down() -> void:
 		threat.reset()
 	if tac != null:
 		tac.reset()
+	if posture != null:
+		posture.reset()
+	if supp != null:
+		supp.reset()
+	if panel != null and is_instance_valid(panel):
+		panel.show_unit(-1, [])
 	if ov != null:
 		ov.release()
 	if wall != null:
@@ -296,6 +332,46 @@ func _hud_text() -> String:
 	return line + "  [F6]"
 
 
+# Tactics panel: shown for the Future Infantry unit with the most men in the
+# player's current selection.
+func _update_panel(g) -> void:
+	if panel == null or not is_instance_valid(panel):
+		return
+	if not _is_true(api.get_setting("tactics_panel", true)):
+		panel.show_unit(-1, [])
+		return
+	var cmd = g.get("command") if g != null else null
+	var sel = cmd.get("selected_men") if cmd != null else null
+	var count := {}
+	if typeof(sel) == TYPE_ARRAY:
+		for x in sel:
+			var b = _body_of(x)
+			if b != null and b.has_meta(META_MEMBER):
+				var i := int(b.get_meta(META_INDEX, -1))
+				count[i] = int(count.get(i, 0)) + 1
+	var best := -1
+	var n := 0
+	for i in count:
+		if int(count[i]) > n:
+			n = int(count[i])
+			best = int(i)
+	if best < 0:
+		panel.show_unit(-1, [])
+		return
+	var roles := {}
+	var men := 0
+	for m in _members:
+		if int(m.get_meta(META_INDEX, -1)) == best:
+			men += 1
+			var r := str(m.get_meta("fs_role", "?"))
+			roles[r] = int(roles.get(r, 0)) + 1
+	var info := [
+		"%d men: %d MG  %d M8  %d M7  %d GREN  %d DRONE" % [men, int(roles.get("gunner", 0)), int(roles.get("pusher", 0)), int(roles.get("rifle", 0)), int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0))],
+		"Posture: " + str(posture.status.get(best, "standing by")),
+		"Suppressed fire: enemies masked %d, misplaced %d" % [int(supp.stats["masked"]), int(supp.stats["blurred"])]]
+	panel.show_unit(best, info)
+
+
 # =====================================================================
 # Roster
 # =====================================================================
@@ -312,6 +388,8 @@ func _refresh_roster() -> void:
 		if not _alive(body):
 			continue
 		_members.append(body)
+		if not body.has_meta("fs_role"):
+			body.set_meta("fs_role", _role_of_kind(body))
 		units[int(body.get_meta(META_INDEX, -1))] = true
 		var br = body.get_node_or_null("Brain")
 		boost.apply(body, br)
@@ -361,6 +439,33 @@ func _tag(bodies: Array, idx: int) -> void:
 	for b in bodies:
 		b.set_meta(META_MEMBER, true)
 		b.set_meta(META_INDEX, idx)
+
+
+# Roles follow squad.roles (lined up with squad.kinds): one rifleman-body
+# man per grenadier slot becomes the grenadier; the rest come from the kind.
+func _give_roles(bodies: Array) -> void:
+	var want := 0
+	for r in B.get("squad", {}).get("roles", []):
+		if str(r) == "grenadier":
+			want += 1
+	for b in bodies:
+		b.set_meta("fs_role", _role_of_kind(b))
+	for i in range(bodies.size() - 1, -1, -1):
+		if want <= 0:
+			break
+		if str(bodies[i].get_meta("fs_role")) == "pusher":
+			bodies[i].set_meta("fs_role", "grenadier")
+			want -= 1
+
+
+func _role_of_kind(b) -> String:
+	var c = b.get("cls")
+	var k: int = int(c.get("kind")) if c != null and typeof(c) == TYPE_OBJECT else 0
+	match k:
+		1: return "gunner"
+		2: return "rifle"
+		6: return "drone_op"
+	return "pusher"
 
 
 func _bodies_of(sq) -> Array:
@@ -537,7 +642,7 @@ func _spawn_now(charged: int) -> void:
 	if str(api.get_setting("deploy_at", "Base")) == "Camera centre":
 		from = _camera_ground()
 	var kinds: Array = []
-	for k in sq_b.get("kinds", [0, 0, 0, 0, 0, 0, 2, 2, 1]):
+	for k in sq_b.get("kinds", [1, 1, 0, 0, 0, 2, 2, 0, 6]):
 		kinds.append(int(k))
 	var before := {}
 	for s in api.get_squads():
@@ -589,6 +694,7 @@ func _claim(sq) -> void:
 			brains.append(br)
 	var idx: int = names.next_index(g)
 	_tag(bodies, idx)
+	_give_roles(bodies)
 	names.assign(g, bodies, idx)
 	_form(sq, brains)
 	_refresh_roster()

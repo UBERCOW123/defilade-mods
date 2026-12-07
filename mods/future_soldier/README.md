@@ -30,9 +30,13 @@ Nine men, deployed together as one squad.
 
 | Role | Men | Weapon | Job |
 | --- | --- | --- | --- |
-| Riflemen | 6 | **M8 carbine** | The squad's standard rifle. Fights at close and medium range. |
-| Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switches to full auto when the enemy gets close. |
-| Automatic rifleman | 1 | **M250** | Covering fire. Keeps the enemy's heads down on the main front. |
+| Automatic riflemen | 2 | **M250** | Covering fire. Keep the enemy's heads down on the main front; first onto overwatch posts. |
+| Riflemen (pushers) | 3 | **M8 carbine** | Fight at close and medium range; the men who move forward. |
+| Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switch to full auto when the enemy gets close. |
+| Grenadier | 1 | **M8 carbine** | Slot for the precision grenade launcher (not built yet: fights as a rifleman for now). |
+| Drone operator | 1 | **M8 carbine** | The game's drone operator: his scout drone feeds the datalink. |
+
+Every weapon is suppressed (see [Suppressors](#suppressors)).
 
 **Cost:** 520 (a standard nine-man squad bought one rifleman at a time comes
 to about 300). You can field up to three Future Infantry squads at once.
@@ -296,6 +300,45 @@ with the **Squad tactics** setting.
 
 ---
 
+## Squad posture and the tactics panel
+
+Select a Future Infantry squad and the **EAGLE EYE** panel appears next to the
+squad card. Drag its header to move it. Each switch applies to that squad only:
+
+| Switch | Default | What the squad does |
+| --- | --- | --- |
+| **OVERWATCH** | On | The gun team (both M250s and both M7s) takes roof, upper-floor and window posts that see the most known enemies, preferring posts outside the enemy rifle's reach. |
+| **STANDOFF** | Off | Every man takes a post at least 70 m from the nearest known enemy, outside the 5.56 rifle's reach and inside ours. |
+| **GARRISON** | Off | The whole squad moves into the building that sees the most known enemies, guns at the best windows first. |
+| **SMOKE MOVES** | On | If a known enemy can see the ground a man must cross, the squad throws a smoke screen first, then he goes. Also screens your own move orders across open ground. |
+
+Why: in the 7 December fights, men the player put on a roof fired 41% more
+rounds per minute and were lost at half the rate of men on the ground. Without
+that, every man stayed at ground level and fought at 84 m, inside the enemy's
+own range, while our optics reach 107–173 m.
+
+You stay in charge. Posts are only picked within 45 m of the spot you ordered
+the squad to, and giving the squad a new order cancels them. A man leaves his
+post if the enemy gets within 35 m, or if he can't find a way there in 40 s.
+Switching a posture off hands the men back to the game's own squad AI.
+
+## Suppressors
+
+A suppressor on a supersonic 6.8 mm rifle doesn't make it quiet. It removes
+most of the muzzle flash and lowers the report, but the bullet's crack is
+unchanged. People under fire still know they're being shot at; what they lose
+is *where from*.
+
+- **Flash:** muzzle flash energy is cut to 30% and its size to 40%.
+- **Hearing:** when an enemy hears one of our men fire from more than 25 m
+  away, he may fail to place him at all (more likely with range, up to 80%).
+  Otherwise his bearing is off by up to 35°.
+- **Crack:** our rounds still suppress and pin, but the direction the enemy
+  thinks they came from is off by up to 20°.
+
+The game's gunfire sound is unchanged. The after-action report counts how
+often enemies heard, lost or misplaced our shooters.
+
 ## Shooting through cover
 
 The 6.8 mm round penetrates light cover far better than 5.56 mm. When a
@@ -376,6 +419,9 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 | Shoot through thin walls | On | Through-cover fire at tracked enemies |
 | Datalink fire control | On | Spread fire and flank refocus |
 | Squad tactics | On | Prone, counter-fire, unpin, casualty drill, spacing, fire positions |
+| Squad posture | On | Overwatch, standoff, garrison and smoke moves (switched per squad in the panel) |
+| In-game tactics panel | On | Show the EAGLE EYE panel when a Future Infantry squad is selected |
+| Suppressors: hearing | On | Enemies struggle to place our shooters by ear |
 | Deploy at | Base | Squad walks in from your base, or appears at the camera centre |
 | Free deploy (testing) | Off | No cost, research or training: the squad appears at once |
 
@@ -388,7 +434,14 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.9)
+## Known issues (v0.10)
+
+- **New in v0.10, not yet tested in a match:** the posture layer, the panel,
+  the suppressor hearing effect and the new squad layout. The after-action
+  report and the probe's fight recording (role and post per man) will show
+  whether they work. If the suppressor's "heard" count stays at 0, the hearing
+  hook isn't matching the game's data.
+- The grenadier's launcher isn't built yet; he fights as a rifleman.
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.
@@ -399,8 +452,8 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 
 ## Roadmap
 
-- **Squad posture.** The squad falls back or splits into teams when it is
-  being surrounded, and uses the game's bounding and ambush orders on its own.
+- **Squad posture, part 2.** The squad falls back or splits into teams when it
+  is being surrounded, and uses the game's bounding and ambush orders on its own.
 - **Rescue under cover.** Smoke and a covered route before a rescuer goes out.
 
 - **Squad drone.** The squad launches its own small reconnaissance drone that

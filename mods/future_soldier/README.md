@@ -51,6 +51,10 @@ to about 300). You can field up to three Future Infantry squads at once.
   refund.
 - **On the card:** the price (red if you can't afford it) and how many squads
   you have out of the limit (for example 1/3).
+- **Ready to command:** the squad arrives formed, with its own callsign,
+  like any squad you create yourself. You can disband, merge or regroup
+  Future Infantry soldiers freely: each man keeps his datalink helmet, his
+  weapon and his name whichever squad he is in.
 
 ### Names
 
@@ -59,9 +63,11 @@ soldiers (FIRST LAST), from name lists kept apart from the regular US troops.
 That way you can tell them apart on squad cards, in the dossier and in radio
 chatter.
 
-- **The first squad's leader is REX** and its M250 gunner is **BRUCE**.
-- Later squads get their own leader and gunner names (DUKE and HANK, then
-  COLE and BUCK...).
+- **The first squad's lead rifleman is REX** and its M250 gunner is
+  **BRUCE**. (The game has no separate commander; REX is the first carbine
+  rifleman.)
+- Later squads get their own lead and gunner names (DUKE and HANK, then
+  COLE and BUCK...). No two men share a surname in one match.
 - Every man keeps the game's normal role icon (rifleman, marksman, gunner),
   so the squad cards read like any other squad.
 
@@ -110,13 +116,17 @@ What one soldier sees, the whole squad knows.
   about 90 m. The helmet's sensors look all the way round, so this includes
   enemies to the sides and rear.
 - **Drones.** Any friendly drone in the air (for example your recon team's
-  drone) reports every enemy within its view.
+  drone) reports enemies within its view that it has a clear line of sight
+  to. It cannot see through roofs or under thick cover.
 - **Squad reports.** Anything the squad's own soldiers have spotted and
   called out the normal way.
 
-**Tracks fade.** If nobody and nothing has seen an enemy for about six
-seconds, he drops off the datalink. The network shows **where enemies were
-last detected**. It cannot see through walls by itself.
+**Live pings and last known positions.** A track is **live** while
+something has seen the enemy within the last second. That allows for a man
+peeking out and ducking back. After that it becomes a **last known
+position**: the network knows where he was, not where he is now. If nothing
+sees him again for about six seconds, the track is dropped. The network
+cannot see through walls by itself.
 
 **The squad acts on it.** Everything on the datalink is passed straight to
 the squad, so soldiers react to enemies they personally haven't seen yet.
@@ -131,14 +141,18 @@ walls and cover**:
 - **Grey boxes** around each soldier the datalink knows about.
 - **Blue stick-figure skeletons** on friendly soldiers: your Future Soldier
   squads and, by default, other friendly troops near them.
-- **Red skeletons** on enemies the datalink is tracking.
+- **Red skeletons** on enemies with a live ping.
+- **Faint red markers** (a square on the ground with a post) at the last
+  known position of enemies whose ping has gone stale. They fade out as the
+  track ages.
 - **Orange skeletons** on enemies moving round the squad's flank, with orange
   lines showing which men have turned to deal with them.
-- **Red silhouettes** on tracked enemies who are hidden behind a wall or roof,
+- **Red silhouettes** on live-tracked enemies who are hidden behind a wall or roof,
   so you can see their body shape. Enemies in plain view keep their normal
   look.
-- **A status line** at the top left: squads, men, how many enemies are
-  tracked and by what (eyes, drone, squad), drones linked, and flank alerts.
+- **A status line** at the top left: squads, men, live and last-known
+  tracks, what is seeing them (eyes, drone, squad), drones linked, and flank
+  alerts.
 
 Enemies nobody has detected **do not appear**.
 
@@ -159,7 +173,9 @@ The datalink also coordinates the squad's shooting:
   refocus."*
 
 This happens even when the flankers were spotted by a drone or another
-soldier rather than the men who turn to engage.
+soldier rather than the men who turn to engage. Men only turn onto a flanker
+while his ping is live; once it goes stale they go back to their own
+targets.
 
 ---
 
@@ -167,7 +183,10 @@ soldier rather than the men who turn to engage.
 
 The 6.8 mm round penetrates light cover far better than 5.56 mm. When a
 soldier has no clear shot of his own, he may fire **through a single thin
-wall** at an enemy the datalink is tracking behind it, up to about 55 m away.
+wall** at an enemy behind it, up to about 55 m away, **only while that enemy
+has a live ping** (seen by someone or something within the last second).
+Nobody fires at a wall where an enemy was a few seconds ago; a burst stops
+as soon as the ping goes stale.
 
 - Only **one thin obstacle** counts: a light wall, fence or partition. Thick
   walls, several walls, buildings and hills stop it.
@@ -245,7 +264,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.4)
+## Known issues (v0.5)
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.

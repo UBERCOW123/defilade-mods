@@ -76,7 +76,7 @@ func tick(delta: float, fs_squads: Array, members: Array) -> void:
 		return
 	for id in tasks.keys():
 		var tk = tasks[id]
-		if float(tk["until"]) < _t or not _alive(tk["m"]) or not _alive(tk["e"]) or not link.has_track(tk["e"]):
+		if float(tk["until"]) < _t or not _alive(tk["m"]) or not _alive(tk["e"]) or not link.is_live(tk["e"]):
 			tasks.erase(id)
 	_prev_flank = flankers.duplicate()
 	flankers.clear()
@@ -100,8 +100,9 @@ func _squad_pass(space, men: Array) -> void:
 		c += m.global_position
 	c /= float(men.size())
 
+	# Only live pings (seen in the last second) can start or hold a task.
 	var enemies := []
-	for e in link.bodies():
+	for e in link.live_bodies():
 		if _alive(e):
 			enemies.append(e)
 	if enemies.is_empty():

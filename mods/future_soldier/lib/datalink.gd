@@ -1,15 +1,19 @@
 extends RefCounted
-# The squad datalink: one shared track picture for every Future Soldier man.
+# The squad datalink: one shared track picture for every Future Infantry man.
 #
-# Sources (each refreshes a track's time):
+# A track is a PING: who, where he was, and WHEN he was last actually
+# observed. Sources:
 #   eyes  : line of sight from any FS man (360 deg, sight_m, world+roof rays),
 #           checked round-robin over los_frames frames to stay cheap
-#   uav   : enemies under a friendly flying scout drone (the recon team's
-#           drone) or a friendly drone in Main.drones
-#   squad : contacts the FS squads' own AI already holds (squad.known) that
-#           we did not feed in ourselves
-# Tracks expire after ttl_s. Fresh eyes/uav tracks are fed back into every FS
-# squad with squad.report_contact() so the AI fights on the shared picture.
+#   uav   : a friendly flying drone (recon drone, Main.drones) with line of
+#           sight down to the enemy: roofs and walls block it
+#   squad : contacts the FS squads' own AI holds (squad.known), at the time
+#           and place the game recorded, unless we fed that entry in
+# A ping is LIVE while it is at most live_s old (1 s: covers a man ducking
+# between peeks). Only live pings drive the skeleton overlay, x-ray, wall
+# shots and flank tasks. Older pings show as a last-known-position marker
+# until ttl_s, then drop. Live eyes/uav pings are fed back into every FS squad
+# with squad.report_contact() so the AI fights on the shared picture.
 
 const MASK_LOS := 9   # soldier.gd BODY_MASK: LAYER_WORLD (1) | LAYER_ROOF (8)
 
@@ -18,6 +22,7 @@ var B: Dictionary = {}
 
 var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "first"}
 var drones_linked := 0
+var now := 0.0
 
 var _rr := 0
 var _drone_t := 0.0
@@ -47,10 +52,51 @@ func bodies() -> Array:
 	return out
 
 
+func live_s() -> float:
+	return float(B.get("live_s", 1.0))
+
+
+# Seconds since the enemy was last actually observed (INF if not tracked).
+func age(e) -> float:
+	if e == null or not is_instance_valid(e):
+		return INF
+	var tr = tracks.get(e.get_instance_id())
+	return INF if tr == null else now - float(tr["t"])
+
+
+func is_live(e) -> bool:
+	return age(e) <= live_s()
+
+
+# Enemies with a live ping.
+func live_bodies() -> Array:
+	var out := []
+	var lim := live_s()
+	for id in tracks.keys():
+		var tr = tracks[id]
+		if now - float(tr["t"]) <= lim:
+			out.append(tr["body"])
+	return out
+
+
+# Stale pings: [last known position, 0..1 how far towards expiry].
+func ghosts() -> Array:
+	var out := []
+	var lim := live_s()
+	var ttl: float = float(B.get("ttl_s", 6.0))
+	for id in tracks.keys():
+		var tr = tracks[id]
+		var a: float = now - float(tr["t"])
+		if a > lim:
+			out.append([tr["pos"], clampf((a - lim) / maxf(0.1, ttl - lim), 0.0, 1.0)])
+	return out
+
+
 func count_src(src: String) -> int:
 	var n := 0
+	var lim := live_s()
 	for id in tracks.keys():
-		if tracks[id]["src"] == src:
+		if tracks[id]["src"] == src and now - float(tracks[id]["t"]) <= lim:
 			n += 1
 	return n
 
@@ -59,7 +105,8 @@ func has_track(e) -> bool:
 	return e != null and is_instance_valid(e) and tracks.has(e.get_instance_id())
 
 
-func tick(delta: float, now: float, team: int, members: Array, fs_squads: Array, enemies: Array) -> void:
+func tick(delta: float, t_now: float, team: int, members: Array, fs_squads: Array, enemies: Array) -> void:
+	now = t_now
 	if members.is_empty():
 		reset()
 		return
@@ -73,7 +120,7 @@ func tick(delta: float, now: float, team: int, members: Array, fs_squads: Array,
 	_uav_t -= delta
 	if _uav_t <= 0.0:
 		_uav_t = 0.2
-		_uav(enemies, now)
+		_uav(space, enemies, now)
 
 	_squad_t -= delta
 	if _squad_t <= 0.0:
@@ -91,24 +138,24 @@ func tick(delta: float, now: float, team: int, members: Array, fs_squads: Array,
 
 # ---------------------------------------------------------------------------
 
-func _mark(e, src: String, now: float) -> void:
+# One observation of enemy e by src at time t_obs, where he was seen.
+func _mark(e, src: String, t_obs: float, pos: Vector3) -> void:
 	var id: int = e.get_instance_id()
 	var tr = tracks.get(id)
-	var pos: Vector3 = e.global_position
 	if tr == null:
-		tracks[id] = {"body": e, "t": now, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": now}
+		tracks[id] = {"body": e, "t": t_obs, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": t_obs}
 		return
-	var dt: float = now - float(tr["t"])
+	var dt: float = t_obs - float(tr["t"])
+	if dt < 0.0 or (dt == 0.0 and src != "eyes"):
+		return   # older than what we have
 	if dt > 0.05:
 		var v: Vector3 = (pos - tr["pos"]) / dt
 		v.y = 0.0
 		var old: Vector3 = tr["vel"]
 		tr["vel"] = old.lerp(v, 0.5)
-	tr["t"] = now
+	tr["t"] = t_obs
 	tr["pos"] = pos
-	# Prefer showing the "best" sensor: own eyes over drone over squad report.
-	if src == "eyes" or (src == "uav" and tr["src"] == "squad"):
-		tr["src"] = src
+	tr["src"] = src
 
 
 func _eyes(space, members: Array, enemies: Array, now: float) -> void:
@@ -129,7 +176,7 @@ func _eyes(space, members: Array, enemies: Array, now: float) -> void:
 				continue
 			var q := PhysicsRayQueryParameters3D.create(from, to, MASK_LOS)
 			if space.intersect_ray(q).is_empty():
-				_mark(e, "eyes", now)
+				_mark(e, "eyes", now, e.global_position)
 				break
 
 
@@ -152,7 +199,7 @@ func _find_drones(team: int) -> Array:
 	return out
 
 
-func _uav(enemies: Array, now: float) -> void:
+func _uav(space, enemies: Array, now: float) -> void:
 	drones_linked = 0
 	for pair in _drones:
 		var d = pair[0]
@@ -171,8 +218,12 @@ func _uav(enemies: Array, now: float) -> void:
 			var ep: Vector3 = e.global_position
 			var dx := ep.x - dp.x
 			var dz := ep.z - dp.z
-			if dx * dx + dz * dz <= r2:
-				_mark(e, "uav", now)
+			if dx * dx + dz * dz > r2:
+				continue
+			# the camera needs a clear line down to him: roofs and walls block it
+			var q := PhysicsRayQueryParameters3D.create(dp, e.chest_position(), MASK_LOS)
+			if space.intersect_ray(q).is_empty():
+				_mark(e, "uav", now, ep)
 
 
 func _from_squads(fs_squads: Array, now: float) -> void:
@@ -193,7 +244,8 @@ func _from_squads(fs_squads: Array, now: float) -> void:
 			# Skip entries that only exist because we reported them.
 			if t <= float(_fed.get(e.get_instance_id(), -INF)) + 0.01:
 				continue
-			_mark(e, "squad", now)
+			var p = rec.get("pos")
+			_mark(e, "squad", t, p if typeof(p) == TYPE_VECTOR3 else e.global_position)
 
 
 func _expire(now: float) -> void:
@@ -213,7 +265,7 @@ func _feed(fs_squads: Array, members: Array, now: float) -> void:
 		anchors.append(_squad_anchor(sq, members))
 	for id in tracks.keys():
 		var tr = tracks[id]
-		if tr["src"] == "squad" or now - float(tr["t"]) > 1.0:
+		if tr["src"] == "squad" or now - float(tr["t"]) > live_s():
 			continue
 		var e = tr["body"]
 		var pos: Vector3 = tr["pos"]

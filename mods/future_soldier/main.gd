@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.4 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.5 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -16,11 +16,16 @@ extends Node
 # lib/wallshot.gd  bursts through thin walls at tracked enemies
 # lib/fire_control.gd  spreads targets, tasks men onto datalink flankers
 #
-# FS squads are marked with node metadata, so they survive Reload Mods (F9):
-# on unload everything is put back, on load they are found and boosted again.
+# Every Future Infantry man carries node metadata (fs_member, fs_index,
+# fs_name), so membership follows the men, not the squad object: forming,
+# disbanding or regrouping them in the game's squad UI keeps the datalink,
+# and Reload Mods (F9) finds and boosts them again. The squads they are in
+# right now are read from each man's brain.
 # Everything gameplay-related stands down in a live online match.
 
-const META_SQUAD := "future_soldier"
+const META_SQUAD := "future_soldier"   # v0.4 squad tag (migrated on sight)
+const META_MEMBER := "fs_member"
+const META_INDEX := "fs_index"
 
 var api = null
 var B: Dictionary = {}
@@ -48,6 +53,7 @@ var _friends: Array = []
 var _enemies: Array = []
 var _was_in_match := false
 var _pending: Dictionary = {}   # deploy waiting for a squad to appear: {"before", "t", "price"}
+var _units := 0                 # Future Infantry squads still alive (distinct fs_index)
 
 
 func _mod_init(a) -> void:
@@ -90,7 +96,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.4 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
+	api.log_info("Future Infantry v0.5 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:
@@ -193,7 +199,7 @@ func _process(delta: float) -> void:
 	if _xray_t <= 0.0:
 		_xray_t = 0.2
 		var mode := str(api.get_setting("xray_mode", "Behind cover only")) if show else "Off"
-		ov.sync_xray(link.bodies(), mode, api.get_camera())
+		ov.sync_xray(link.live_bodies(), mode, api.get_camera())
 
 	_hud_t -= delta
 	if _hud_t <= 0.0:
@@ -206,7 +212,7 @@ func _process(delta: float) -> void:
 func _on_pre_draw() -> void:
 	if not _draw_on or ov == null or not is_instance_valid(ov):
 		return
-	ov.draw(_friends, link.bodies(), api.get_camera(), fc.flankers, fc.flank_lines())
+	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts())
 
 
 func _stand_down() -> void:
@@ -225,8 +231,9 @@ func _stand_down() -> void:
 
 
 func _hud_text() -> String:
-	var line := "DATALINK  %d sqd / %d men  |  tracks %d  (eyes %d, uav %d, squad %d)  |  UAV %d" % [
-		_fs_squads.size(), _members.size(), link.tracks.size(),
+	var live: int = link.live_bodies().size()
+	var line := "DATALINK  %d sqd / %d men  |  live %d, last known %d  (eyes %d, uav %d, squad %d)  |  UAV %d" % [
+		_units, _members.size(), live, link.tracks.size() - live,
 		link.count_src("eyes"), link.count_src("uav"), link.count_src("squad"), link.drones_linked]
 	if fc.flankers.size() > 0:
 		line += "  |  FLANK x%d" % fc.flankers.size()
@@ -240,36 +247,62 @@ func _hud_text() -> String:
 # =====================================================================
 
 func _refresh_roster() -> void:
+	_migrate_legacy()
 	_fs_squads.clear()
 	_members.clear()
+	var seen_sq := {}
+	var units := {}
+	for body in api.get_soldiers():
+		if typeof(body) != TYPE_OBJECT or not is_instance_valid(body) or not body.has_meta(META_MEMBER):
+			continue
+		if not _alive(body):
+			continue
+		_members.append(body)
+		units[int(body.get_meta(META_INDEX, -1))] = true
+		var br = body.get_node_or_null("Brain")
+		boost.apply(body, br)
+		var sq = br.get("squad") if br != null else null
+		if typeof(sq) == TYPE_OBJECT and is_instance_valid(sq) and not seen_sq.has(sq.get_instance_id()):
+			seen_sq[sq.get_instance_id()] = true
+			_fs_squads.append(sq)
+	_units = units.size()
+	names.ensure(api.get_game(), _members)
+
+
+# v0.4 tagged the squad object; move those squads onto per-man tags.
+func _migrate_legacy() -> void:
 	for sq in api.get_squads():
 		if typeof(sq) != TYPE_OBJECT or not is_instance_valid(sq) or not sq.has_meta(META_SQUAD):
 			continue
-		_fs_squads.append(sq)
-		if not sq.has_meta("fs_index"):
-			_name_existing(sq)
-		var list = sq.get("members")
-		if typeof(list) != TYPE_ARRAY:
+		var bodies := _bodies_of(sq)
+		var fresh := []
+		for b in bodies:
+			if not b.has_meta(META_MEMBER):
+				fresh.append(b)
+		sq.remove_meta(META_SQUAD)
+		if fresh.is_empty():
 			continue
-		for br in list:
-			var body = _body_of(br)
-			if body == null or not _alive(body):
-				continue
-			_members.append(body)
-			boost.apply(body, br if not is_same(br, body) else body.get_node_or_null("Brain"))
+		var idx: int = int(sq.get_meta(META_INDEX)) if sq.has_meta(META_INDEX) else names.next_index(api.get_game())
+		_tag(fresh, idx)
+		names.assign(api.get_game(), fresh, idx)
+		api.log_info("future_soldier: migrated v0.4 squad %s (%d men) to per-man tags" % [sq.name, fresh.size()])
 
 
-# Squads deployed by an older version (or before names existed) get named
-# the first time the roster sees them.
-func _name_existing(sq) -> void:
-	var bodies := []
+func _tag(bodies: Array, idx: int) -> void:
+	for b in bodies:
+		b.set_meta(META_MEMBER, true)
+		b.set_meta(META_INDEX, idx)
+
+
+func _bodies_of(sq) -> Array:
+	var out := []
 	var list = sq.get("members")
 	if typeof(list) == TYPE_ARRAY:
 		for br in list:
 			var b = _body_of(br)
 			if b != null:
-				bodies.append(b)
-	names.name_squad(api.get_game(), sq, bodies, _body_of(sq.get("leader")))
+				out.append(b)
+	return out
 
 
 func _living_enemies() -> Array:
@@ -328,7 +361,7 @@ func _order() -> void:
 			api.notify("Future Infantry: " + why, "warn", 3.0)
 			return
 	_refresh_roster()
-	if _fs_squads.size() + _queue.size() + (0 if _pending.is_empty() else 1) >= cap:
+	if _units + _queue.size() + (0 if _pending.is_empty() else 1) >= cap:
 		api.notify("Squad limit reached (%d Future Infantry squads)." % cap, "warn", 3.0)
 		return
 	var charged := 0
@@ -406,7 +439,7 @@ func _card_state() -> Dictionary:
 		left = int(ceil(maxf(0.0, float(head["left"]))))
 	return {"price": price, "affordable": free or have >= price,
 		"locked": "" if free else _lock_reason(), "progress": progress,
-		"secs_left": left, "queued": _queue.size(), "active": _fs_squads.size(),
+		"secs_left": left, "queued": _queue.size(), "active": _units,
 		"cap": int(sq_b.get("max_active", 3))}
 
 
@@ -457,7 +490,7 @@ func _check_pending() -> void:
 	for s in api.get_squads():
 		if typeof(s) != TYPE_OBJECT or not is_instance_valid(s) or before.has(s.get_instance_id()):
 			continue
-		if _team_of(s) == api.get_player_team() and not s.has_meta(META_SQUAD):
+		if _team_of(s) == api.get_player_team() and not _is_ours(s):
 			_claim(s)
 			return
 	if _t - float(_pending["t"]) > 2.0:
@@ -468,25 +501,59 @@ func _check_pending() -> void:
 		api.log_error("future_soldier: no new squad appeared within 2 s of _spawn_squad.")
 
 
+func _is_ours(sq) -> bool:
+	for b in _bodies_of(sq):
+		if b.has_meta(META_MEMBER):
+			return true
+	return false
+
+
 func _claim(sq) -> void:
 	_pending = {}
-	sq.set_meta(META_SQUAD, true)
-	var n := 0
+	var g = api.get_game()
+	var bodies := _bodies_of(sq)
 	var brains := []
-	var bodies := []
-	var list = sq.get("members")
-	if typeof(list) == TYPE_ARRAY:
-		n = list.size()
-		brains = list.duplicate()
-		for br in list:
-			var b = _body_of(br)
-			if b != null:
-				bodies.append(b)
-	names.name_squad(api.get_game(), sq, bodies, _body_of(sq.get("leader")))
+	for b in bodies:
+		var br = b.get_node_or_null("Brain")
+		if br != null:
+			brains.append(br)
+	var idx: int = names.next_index(g)
+	_tag(bodies, idx)
+	names.assign(g, bodies, idx)
+	_form(sq, brains)
 	_refresh_roster()
-	api.notify("Future Infantry squad %d ready (%d men). Datalink up." % [int(sq.get_meta("fs_index", 0)) + 1, n], "success", 3.0)
-	api.log_info("future_soldier: claimed squad %s with %d men" % [sq.name, n])
+	api.notify("Future Infantry squad %d ready (%d men). Datalink up." % [idx + 1, bodies.size()], "success", 3.0)
+	api.log_info("future_soldier: claimed squad %s with %d men as Future Infantry %d" % [sq.name, bodies.size(), idx + 1])
+
+
+# _spawn_squad hands back an unformed squad (formed=false, no callsign),
+# which the game shows as disbanded men. Form it the way the player would:
+# select the men and run the game's own Create Squad. If that is refused,
+# flag the spawned squad as a formed player squad with the next callsign.
+func _form(sq, brains: Array) -> void:
+	if _is_true(sq.get("formed")):
+		return
 	var cmd = api.get_game().get("command")
+	if cmd != null and cmd.has_method("select_units") and not brains.is_empty():
+		cmd.select_units(brains, [], false)
+		if cmd.has_method("create_squad"):
+			var ok = cmd.create_squad()
+			var now_sq = brains[0].get("squad")
+			if _is_true(ok) and typeof(now_sq) == TYPE_OBJECT and is_instance_valid(now_sq) and _is_true(now_sq.get("formed")):
+				api.log_info("future_soldier: formed via Create Squad (%s, callsign %s)" % [now_sq.name, str(now_sq.get("callsign"))])
+				cmd.select_units(brains, [], false)
+				return
+			api.log_warn("future_soldier: Create Squad returned %s; marking the spawned squad formed instead." % str(ok))
+	var cs := 0
+	for s in api.get_squads():
+		if typeof(s) == TYPE_OBJECT and is_instance_valid(s) and _team_of(s) == _team_of(sq):
+			var c = s.get("callsign")
+			if typeof(c) == TYPE_INT:
+				cs = maxi(cs, c)
+	sq.set("formed", true)
+	sq.set("player", true)
+	sq.set("callsign", cs + 1)
+	api.log_info("future_soldier: marked %s formed, callsign %d" % [sq.name, cs + 1])
 	if cmd != null and cmd.has_method("select_units") and not brains.is_empty():
 		cmd.select_units(brains, [], false)
 

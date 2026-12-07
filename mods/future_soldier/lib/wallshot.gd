@@ -1,13 +1,17 @@
 extends RefCounted
 # Shooting through thin walls at datalink tracks.
 #
-# A Future Soldier man who has no visible target of his own may pick a tracked
-# enemy within range_m whose line of fire is blocked by ONE thin obstacle
+# A Future Infantry man who has no visible target of his own may pick an
+# enemy with a LIVE datalink ping (actually seen by a man or drone within the
+# last datalink.live_s, 1 s: covers someone ducking between peeks) within
+# range_m whose line of fire is blocked by ONE thin obstacle
 # (front hit and back hit on the same collider, at most max_wall_m apart).
 # He then fires a burst with the game's own fire_at() (tracer, sound, ammo,
 # muzzle flash; the game round itself stops in the wall) and we roll the
 # penetrating hit: hit_chance (falling off with range) for damage_k x his
-# class damage, plus suppression on the target either way.
+# class damage, plus suppression on the target either way. The burst stops
+# the moment the ping goes stale: nobody fires at a wall where someone was
+# seconds ago.
 
 const MASK := 9   # LAYER_WORLD | LAYER_ROOF
 
@@ -71,7 +75,7 @@ func _run_bursts(delta: float) -> void:
 		var b: Dictionary = _bursts[id]
 		var m = b["m"]
 		var e = b["e"]
-		if not _alive(m) or not _alive(e) or not link.has_track(e):
+		if not _alive(m) or not _alive(e) or not link.is_live(e):
 			_bursts.erase(id)
 			continue
 		var at: Vector3 = e.chest_position()
@@ -149,11 +153,11 @@ func _pick(space, m):
 	var mp: Vector3 = m.global_position
 	var from: Vector3 = m.chest_position() + Vector3(0.0, 0.2, 0.0)
 	var tasked = fc.target_for(m) if fc != null else null
-	if tasked != null and _alive(tasked) and mp.distance_to(tasked.global_position) <= rng:
+	if tasked != null and _alive(tasked) and link.is_live(tasked) and mp.distance_to(tasked.global_position) <= rng:
 		if _thin_wall_between(space, from, tasked.chest_position()):
 			return tasked
 	var cands := []
-	for e in link.bodies():
+	for e in link.live_bodies():
 		if not _alive(e):
 			continue
 		var d: float = mp.distance_to(e.global_position)

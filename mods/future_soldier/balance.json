@@ -204,6 +204,7 @@
   "datalink": {
     "sight_m": 90,
     "ttl_s": 6,
+    "live_s": 1.0,
     "los_frames": 6,
     "uav_sight_m": 100,
     "fpv_sight_m": 40,

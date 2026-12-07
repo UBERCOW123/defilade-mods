@@ -5,6 +5,8 @@ extends Node3D
 #   flankers, with a line from each man tasked onto a flanker
 #   the game's own x-ray silhouette (soldier.set_xray) on tracked enemies,
 #   by default only while the camera cannot see them (keeps their texture)
+#   a faint red marker at the last known position of each stale track
+#   (older than the live window: we know where he was, not where he is)
 #   a one-line HUD readout
 #
 # Bones are read in the skeleton's skeleton_updated signal: the game poses
@@ -90,8 +92,9 @@ func clear() -> void:
 	_mesh.clear_surfaces()
 
 
-# flank: enemy id -> true; tasks: [[shooter, enemy], ...]
-func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = []) -> void:
+# enemies: live tracks only. flank: enemy id -> true;
+# tasks: [[shooter, enemy], ...]; ghosts: [[last known pos, 0..1 age], ...]
+func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = []) -> void:
 	_mesh.clear_surfaces()
 	if cam == null or not is_instance_valid(cam):
 		return
@@ -123,6 +126,8 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 		var b = t[1]
 		if is_instance_valid(a) and is_instance_valid(b):
 			_seg(a.chest_position(), b.chest_position(), lpx, _task_col)
+	for gh in ghosts:
+		_ghost(gh[0], float(gh[1]), lpx)
 	if _v.is_empty():
 		return
 	var arr := []
@@ -315,6 +320,26 @@ func _seg(a: Vector3, b: Vector3, px: float, col: Color) -> void:
 		return
 	side *= (_width(mid, px) * 0.5) / l
 	_quad(a - side, a + side, b + side, b - side, col)
+
+
+# Last known position: an open square on the ground and a short post,
+# fading out as the track ages towards expiry.
+func _ghost(p: Vector3, frac: float, px: float) -> void:
+	var col := _enemy_col
+	col.a = _enemy_col.a * 0.55 * (1.0 - frac)
+	if col.a <= 0.02:
+		return
+	var r := 0.45
+	var y := p + Vector3(0, 0.05, 0)
+	var a := y + Vector3(-r, 0, -r)
+	var b := y + Vector3(r, 0, -r)
+	var c := y + Vector3(r, 0, r)
+	var d := y + Vector3(-r, 0, r)
+	_seg(a, b, px, col)
+	_seg(b, c, px, col)
+	_seg(c, d, px, col)
+	_seg(d, a, px, col)
+	_seg(y, y + Vector3(0, 1.7, 0), px, col)
 
 
 func _head(c: Vector3, col: Color) -> void:

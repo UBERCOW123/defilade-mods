@@ -4,6 +4,10 @@ extends Node
 #   Home  : data probe (start a skirmish first, wait until units are fighting)
 #   End   : record the selected soldier's behaviour for 30 s
 #           (select one rifleman first; falls back to a player-team rifleman)
+#   PgDn  : record the whole fight for 60 s: the selected squad (else a
+#           Future Infantry squad) and every enemy within 120 m of it,
+#           same fields for every man, plus shot/hit/down/target events
+#           (lib/fight_rec.gd). Press again to stop early.
 #
 # v0.2: data-only by default and spread across frames. Visual export is an
 # opt-in setting and only exports each soldier's OWN model subtree once per
@@ -37,22 +41,29 @@ var _rec_last := {}
 var _rec_last_squad := {}
 var _rec_frames := []
 var _rec_dir := ""
+var _fight = null
 
 
 func _mod_init(a) -> void:
 	api = a
 	api.register_hotkey("probe_run", KEY_HOME, "Probe: full dump", _start_probe)
 	api.register_hotkey("probe_record", KEY_END, "Probe: record soldier behaviour 30 s", _start_record)
+	api.register_hotkey("probe_fight", KEY_PAGEDOWN, "Probe: record the whole fight 60 s", _toggle_fight)
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("probe_run", "Probe: full dump", "Home", _start_probe, 90)
 		api.register_quick_button("probe_record", "Probe: record behaviour", "End", _start_record, 91)
+		api.register_quick_button("probe_fight", "Probe: record fight", "PgDn", _toggle_fight, 92)
 	api.register_setting("run_btn", {"type": "action", "label": "Run full probe (in a match)", "callback": func(_v): _start_probe()})
 	api.register_setting("rec_btn", {"type": "action", "label": "Record selected soldier 30 s", "callback": func(_v): _start_record()})
 	api.register_setting("export_visuals", {"type": "bool", "label": "Also export soldier models/textures (slow, ~100 MB)", "default": false})
-	api.log_info("Probe ready: Home = full dump, End = behaviour recording.")
+	if api.load_script("lib/fight_rec.gd") == null:
+		api.log_error("probe: lib/fight_rec.gd failed to compile")
+	api.log_info("Probe ready: Home = full dump, End = behaviour recording, PgDn = fight recording.")
 
 
 func _mod_unload() -> void:
+	if _fight != null and _fight.active:
+		_fight.finish("mod unloaded")
 	_rec_target = null
 	set_process(false)
 
@@ -480,7 +491,41 @@ func _start_record() -> void:
 	_say("Recording %s for %ds" % [_unit_key(target), int(RECORD_SECONDS)])
 
 
+func _toggle_fight() -> void:
+	if _fight != null and _fight.active:
+		var sm: Dictionary = _fight.finish("stopped")
+		_say_fight(sm)
+		return
+	if not _in_match():
+		_say("No soldiers found: start a match first", "warn")
+		return
+	var S = api.load_script("lib/fight_rec.gd")
+	var RS = api.load_script("lib/reflect.gd")
+	if S == null or RS == null:
+		_say("fight recorder failed to load", "error")
+		return
+	_fight = S.new()
+	var why: String = _fight.start(api, RS.new(), _new_out("fight"))
+	if why != "":
+		_say(why, "warn")
+		_fight = null
+		return
+	set_process(true)
+	_say("Recording the fight for %ds (PgDn to stop)" % int(_fight.seconds()))
+
+
+func _say_fight(sm: Dictionary) -> void:
+	var o: Dictionary = sm.get("sides", {}).get("ours", {})
+	var e: Dictionary = sm.get("sides", {}).get("enemy", {})
+	_say("Fight saved: ours %d men, %d shots, %d hit, %d down | enemy %d men, %d shots, %d hit, %d down" % [
+		int(o.get("men", 0)), int(o.get("shots", 0)), int(o.get("hits_taken", 0)), int(o.get("down", 0)),
+		int(e.get("men", 0)), int(e.get("shots", 0)), int(e.get("hits_taken", 0)), int(e.get("down", 0))], "success")
+
+
 func _process(delta: float) -> void:
+	if _fight != null and _fight.active:
+		if not _fight.tick(delta):
+			_say_fight(_fight._summary())
 	if _rec_target == null:
 		return
 	if not is_instance_valid(_rec_target):

@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.6 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.7 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -14,7 +14,9 @@ extends Node
 # lib/datalink.gd  shared enemy tracks from FS eyes, friendly drones, squad AI
 # lib/overlay.gd   grey boxes + blue/red wireframes + x-ray, through walls
 # lib/wallshot.gd  bursts through thin walls at tracked enemies
-# lib/fire_control.gd  spreads targets, tasks men onto datalink flankers
+# lib/threat.gd    scores every tracked enemy (weapon, aim, fire, range, exposure)
+# lib/fire_control.gd  matches men to enemies by threat, overwatch, flank refocus
+# lib/aar.gd       after-action numbers per engagement -> out/aar/
 #
 # Every Future Infantry man carries node metadata (fs_member, fs_index,
 # fs_name), so membership follows the men, not the squad object: forming,
@@ -33,6 +35,8 @@ var boost = null
 var link = null
 var wall = null
 var fc = null
+var threat = null
+var aar = null
 var ov = null
 var shop = null
 var names = null
@@ -56,6 +60,7 @@ var _pending: Dictionary = {}   # deploy waiting for a squad to appear: {"before
 var _units := 0                 # Future Infantry squads still alive (distinct fs_index)
 var _audit_t := 3.0
 var _time_scale_seen := 1.0
+var _aar_t := 0.0
 
 
 func _mod_init(a) -> void:
@@ -64,22 +69,26 @@ func _mod_init(a) -> void:
 	boost = _make("lib/boost.gd")
 	link = _make("lib/datalink.gd")
 	wall = _make("lib/wallshot.gd")
+	threat = _make("lib/threat.gd")
 	fc = _make("lib/fire_control.gd")
+	aar = _make("lib/aar.gd")
 	ov = _make("lib/overlay.gd")
 	shop = _make("lib/shop.gd")
 	names = _make("lib/names.gd")
 	var card_script = api.load_script("lib/buy_card.gd")
-	if boost == null or link == null or wall == null or fc == null or ov == null or shop == null or names == null or card_script == null:
+	if boost == null or link == null or wall == null or fc == null or threat == null or aar == null or ov == null or shop == null or names == null or card_script == null:
 		api.log_error("future_soldier: a helper script failed to compile; mod disabled.")
 		return
 	boost.setup(api, B.get("boost", {}), B.get("weapons", {}))
 	link.setup(api, B.get("datalink", {}))
-	fc.setup(api, B.get("fire_control", {}), link)
+	threat.setup(B.get("threat", {}), link)
+	fc.setup(api, B.get("fire_control", {}), link, threat)
 	wall.setup(api, B.get("wallshot", {}), link, fc)
 	ov.setup(api, B.get("overlay", {}))
 	api.add_overlay(ov)
 	shop.setup(api, B.get("squad", {}), card_script, _order, _cancel)
 	names.setup(api, B.get("names", {}))
+	aar.setup(api, B.get("aar", {}), link, fc, wall, names)
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
@@ -99,12 +108,14 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.6 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay.")
+	api.log_info("Future Infantry v0.7 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, after-action reports in out/aar.")
 
 
 func _mod_unload() -> void:
 	set_process(false)
 	_draw_on = false
+	if aar != null:
+		aar.close("unload")
 	_refund_queue()
 	if shop != null:
 		shop.release()
@@ -193,6 +204,10 @@ func _process(delta: float) -> void:
 		fc.reset()
 	if _is_true(api.get_setting("wallshots", true)):
 		wall.tick(delta, _members)
+	_aar_t -= delta
+	if _aar_t <= 0.0:
+		aar.tick(0.2 - _aar_t, now, _members)
+		_aar_t = 0.2
 
 	var show := _is_true(api.get_setting("overlay", true))
 	_friend_t -= delta
@@ -227,8 +242,12 @@ func _stand_down() -> void:
 	if not _in_match():
 		_queue.clear()   # match over: nothing to refund into
 		_last_sim = -1.0
+	if aar != null:
+		aar.close("stand down")
 	if fc != null:
 		fc.reset()
+	if threat != null:
+		threat.reset()
 	if ov != null:
 		ov.release()
 	if wall != null:
@@ -242,6 +261,8 @@ func _hud_text() -> String:
 	var line := "DATALINK  %d sqd / %d men  |  live %d, last known %d  (eyes %d, uav %d, squad %d)  |  UAV %d" % [
 		_units, _members.size(), live, link.tracks.size() - live,
 		link.count_src("eyes"), link.count_src("uav"), link.count_src("squad"), link.drones_linked]
+	if fc.top_text != "":
+		line += "  |  TOP: " + fc.top_text
 	if fc.watching > 0:
 		line += "  |  watching %d" % fc.watching
 	if fc.flankers.size() > 0:

@@ -168,9 +168,24 @@ The datalink also coordinates the squad's shooting. The one rule: **a soldier
 is never ordered to shoot at someone he can't see.** Information turns into
 readiness, not into men aiming at walls.
 
+- **Threat ranking.** Four times a second, every enemy on the datalink gets a
+  threat score. It starts from his weapon: a machine gunner or rocket man
+  scores higher than a rifleman. It goes up if he is aiming at one of our
+  men, has just fired, can see several of us, is close, or is closing in. It
+  goes down if he is reloading, pinned, or was last seen a few seconds ago.
+  The display shows the top threat, for example *"TOP: GUNNER 34m on REX,
+  firing"*.
+- **Target matching.** Each soldier is matched to the enemy that is best for
+  him to shoot, from the ones he can see. The score weighs the threat, the
+  range for his weapon (M7s far, M8 carbines near), whether the enemy has
+  just seen him, and how many teammates already cover that enemy. The M250
+  gunner picks first. A soldier already in a firefight is only switched if
+  the new target is clearly more dangerous (30% higher score), and never
+  more often than every 1.5 seconds. That way nobody flips between targets.
 - **Ambush on the ping.** A soldier with nothing to shoot points his rifle at
-  the nearest enemy on the datalink (live, or seen in the last 3 seconds)
-  and holds it there. When the enemy steps out of cover, he is already aimed
+  the most dangerous enemy on the datalink (live, or seen in the last 3
+  seconds). The watchers spread out over the threats, so the worst ones get
+  the most rifles. He holds his aim there. When the enemy steps out of cover, he is already aimed
   and fires almost at once, instead of finding, turning and settling first.
 - **Flank cover.** If the datalink picks up enemies closing in from the side
   or rear (more than 60° off the squad's main direction of fire, within
@@ -181,9 +196,17 @@ readiness, not into men aiming at walls.
   not pulled off it, and the M250 gunner stays on the main front. The orange
   lines on the display show who is covering which flanker. You get an
   on-screen alert such as *"Datalink: flank LEFT, 42 m. 3 men cover it."*
-- **Spread fire.** No more than two men shoot at the same enemy if others are
-  in view. Extra shooters move to the least-engaged enemy they can see.
-  Long-range M7 shooters take the far targets; M8 carbines take the near ones.
+- **After-action report.** When a firefight goes quiet for 15 seconds, the mod
+  writes a report to `mods/future_soldier/out/aar/` and shows a one-line
+  summary. The report covers:
+  - enemies seen and killed, and our own men downed
+  - how long it took from an enemy first showing on the datalink to the
+    squad's first shot at him
+  - how many shots came from men who were already aimed (ambush shots)
+  - rounds fired and time spent pinned
+  - target switches and wall shots
+
+  The JSON file also has a line for every man and every enemy.
 - **Casualties.** An enemy who goes down (dead, or wounded on the ground)
   drops off the datalink at once, so nobody wastes rounds on him. The display
   marks where he fell with a faint box and red X for 20 seconds.
@@ -284,7 +307,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.6)
+## Known issues (v0.7)
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.
@@ -294,6 +317,11 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
   soldiers may lag a little.
 
 ## Roadmap
+
+- **Squad posture.** The squad falls back or splits into teams when it is
+  being surrounded, and uses the game's bounding and ambush orders on its own.
+- **Self-preservation.** Each man breaks contact, changes cover or reloads
+  behind cover when he is the one being targeted.
 
 - **Squad drone.** The squad launches its own small reconnaissance drone that
   feeds the datalink.

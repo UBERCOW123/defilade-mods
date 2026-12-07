@@ -235,8 +235,8 @@ px. Get the **proper method** right instead of maximum resolution:
 
 | Asset | Tris (LOD0 / LOD1 / LOD2) | Textures |
 | --- | --- | --- |
-| Soldier body + uniform | 6–8k / 2.5k / 800 | 2048² atlas: albedo, normal, ORM (AO-rough-metal) |
-| Helmet + AR visor | 1.5k / 500 / 150 | in the gear atlas: 2048², with emissive mask for the visor HUD glow |
+| Soldier body + uniform (game's own: ~20k, see probe-findings.md) | ≤20k / 7k / 2k | 2048×2560 atlas like `west_mc_atlas`: albedo, normal, ORM (AO-rough-metal) |
+| Helmet + AR visor (game's helmet variant ~5k) | ≤5k / 1.5k / 400 | in the gear atlas: 2048², with emissive mask for the visor HUD glow |
 | Plate carrier, pouches, radio, battery | 3k / 1k / 300 | gear atlas |
 | M7 / M250 + optic | 2.5k / 800 / 200 | 1024² weapon atlas |
 | Squad drone | 1.5k / 400 | 512² |
@@ -278,8 +278,10 @@ runtime-loaded glTF. If not, author LODs by hand in Blender.
 7. **Texture** PBR: albedo with no baked lighting, roughness, metal. Use OCP
    camo scaled up to read at distance and team-colour mask channels if the
    game tints by team. Add an emissive mask for the AR visor glow.
-8. **Rig:** **skin to the game's own skeleton** (same bone names, same rest
-   pose), so the game's AnimationLibrary (`anims_for(team, look)`) drives it
+8. **Rig:** **skin to the game's own skeleton** (`GeneralSkeleton`, Godot's
+   SkeletonProfileHumanoid with 22 bones: start from
+   `art/reference/us_rifleman_rigged.glb`), with the same bone names and
+   rest pose, so the game's AnimationLibrary (`anims_for(team, look)`) drives it
    with no new animations. Weight-paint, then test the game's run, prone,
    fire and death clips in the Godot editor.
 9. **Export glTF 2.0 (.glb):** +Y up, apply transforms, embed textures as

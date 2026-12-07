@@ -1,9 +1,14 @@
 extends Node
 # Probe: modder tool for the Future Soldier squad (docs/plan-future-soldier-squad.md).
 #
-#   Home  : full probe (start a skirmish first, wait until units are fighting)
+#   Home  : data probe (start a skirmish first, wait until units are fighting)
 #   End   : record the selected soldier's behaviour for 30 s
 #           (select one rifleman first; falls back to a player-team rifleman)
+#
+# v0.2: data-only by default and spread across frames. Visual export is an
+# opt-in setting and only exports each soldier's OWN model subtree once per
+# (team, look). v0.1 followed links between soldiers and exported ~2 GB in one
+# frame, which froze the game.
 #
 # Writes to <this mod>/out/<timestamp>/ (ignored by git: game assets are
 # reference only and must not be redistributed). Read-only apart from calling
@@ -41,6 +46,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("probe_record", "Probe: record behaviour", "End", _start_record, 91)
 	api.register_setting("run_btn", {"type": "action", "label": "Run full probe (in a match)", "callback": func(_v): _start_probe()})
 	api.register_setting("rec_btn", {"type": "action", "label": "Record selected soldier 30 s", "callback": func(_v): _start_record()})
+	api.register_setting("export_visuals", {"type": "bool", "label": "Also export soldier models/textures (slow, ~100 MB)", "default": false})
 	api.log_info("Probe ready: Home = full dump, End = behaviour recording.")
 
 
@@ -157,16 +163,47 @@ func _group(list: Array, limit: int) -> Dictionary:
 	return groups
 
 
+# Soldiers (res://scripts/units/soldier.gd) carry their class in `cls`
+# (soldier_class.gd); cls.kind 0 = rifleman, 1 = LMG, 5 = RPG, 17 = marksman...
+func _kind_of(o) -> int:
+	var c = o.get("cls")
+	if c != null and typeof(c) == TYPE_OBJECT and is_instance_valid(c):
+		var k = c.get("kind")
+		if typeof(k) == TYPE_INT:
+			return k
+	return -1
+
+
+func _unit_key(o) -> String:
+	var k := _kind_of(o)
+	if k >= 0:
+		return "kind=%d|team=%d" % [k, _team_of(o)]
+	return _class_key(o)
+
+
+func _group_units(list: Array, limit: int) -> Dictionary:
+	var groups := {}
+	for o in list:
+		if typeof(o) != TYPE_OBJECT or o == null or not is_instance_valid(o):
+			continue
+		var k := _unit_key(o)
+		if not groups.has(k):
+			if groups.size() >= limit:
+				continue
+			groups[k] = []
+		groups[k].append(o)
+	return groups
+
+
 func _rifleman(soldiers: Array) -> Object:
 	var team: int = api.get_player_team()
 	var best: Object = null
 	for s in soldiers:
 		if typeof(s) != TYPE_OBJECT or s == null or not is_instance_valid(s):
 			continue
-		var key := _class_key(s).to_lower()
-		if _team_of(s) == team and key.contains("rifle") and not key.contains("leader=true"):
+		if _kind_of(s) == 0 and _team_of(s) == team and s.get("is_leader") != true:
 			return s
-		if best == null and _team_of(s) == team:
+		if best == null and _kind_of(s) == 0:
 			best = s
 	return best if best else (soldiers[0] if soldiers.size() > 0 else null)
 
@@ -196,119 +233,89 @@ func _run_probe() -> void:
 	_log_lines = []
 	_out = _new_out("probe")
 	R = api.load_script("lib/reflect.gd").new()
+	R.max_props = 3000
 	A = api.load_script("lib/assets.gd").new()
 	A.setup(_out, R, func(m): _logw(m))
+	var visuals: bool = bool(api.get_setting("export_visuals", false))
 	var g = api.get_game()
 	var t0 := Time.get_ticks_msec()
-	_say("Probe started -> " + ProjectSettings.globalize_path(_out))
-	var summary := {"dumped_at": Time.get_datetime_string_from_system(), "out": ProjectSettings.globalize_path(_out),
-		"player_team": api.get_player_team(), "sections": {}}
+	_say("Probe v0.2 started (visuals %s)" % ("ON" if visuals else "off"))
+	var summary := {"probe": "0.2", "dumped_at": Time.get_datetime_string_from_system(),
+		"out": ProjectSettings.globalize_path(_out), "player_team": api.get_player_team(), "sections": {}}
 
-	# 1. Soldiers: one full dump per distinct class, plus visuals ---------------
+	# 1. One soldier per real class (cls.kind) per team -------------------------
 	var soldiers: Array = api.get_soldiers()
-	var groups := _group(soldiers, 24)
-	var s_index := {}
+	var groups := _group_units(soldiers, 40)
 	var rifleman = _rifleman(soldiers)
+	var s_index := {}
+	var classes_done := {}
 	for key in groups.keys():
-		var rep: Object = groups[key][0]
-		var label := ("soldier_%d" % s_index.size())
-		var visited := _blocked_ids()
-		var dump = R.obj(rep, 3, visited)
-		dump["$class_key"] = key
-		dump["$count_of_this_class"] = groups[key].size()
-		dump["$team"] = _team_of(rep)
+		var rep = groups[key][0]
+		var label := str(key).replace("=", "").replace("|", "_")
+		var dump = R.obj(rep, 2, _blocked_ids())
+		dump["$unit_key"] = key
+		dump["$count"] = groups[key].size()
 		dump["$position"] = R.v(_pos_of(rep))
-		dump["$is_rifleman_candidate"] = rep == rifleman
+		dump["$is_rifleman"] = rep == rifleman
 		_write("soldiers/%s.json" % label, dump)
-		var found := {}
-		A.collect(rep, 3, found, _blocked_ids())
-		var vis = A.export_found(found, label)
-		s_index[label] = {"class_key": key, "count": groups[key].size(), "team": _team_of(rep), "visuals": vis, "rifleman": rep == rifleman}
+		# Full class definition once per kind
+		var c = rep.get("cls")
+		var kind := _kind_of(rep)
+		if c != null and not classes_done.has(kind):
+			classes_done[kind] = true
+			_write("classes/kind_%d.json" % kind, R.obj(c, 2, {}))
+		s_index[label] = {"count": groups[key].size(), "rifleman": rep == rifleman}
 		await _frame()
-	summary["sections"]["soldiers"] = {"total": soldiers.size(), "classes": s_index}
-	_say("Soldiers: %d classes from %d men" % [groups.size(), soldiers.size()])
+	summary["sections"]["soldiers"] = {"total": soldiers.size(), "groups": s_index}
+	_say("Soldiers: %d class/team groups from %d men" % [groups.size(), soldiers.size()])
 
-	# 2. Skeletons near the rifleman (if soldiers aren't nodes themselves) -----
-	var sk_near := []
-	var rpos = _pos_of(rifleman) if rifleman else null
-	for sk in api.find_nodes("*", "Skeleton3D"):
-		if not (sk is Skeleton3D):
-			continue
-		var d := 1.0e9
-		if rpos is Vector3:
-			d = sk.global_position.distance_to(rpos)
-		sk_near.append({"node": str(sk.get_path()), "bones": sk.get_bone_count(), "dist_to_rifleman": snappedf(d, 0.01), "ref": sk})
-	sk_near.sort_custom(func(a, b): return a["dist_to_rifleman"] < b["dist_to_rifleman"])
-	var sk_out := []
-	for i in range(sk_near.size()):
-		var e: Dictionary = sk_near[i]
-		var sk: Skeleton3D = e["ref"]
-		e.erase("ref")
-		if i < 3:
-			e["bones_file"] = A.skeleton(sk, "near_rifleman_%d" % i)
-			var root: Node = sk.get_parent() if sk.get_parent() else sk
-			e["glb"] = A.scene(root, "rifleman_candidate_%d" % i)
+	# 2. The rifleman in depth: AI brain, behaviour bodies, every child node -----
+	if rifleman:
+		var deep := {"soldier": R.obj(rifleman, 3, _blocked_ids()), "children": {}}
+		for child in rifleman.get_children():
+			deep["children"][str(child.name)] = R.obj(child, 2, _blocked_ids())
+			await _frame()
+		var brain = rifleman.get_node_or_null("Brain")
+		if brain:
+			deep["brain"] = R.obj(brain, 3, _blocked_ids())
+		_write("rifleman_deep.json", deep)
+		summary["sections"]["rifleman"] = {"team": _team_of(rifleman), "look": rifleman.get("look"),
+			"brain": brain != null, "children": deep["children"].keys()}
+	await _frame()
+
+	# 3. Optional visuals: each (team, look) model subtree once, own subtree only
+	if visuals:
+		var looks_done := {}
+		for s in soldiers:
+			if typeof(s) != TYPE_OBJECT or not is_instance_valid(s):
+				continue
+			var lk := "team%d_look%s" % [_team_of(s), str(s.get("look"))]
+			if looks_done.has(lk) or looks_done.size() >= 12:
+				continue
+			looks_done[lk] = true
+			var fall = s.get_node_or_null("Fall")
+			var root: Node = fall if fall else s
 			var found := {}
-			A.collect(root, 3, found, _blocked_ids())
-			e["visuals"] = A.export_found(found, "rifleman_candidate_%d" % i)
-		sk_out.append(e)
-		if sk_out.size() >= 40:
-			break
-	summary["sections"]["skeletons_in_scene"] = {"total": sk_near.size(), "list": sk_out}
-	await _frame()
+			A.collect(root, 4, found, {}, false)
+			looks_done[lk] = {"glb": A.scene(root, lk), "visuals": A.export_found(found, lk, false)}
+			await _frame()
+			await _frame()
+		summary["sections"]["visuals"] = looks_done
 
-	# 3. Human-sized meshes in the scene (instanced soldier LODs, pose ghosts) --
-	var human := []
-	for mmi in api.find_nodes("*", "MultiMeshInstance3D") + api.find_nodes("*", "MeshInstance3D"):
-		var m: Mesh = null
-		var instances := 1
-		if mmi is MultiMeshInstance3D and mmi.multimesh:
-			m = mmi.multimesh.mesh
-			instances = mmi.multimesh.instance_count
-		elif mmi is MeshInstance3D:
-			m = mmi.mesh
-		if m == null:
-			continue
-		var sz: Vector3 = m.get_aabb().size
-		if sz.y > 0.9 and sz.y < 2.4 and sz.x < 1.8 and sz.z < 1.8:
-			var info = A.mesh(m, "human-sized: " + str(mmi.get_path()))
-			human.append({"node": str(mmi.get_path()), "class": mmi.get_class(), "instances": instances,
-				"script": mmi.get_script().resource_path if mmi.get_script() else "", "tris": info.get("tris", -1), "file": info.get("file", "")})
-		if human.size() >= 60:
-			break
-	summary["sections"]["human_sized_meshes"] = human
-	_say("Meshes: %d human-sized candidates" % human.size())
-	await _frame()
-
-	# 4. Animations -------------------------------------------------------------
-	var anims := {}
-	var lib = g.get("_anims")
-	if lib is AnimationLibrary:
-		anims["Main._anims"] = A.anim_library(lib, "main_anims")
-	if rifleman and rifleman.get("look") != null:
-		var r = _call_getter(g, "anims_for", [_team_of(rifleman), rifleman.get("look")])
-		if r is AnimationLibrary:
-			anims["anims_for(rifleman)"] = A.anim_library(r, "anims_for_rifleman")
-		elif r != null:
-			anims["anims_for(rifleman)"] = R.v(r, 2)
-	summary["sections"]["animations"] = anims
-	await _frame()
-
-	# 5. Squads -----------------------------------------------------------------
+	# 4. Squads -------------------------------------------------------------------
 	var squads: Array = api.get_squads()
 	var sq_groups := _group(squads, 8)
 	var sq_index := {}
 	for key in sq_groups.keys():
-		var rep = sq_groups[key][0]
 		var label := "squad_%d" % sq_index.size()
-		var dump = R.obj(rep, 3, _blocked_ids())
+		var dump = R.obj(sq_groups[key][0], 3, _blocked_ids())
 		dump["$class_key"] = key
 		_write("squads/%s.json" % label, dump)
 		sq_index[label] = {"class_key": key, "count": sq_groups[key].size()}
+		await _frame()
 	summary["sections"]["squads"] = {"total": squads.size(), "classes": sq_index}
-	await _frame()
 
-	# 6. Drones, aircraft, vehicles (reference for squad sUAS + Reaper) --------
+	# 5. Drones, aircraft, vehicles (data; reference for squad sUAS + Reaper) ----
 	var air := {}
 	for prop in ["drones", "bombers", "mortars"]:
 		var arr = g.get(prop)
@@ -316,29 +323,21 @@ func _run_probe() -> void:
 			air[prop] = {"count": arr.size()}
 			if arr.size() > 0:
 				_write("air/%s_0.json" % prop, R.obj(arr[0], 3, _blocked_ids()))
-				var found := {}
-				A.collect(arr[0], 3, found, _blocked_ids())
-				air[prop]["visuals"] = A.export_found(found, prop)
+		await _frame()
 	var vehicles: Array = api.get_vehicles()
 	var v_groups := _group(vehicles, 16)
 	var v_index := {}
 	for key in v_groups.keys():
 		var label := "vehicle_%d" % v_index.size()
-		var rep = v_groups[key][0]
-		_write("vehicles/%s.json" % label, R.obj(rep, 2, _blocked_ids()))
+		_write("vehicles/%s.json" % label, R.obj(v_groups[key][0], 2, _blocked_ids()))
 		v_index[label] = {"class_key": key, "count": v_groups[key].size()}
-		var kl: String = str(key).to_lower()
-		if "heli" in kl or "air" in kl or "drone" in kl:
-			var found := {}
-			A.collect(rep, 3, found, _blocked_ids())
-			v_index[label]["visuals"] = A.export_found(found, label)
+		await _frame()
 	air["vehicles"] = v_index
 	summary["sections"]["air_and_vehicles"] = air
 	if air.get("drones", {}).get("count", 0) == 0:
 		_logw("No drones alive: fly a recon/FPV drone and re-run to capture drone data.")
-	await _frame()
 
-	# 7. Command (buy menu), drone panel, factions, commander ------------------
+	# 6. Command (buy menu), drone panel, factions, commander -----------------
 	var cmd = g.get("command")
 	var tools := []
 	if cmd:
@@ -364,29 +363,29 @@ func _run_probe() -> void:
 		if dp:
 			_write("command/drone_panel.json", R.obj(dp, 2, {}))
 	summary["sections"]["buy_tools"] = tools.size()
+	await _frame()
 
 	var factions := {}
 	for team in [0, 1]:
 		factions["faction_of(%d)" % team] = R.v(_call_getter(g, "faction_of", [team]), 3)
 	for p in g.get_property_list():
 		var n: String = p.get("name", "").to_lower()
-		if (p.get("usage", 0) & PROPERTY_USAGE_SCRIPT_VARIABLE) and (n.contains("faction") or n.contains("look") or n.contains("force") or n.contains("loadout") or n.contains("army") or n.contains("anim")):
+		if (p.get("usage", 0) & PROPERTY_USAGE_SCRIPT_VARIABLE) and (n.contains("faction") or n.contains("look") or n.contains("force") or n.contains("loadout") or n.contains("army")):
 			factions[p["name"]] = R.v(g.get(p["name"]), 3)
 	_write("factions.json", factions)
-
 	var commander = g.get("rts_commander")
 	if commander:
 		_write("rts_commander.json", R.obj(commander, 2, {}))
 	await _frame()
 
-	# 8. Scripts: signatures, constants (unit tables), source availability ----
+	# 7. Scripts: signatures, constants (unit tables), source availability ----
 	for s in [g.get_script(), cmd.get_script() if cmd else null, commander.get_script() if commander else null]:
 		if s:
 			R.note_script(s)
 	var done := {}
 	var script_list := []
 	var guard := 0
-	while guard < 10:  # script_info can discover more scripts (bases, inner classes)
+	while guard < 10:
 		guard += 1
 		var pending := []
 		for k in R.scripts.keys():
@@ -397,21 +396,21 @@ func _run_probe() -> void:
 		for k in pending:
 			done[k] = true
 			var info = R.script_info(R.scripts[k])
-			_write("scripts/%s.json" % k.replace("res://", "").replace("/", "__").validate_filename(), info)
+			_write("scripts/%s.json" % str(k).replace("res://", "").replace("/", "__").validate_filename(), info)
 			script_list.append({"script": k, "methods": info["methods"].size(), "constants": info["constants"].size(), "source": info["source_available"]})
 			await _frame()
 	summary["sections"]["scripts"] = script_list
 
-	# 9. Summary ----------------------------------------------------------------
-	summary["assets"] = {"meshes": A.index["meshes"].size(), "materials": A.index["materials"].size(),
-		"textures": A.index["textures"].size(), "skeletons": A.index["skeletons"].size(),
-		"animations": A.index["animations"].size(), "scenes": A.index["scenes"].size(), "errors": A.index["errors"]}
+	# 8. Summary ------------------------------------------------------------------
+	summary["assets"] = {"meshes": A.index["meshes"].size(), "textures": A.index["textures"].size(),
+		"skeletons": A.index["skeletons"].size(), "animations": A.index["animations"].size(),
+		"scenes": A.index["scenes"].size(), "errors": A.index["errors"]}
 	summary["seconds"] = (Time.get_ticks_msec() - t0) / 1000.0
 	summary["log"] = _log_lines
 	_write("assets_index.json", A.index)
 	_write("summary.json", summary)
 	_busy = false
-	_say("Probe done in %.1fs: %d soldier classes, %d meshes, %d textures, %d scripts" % [summary["seconds"], groups.size(), A.index["meshes"].size(), A.index["textures"].size(), script_list.size()], "success")
+	_say("Probe done in %.1fs: %d unit groups, %d scripts" % [summary["seconds"], groups.size(), script_list.size()], "success")
 
 
 # =====================================================================
@@ -452,11 +451,11 @@ func _start_record() -> void:
 	_rec_frames = []
 	_rec_last = R.scalars(target)
 	_rec_last_squad = R.scalars(_rec_squad) if _rec_squad else {}
-	_write("start.json", {"soldier_class": _class_key(target), "team": _team_of(target),
+	_write("start.json", {"soldier_class": _unit_key(target), "team": _team_of(target),
 		"soldier": R.obj(target, 2, _blocked_ids()), "soldier_scalars": _rec_last,
 		"squad_class": _class_key(_rec_squad) if _rec_squad else "", "squad_scalars": _rec_last_squad})
 	set_process(true)
-	_say("Recording %s for %ds" % [_class_key(target), int(RECORD_SECONDS)])
+	_say("Recording %s for %ds" % [_unit_key(target), int(RECORD_SECONDS)])
 
 
 func _process(delta: float) -> void:

@@ -235,8 +235,10 @@ func anim_library(lib: AnimationLibrary, label: String) -> String:
 
 # ---------------------------------------------------------------- discovery
 
-# Walk an object's properties (to `depth`) collecting anything visual.
-func collect(o: Variant, depth: int, found: Dictionary, seen: Dictionary = {}) -> void:
+# Walk a node's children (and, if follow_props, its properties) collecting
+# anything visual. follow_props=false keeps the walk inside one model: v0.1
+# followed property links from soldier to squadmates and exported the army.
+func collect(o: Variant, depth: int, found: Dictionary, seen: Dictionary = {}, follow_props: bool = true) -> void:
 	if o == null or typeof(o) != TYPE_OBJECT or not is_instance_valid(o):
 		return
 	if seen.has(o.get_instance_id()):
@@ -247,7 +249,19 @@ func collect(o: Variant, depth: int, found: Dictionary, seen: Dictionary = {}) -
 		return
 	if o is Node and not (o is Skeleton3D):
 		for c in o.get_children():
-			collect(c, depth - 1, found, seen)
+			collect(c, depth - 1, found, seen, follow_props)
+	if o is Skeleton3D:
+		for c in o.get_children():  # skinned meshes live under the skeleton
+			collect(c, depth - 1, found, seen, follow_props)
+	if not follow_props:
+		# still read resources hanging off this node (mesh, materials, anim libs)
+		for p in o.get_property_list():
+			if (p.get("usage", 0) & PROPERTY_USAGE_STORAGE) == 0:
+				continue
+			var rv = o.get(p.get("name", ""))
+			if typeof(rv) == TYPE_OBJECT and rv is Resource and not (rv is Script):
+				_classify(rv, found)
+		return
 	for p in o.get_property_list():
 		if (p.get("usage", 0) & (PROPERTY_USAGE_SCRIPT_VARIABLE | PROPERTY_USAGE_STORAGE)) == 0:
 			continue
@@ -288,12 +302,13 @@ func _classify(o: Object, found: Dictionary) -> void:
 
 
 # Export everything `collect` found. Returns a summary dict.
-func export_found(found: Dictionary, label: String) -> Dictionary:
+func export_found(found: Dictionary, label: String, scenes: bool = true) -> Dictionary:
 	var out := {}
 	for sk in found.get("skeletons", []):
 		out.get_or_add("skeletons", []).append(skeleton(sk, label))
-		var root: Node = sk.get_parent() if sk.get_parent() else sk
-		out.get_or_add("scenes", []).append(scene(root, "%s_%d" % [label, root.get_instance_id()]))
+		if scenes:
+			var root: Node = sk.get_parent() if sk.get_parent() else sk
+			out.get_or_add("scenes", []).append(scene(root, "%s_%d" % [label, root.get_instance_id()]))
 	for mi in found.get("mesh_nodes", []):
 		if mi.mesh:
 			out.get_or_add("meshes", []).append(mesh(mi.mesh, label + " MeshInstance3D " + str(mi.name)).get("file", ""))

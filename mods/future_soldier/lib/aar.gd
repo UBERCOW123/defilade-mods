@@ -38,7 +38,9 @@ var _foes: Dictionary = {}      # id -> record
 var _watched: Dictionary = {}   # "man_id:enemy_id" -> last time he was pre-aiming at him
 var _ambush := 0
 var _base := {}
-var _base_tac := {}                 # fire control / wall counters at the start
+var _base_tac := {}
+var _stamp := ""
+var _saved_at := 0.0                 # fire control / wall counters at the start
 
 
 func setup(a, balance: Dictionary, datalink, fire_control, wallshot, name_book) -> void:
@@ -73,6 +75,11 @@ func tick(dt: float, now: float, members: Array) -> void:
 				_watched["%d:%d" % [id, tk["e"].get_instance_id()]] = now
 	if now - _last_contact > float(B.get("quiet_s", 15.0)):
 		close("quiet")
+		return
+	# saved every save_s while the fight goes on, so quitting loses nothing
+	if now - _saved_at >= float(B.get("save_s", 30.0)):
+		_saved_at = now
+		_write(_report("in progress"))
 
 
 func close(reason: String) -> void:
@@ -81,13 +88,7 @@ func close(reason: String) -> void:
 	active = false
 	var rep := _report(reason)
 	reports += 1
-	var dir: String = api.mod_dir.path_join("out").path_join("aar")
-	DirAccess.make_dir_recursive_absolute(dir)
-	var path: String = dir.path_join("aar_%s.json" % Time.get_datetime_string_from_system().replace(":", "-"))
-	var fa := FileAccess.open(path, FileAccess.WRITE)
-	if fa != null:
-		fa.store_string(JSON.stringify(rep, "\t"))
-		fa.close()
+	var path := _write(rep)
 	var s: Dictionary = rep["summary"]
 	var td: Dictionary = rep["tactics"]
 	var line := "AAR %ds: enemies %d seen, %d down | ours %d down | ping->shot median %s s | ambush shots %d | rounds %d | pinned %d%% | switches %d | wall %d/%d" % [
@@ -95,7 +96,7 @@ func close(reason: String) -> void:
 		str(s["ping_to_shot_median_s"]), int(s["ambush_shots"]), int(s["rounds"]), int(round(float(s["pinned_share"]) * 100.0)),
 		int(s["switches"]), int(s["wall_hits"]), int(s["wall_shots"])]
 	if not td.is_empty():
-		line += " | prone %d, unpin %d, counter %d, cued %d, fire-first %d, moves %d" % [int(td.get("prone", 0)), int(td.get("unpin", 0)), int(td.get("counter_bursts", 0)), int(td.get("cued_bursts", 0)), int(td.get("fire_first", 0)), int(td.get("spread", 0)) + int(td.get("fire_pos", 0))]
+		line += " | prone %d, unpin %d, counter %d, fire-plan %d bursts (%d rounds, %d misfires), gunner kept %d, moves %d" % [int(td.get("prone", 0)), int(td.get("unpin", 0)), int(td.get("counter_bursts", 0)), int(td.get("fire_bursts", 0)), int(td.get("burst_rounds", 0)), int(td.get("burst_misfires", 0)), int(td.get("gunner_kept", 0)), int(td.get("spread", 0)) + int(td.get("fire_pos", 0))]
 	api.log_info("future_soldier: " + line + "  (" + path + ")")
 	if reason != "quit":
 		api.notify("Datalink " + line, "info", 6.0)
@@ -103,8 +104,21 @@ func close(reason: String) -> void:
 
 # ---------------------------------------------------------------------------
 
+func _write(rep: Dictionary) -> String:
+	var dir: String = api.mod_dir.path_join("out").path_join("aar")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path: String = dir.path_join("aar_%s.json" % _stamp)
+	var fa := FileAccess.open(path, FileAccess.WRITE)
+	if fa != null:
+		fa.store_string(JSON.stringify(rep, "	"))
+		fa.close()
+	return path
+
+
 func _open(now: float) -> void:
 	active = true
+	_stamp = Time.get_datetime_string_from_system().replace(":", "-")
+	_saved_at = now
 	_t0 = now
 	_last_contact = now
 	_men.clear()

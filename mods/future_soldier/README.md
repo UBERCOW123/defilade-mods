@@ -265,12 +265,21 @@ just fired his way. The squad acts on that.
   fire, M250 first. Once every shooter on the pinned man is suppressed,
   quiet, or under our fire, his pin lifts and he moves to cover that
   protects him.
-- **Fire on datalink cues.** A soldier with nothing visible to shoot, but a
-  clear line of fire to a live ping within his weapon's reach, fires aimed
-  bursts at it. The datalink hands the target to his optic.
-- **Fire first at range.** A soldier who sees his target beyond 40 m while
-  standing in the open uses the game's own fire-first drill: shoot, then go
-  prone.
+- **Squad fire plan.** Every soldier with a clear line from where he is to
+  *any* live datalink enemy within reach joins in, not just the one enemy
+  his own AI picked. Four times a second, men are matched to targets by
+  threat and hit chance (closer is likelier; prone targets are harder).
+  Enemies pinning or hitting our men come first, and the M250 takes the
+  biggest threats. No enemy gets more than 3 shooters (4 if he's pinning
+  someone). Each man fires aimed bursts at a steady pace for his weapon,
+  using real rounds. A man whose own AI is already shooting at what it sees
+  is left to it. A man low on ammo only fires at enemies pinning his
+  teammates.
+- **Keep the gun in the fight.** While enemies are live, the M250 gunner
+  doesn't go out on rescues. The squad hands the casualty to someone else.
+  Win the firefight first.
+- **Steadier morale.** Training, cohesion and armour: despair builds at half
+  the normal rate, so men are less likely to break and surrender.
 - **Casualty drill.** When one of ours goes down, everyone who could shoot
   him is countered for 15 seconds, and so is anyone firing at his rescuer.
   Men bunched around him who aren't rescuing move to other cover.
@@ -281,7 +290,8 @@ just fired his way. The squad acts on that.
   a wall edge.
 
 The display's status line shows how many men are exposed, how many are
-pinned in the open, and how many are giving counter-fire. Turn it all off
+pinned in the open, how many are giving counter-fire, and how many are
+firing on the fire plan. Turn it all off
 with the **Squad tactics** setting.
 
 ---
@@ -378,7 +388,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 
-## Known issues (v0.8)
+## Known issues (v0.9)
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.

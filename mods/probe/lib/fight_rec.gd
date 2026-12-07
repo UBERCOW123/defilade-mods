@@ -33,6 +33,7 @@ const MAX_S := 300.0
 const QUIET_S := 20.0
 const LIVE_MS := 1500
 const DL_KEEP_MS := 20000
+const SAVE_S := 30.0
 
 var api = null
 var R = null
@@ -52,6 +53,7 @@ var _last: Dictionary = {}     # id -> last sample (for events)
 var _samples := []
 var _events := []
 var _enemy_dumped := false
+var _save_t := 0.0
 
 
 func seconds() -> float:
@@ -101,6 +103,7 @@ func start(a, reflect, out_dir: String, is_auto: bool) -> String:
 	_samples = []
 	_events = []
 	_enemy_dumped = false
+	_save_t = 0.0
 	active = true
 	return ""
 
@@ -119,6 +122,10 @@ func tick(delta: float) -> bool:
 		finish("squad gone")
 		return false
 	var live := _sample()
+	_save_t += dt
+	if _save_t >= SAVE_S:
+		_save_t = 0.0
+		_save_all("in progress")
 	_quiet = 0.0 if live > 0 else _quiet + dt
 	if _t >= MAX_S:
 		finish("max length")
@@ -131,6 +138,11 @@ func tick(delta: float) -> bool:
 
 func finish(reason: String) -> Dictionary:
 	active = false
+	return _save_all(reason)
+
+
+# Written every SAVE_S during the recording too, so quitting loses nothing.
+func _save_all(reason: String) -> Dictionary:
 	var summary := _summary()
 	var data := {"reason": reason, "auto": auto, "mode": "future_infantry" if _fs_mode else "squad",
 		"seconds": snappedf(_t, 0.01), "step": STEP, "radius": RADIUS,
@@ -309,6 +321,7 @@ func _state(b, side: String) -> Dictionary:
 	if side == "ours":
 		st["tac"] = str(b.get_meta("fs_tac", ""))
 		st["exp"] = int(b.get_meta("fs_exp", 0))
+		st["desp"] = _n(b.get("surrender"))
 	_events_for(id, st)
 	_last[id] = st
 	return st

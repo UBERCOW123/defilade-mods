@@ -20,16 +20,13 @@ extends RefCounted
 #              them): lift his suppression to unpin_to and send him to cover
 #              that protects him, or crawl. This is "override the pin once we
 #              counter the suppression".
-#   counter    the enemies pinning or hitting our men (and anyone shooting
-#              at a casualty or his rescuer) get counter-suppression from up
-#              to counter_shooters men with a clear line of fire, M250 first:
-#              real rounds through the game's fire_at().
-#   cued       a man with nothing visible to shoot but a clear line of fire
-#              to a live datalink ping within his weapon's reach fires aimed
-#              bursts at it (the datalink hands the target to his optic).
-#   fire first a man who sees his target beyond ff_min_m while standing in
-#              the open uses the game's own fire-first drill: shoot, then
-#              go prone (the brain does both).
+#   fire plan  (v0.9) every man with a clear line to ANY live datalink
+#              enemy in reach is matched to the best target by threat x hit
+#              chance, pinners first (counter-suppression, M250 first),
+#              fewer shooters on an enemy who already has some; aimed bursts
+#              through the game's own fire_at() at a steady cadence.
+#   gun kept   the M250 does not go out on rescues while enemies are live.
+#   morale     despair (the game's surrender meter) builds at surrender_k.
 #   casualty   when one of ours goes down: everyone who could shoot him is
 #              countered for casualty_s; men bunched within crowd_m of him
 #              who are not rescuing move to other cover.
@@ -55,11 +52,13 @@ var threat = null
 var fc = null
 var wall = null
 
-var stats := {"prone": 0, "crawl": 0, "unpin": 0, "fire_first": 0, "counter_bursts": 0, "cued_bursts": 0,
-	"spread": 0, "fire_pos": 0, "casualties": 0, "fallback_drop": 0}
+var stats := {"prone": 0, "crawl": 0, "unpin": 0, "counter_bursts": 0, "fire_bursts": 0,
+	"spread": 0, "fire_pos": 0, "casualties": 0, "fallback_drop": 0, "gunner_kept": 0,
+	"burst_rounds": 0, "burst_misfires": 0}
 var exposed_n := 0
 var pinned_open_n := 0
 var countering_n := 0
+var planned_n := 0
 
 var _t := 0.0
 var _next := 0.0
@@ -75,6 +74,7 @@ var _blind_since: Dictionary = {}
 var _down: Dictionary = {}       # our downed man id -> {"m", "t"}
 var _tags: Dictionary = {}       # man id -> [tag, until]
 var _warned := {}
+var _desp: Dictionary = {}     # man id -> last surrender value seen
 
 
 func setup(a, balance: Dictionary, datalink, threat_model, fire_ctl, wallshot) -> void:
@@ -96,6 +96,7 @@ func reset() -> void:
 	_blind_since.clear()
 	_down.clear()
 	_tags.clear()
+	_desp.clear()
 	exposed_n = 0
 	pinned_open_n = 0
 	countering_n = 0
@@ -113,6 +114,8 @@ func hud() -> String:
 		parts.append("PINNED OPEN %d" % pinned_open_n)
 	if countering_n > 0:
 		parts.append("COUNTER-FIRE %d" % countering_n)
+	if planned_n > 0:
+		parts.append("FIRE PLAN %d" % planned_n)
 	return "  |  ".join(parts)
 
 
@@ -139,10 +142,10 @@ func tick(delta: float, members: Array) -> void:
 		if not (_exp.get(m.get_instance_id(), []) as Array).is_empty():
 			exposed_n += 1
 		_protect(m)
-	_counter(space, men)
-	for m in men:
-		_fire_first(m)
-		_cued(space, m, live)
+	planned_n = 0
+	_fire_plan(space, men, live)
+	_rescue_guard(men, live)
+	_morale(members)
 	_spacing(men, live)
 	_fire_positions(space, men, live)
 	for m in members:
@@ -356,112 +359,134 @@ func _pin(e, k: float, keep: float) -> void:
 		p["until"] = maxf(float(p["until"]), _t + keep)
 
 
-func _counter(space, men: Array) -> void:
-	if _pinners.is_empty():
+# The squad's fire plan (v0.9). The v0.8 recording: 157 rounds from 16 men
+# against 2,442 from the enemy, while our men hit about 7x more often per
+# round. Men sat in cover (60% of their time) firing once every 12 s, and
+# only shot at what their own brain had picked. Now every man with a clear
+# line from where he is to ANY live datalink enemy within reach takes part:
+# each pass the best man-enemy pairs are matched by
+#   threat x hit chance (distance vs his reach, prone targets harder)
+#   x pin_k if that enemy is pinning or hitting one of ours
+# with fewer shooters on an enemy who already has some (max_per, or
+# counter_shooters for pinners), and fired as aimed bursts through the
+# game's own fire_at (real rounds). A man whose brain is already shooting
+# at what it sees is left to it. Low on ammo (spare mags <= low_mags): only
+# at enemies pinning our men.
+func _fire_plan(space, men: Array, live: Array) -> void:
+	if live.is_empty() or not bool(B.get("fire_plan", true)):
 		return
-	var order := []
-	for eid in _pinners.keys():
-		order.append([float(_pinners[eid]["w"]), _pinners[eid]["e"]])
-	order.sort_custom(func(a, b): return a[0] > b[0])
-	var used := {}
-	for id in _bursts.keys():
-		used[id] = true
-	var per: int = int(B.get("counter_shooters", 3))
-	for pair in order:
-		var e = pair[1]
-		var have := 0
-		for id in _bursts.keys():
-			if is_same(_bursts[id]["e"], e):
-				have += 1
-		# men whose own brain is already on him and sees him count too
-		var cands := []
-		for m in men:
-			var mid: int = m.get_instance_id()
-			var br = m.get_node_or_null("Brain")
-			if br != null and is_same(br.get("_target"), e) and _b(br.target_visible()):
-				have += 1
-				used[mid] = true
+	var cands := []
+	var now_ms := Time.get_ticks_msec()
+	var reach_k: float = float(B.get("reach_k", 1.15))
+	for m in men:
+		var id: int = m.get_instance_id()
+		if _bursts.has(id) or not _can_shoot(m):
+			continue
+		var covering: bool = bool(m.get_meta("fs_covering", false))
+		var sup: float = _f(m.get("suppression"))
+		if sup >= (float(B.get("gunner_max_sup", 0.92)) if covering else float(B.get("max_sup", 0.8))):
+			continue
+		var br = m.get_node_or_null("Brain")
+		var fms = m.get("fired_ms")
+		if br != null and _b(br.target_visible()) and typeof(fms) == TYPE_INT and now_ms - int(fms) < 1500:
+			continue   # his own brain is shooting at what it sees
+		var mags = m.get("spare_mags")
+		var low: bool = typeof(mags) == TYPE_INT and int(mags) <= int(B.get("low_mags", 1))
+		var reach: float = _f(_cls_get(m, "sight_range")) * reach_k
+		var eye: Vector3 = m.global_position + _chest(m)
+		for e in live:
+			if not _up(e):
 				continue
-			if used.has(mid) or not _can_shoot(m):
-				continue
-			if _f(m.get("suppression")) >= 0.7:
-				continue
-			var own = br.get("_target") if br != null else null
-			if typeof(own) == TYPE_OBJECT and own != null and is_instance_valid(own) and _b(br.target_visible()):
-				if threat.score_of(own) >= float(pair[0]):
-					continue   # busy with something at least as dangerous
 			var d: float = m.global_position.distance_to(e.global_position)
-			var score := d
-			if m.get_meta("fs_covering", false):
-				score -= 1000.0   # the M250 first
-			cands.append([score, m])
-		cands.sort_custom(func(a, b): return a[0] < b[0])
-		for c in cands:
-			if have >= per:
-				break
-			var m = c[1]
-			if not _clear(space, m.global_position + _chest(m), e.global_position + _chest(e)):
+			if d > reach:
 				continue
-			if _start_burst(m, e, float(B.get("counter_wild", 0.8)), "counter"):
-				used[m.get_instance_id()] = true
-				have += 1
+			var pin = _pinners.get(e.get_instance_id())
+			if low and pin == null:
+				continue
+			if not _clear(space, eye, e.global_position + _chest(e)):
+				continue
+			var hit: float = clampf(1.0 - d / reach, 0.15, 1.0)
+			if _lying(e):
+				hit *= 0.6
+			var u: float = maxf(0.1, threat.score_of(e)) * hit
+			if pin != null:
+				u *= float(B.get("pin_k", 2.5))
+			if covering:
+				u *= 1.2   # the M250 takes the big targets first
+			cands.append([u, m, e, pin != null])
+	cands.sort_custom(func(a, b): return a[0] > b[0])
+	var on := {}
+	for id in _bursts.keys():
+		var be = _bursts[id]["e"]
+		if is_instance_valid(be):
+			on[be.get_instance_id()] = int(on.get(be.get_instance_id(), 0)) + 1
+	var used := {}
+	var max_per: int = int(B.get("max_per", 3))
+	var counter_n: int = int(B.get("counter_shooters", 4))
+	for c in cands:
+		var m = c[1]
+		var e = c[2]
+		var mid: int = m.get_instance_id()
+		if used.has(mid):
+			continue
+		var eid: int = e.get_instance_id()
+		var n: int = int(on.get(eid, 0))
+		if n >= (counter_n if c[3] else max_per):
+			continue
+		var why := "counter" if c[3] else "fire"
+		var wild: float = float(B.get("counter_wild", 0.8)) if c[3] else _aim_wild(m)
+		if _start_burst(m, e, wild, why):
+			used[mid] = true
+			on[eid] = n + 1
+			if c[3]:
 				countering_n += 1
+			else:
+				planned_n += 1
 
 
-func _cued(space, m, live: Array) -> void:
-	if not bool(B.get("cued_fire", true)):
+func _aim_wild(m) -> float:
+	var w: Dictionary = B.get("aim_wild", {})
+	return float(w.get(str(m.get_meta("fs_weapon", "")), 0.35))
+
+
+# Keep the M250 on the gun: while enemies are live, the squad's machine
+# gunner does not go out on a rescue (the squad hands it to someone else).
+# Win the firefight first.
+func _rescue_guard(men: Array, live: Array) -> void:
+	if live.is_empty() or not bool(B.get("gunner_no_rescue", true)):
 		return
-	var id: int = m.get_instance_id()
-	if _bursts.has(id) or not _ready(id, "cued", 0.0) or not _can_shoot(m):
-		return
-	if _f(m.get("suppression")) >= 0.6:
-		return
-	var br = m.get_node_or_null("Brain")
-	if br == null or _b(br.target_visible()):
-		return
-	var tk = fc.tasks.get(id)
-	var cand := []
-	if tk != null and is_instance_valid(tk["e"]):
-		cand.append(tk["e"])
-	for e in live:
-		if not cand.has(e):
-			cand.append(e)
-	var reach: float = _f(_cls_get(m, "sight_range")) * float(B.get("cued_reach_k", 1.15))
-	for e in cand:
-		if not _up(e) or not link.is_live(e):
+	for m in men:
+		if not bool(m.get_meta("fs_covering", false)) or not _rescuing(m):
 			continue
-		if m.global_position.distance_to(e.global_position) > reach:
+		var br = m.get_node_or_null("Brain")
+		var sq = br.get("squad") if br != null else null
+		if typeof(sq) != TYPE_OBJECT or sq == null or not sq.has_method("my_casualty") or not sq.has_method("end_rescue"):
 			continue
-		if not _clear(space, m.global_position + _chest(m), e.global_position + _chest(e)):
+		if not _ready(m.get_instance_id(), "rescue_guard", 6.0):
 			continue
-		if _start_burst(m, e, float(B.get("cued_wild", 0.45)), "cued"):
-			_cool["%d:cued" % id] = _t + randf_range(1.2, 2.2)
-		return
+		var c = sq.my_casualty(br)
+		if c == null:
+			continue
+		sq.end_rescue(c)
+		stats["gunner_kept"] += 1
+		_tag(m, "gun-kept", 3.0)
 
 
-func _fire_first(m) -> void:
-	var br = m.get_node_or_null("Brain")
-	if br == null or not br.has_method("fire_first_at") or _lying(m):
-		return
-	var id: int = m.get_instance_id()
-	if not _ready(id, "ff", 0.0):
-		return
-	var e = br.get("_target")
-	if typeof(e) != TYPE_OBJECT or e == null or not is_instance_valid(e) or not _b(br.target_visible()):
-		return
-	if m.global_position.distance_to(e.global_position) < float(B.get("ff_min_m", 40.0)):
-		return
-	if br.has_method("_fire_first_live") and _b(br._fire_first_live()):
-		return
-	var st := int(_f(br.get("state")))
-	var why := str(br.get("_why"))
-	var open := not (_exp.get(id, []) as Array).is_empty() or why == "uncovered" or why == "wrong-side" or (st != IN_COVER and st != PEEK)
-	if not open:
-		return
-	br.fire_first_at(e.global_position + CHEST)
-	_cool["%d:ff" % id] = _t + float(B.get("ff_cool_s", 8.0))
-	stats["fire_first"] += 1
-	_tag(m, "fire-first", 2.5)
+# Training, cohesion and armour: despair (the game's surrender meter)
+# builds at resilience_k of the stock rate.
+func _morale(members: Array) -> void:
+	var k: float = float(B.get("surrender_k", 0.5))
+	for m in members:
+		var v = m.get("surrender")
+		if typeof(v) != TYPE_FLOAT:
+			continue
+		var id: int = m.get_instance_id()
+		var was = _desp.get(id)
+		if was != null and float(v) > float(was):
+			var cut: float = float(was) + (float(v) - float(was)) * k
+			m.set("surrender", cut)
+			v = cut
+		_desp[id] = v
 
 
 func _spacing(men: Array, live: Array) -> void:
@@ -561,7 +586,7 @@ func _start_burst(m, e, wild: float, why: String) -> bool:
 	if why == "counter":
 		stats["counter_bursts"] += 1
 	else:
-		stats["cued_bursts"] += 1
+		stats["fire_bursts"] += 1
 	return true
 
 
@@ -579,8 +604,10 @@ func _run_bursts(delta: float) -> void:
 		if _t < float(b["next"]):
 			continue
 		if not _fire(m, at, float(b["wild"])):
+			stats["burst_misfires"] += 1
 			_end_burst(id)
 			continue
+		stats["burst_rounds"] += 1
 		_hit_on[e.get_instance_id()] = _t
 		b["left"] = int(b["left"]) - 1
 		b["next"] = _t + _interval(m)
@@ -589,8 +616,13 @@ func _run_bursts(delta: float) -> void:
 
 
 func _end_burst(id: int) -> void:
+	var b = _bursts.get(id)
 	_bursts.erase(id)
-	_cool["%d:burst" % id] = _t + randf_range(0.5, 1.1)
+	var cad := 0.8
+	if b != null and is_instance_valid(b["m"]):
+		var c: Dictionary = B.get("cadence_s", {})
+		cad = float(c.get(str(b["m"].get_meta("fs_weapon", "")), 0.8))
+	_cool["%d:burst" % id] = _t + cad * randf_range(0.8, 1.25)
 
 
 func _fire(m, at: Vector3, wild: float) -> bool:

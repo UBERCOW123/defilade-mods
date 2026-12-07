@@ -1,5 +1,5 @@
 extends Node
-# Future Infantry (Future Soldier squad) v0.8 (docs/plan-future-soldier-squad.md).
+# Future Infantry (Future Soldier squad) v0.9 (docs/plan-future-soldier-squad.md).
 #
 #   Buy menu : FUTURE INFANTRY card in the Infantry tab. Left click buys and
 #              queues a squad for training, right click cancels the last one.
@@ -115,7 +115,7 @@ func _mod_init(a) -> void:
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Infantry v0.8 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, after-action reports in out/aar.")
+	api.log_info("Future Infantry v0.9 ready: buy-menu card (Infantry tab) or Insert, F6 = datalink overlay, after-action reports in out/aar.")
 
 
 func _mod_unload() -> void:

@@ -287,7 +287,7 @@ func _boost_body(body) -> void:
 	var mult: Dictionary = B.get("body_mult", {})
 	if sets.is_empty() and mult.is_empty():
 		return
-	var first := not body.has_meta(META_ORIG_BODY)
+	var first: bool = not body.has_meta(META_ORIG_BODY)
 	if first:
 		var orig := {}
 		for k in sets.keys() + mult.keys():

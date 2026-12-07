@@ -16,7 +16,7 @@ const MASK_LOS := 9   # soldier.gd BODY_MASK: LAYER_WORLD (1) | LAYER_ROOF (8)
 var api = null
 var B: Dictionary = {}
 
-var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos"}
+var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "first"}
 var drones_linked := 0
 
 var _rr := 0
@@ -96,8 +96,14 @@ func _mark(e, src: String, now: float) -> void:
 	var tr = tracks.get(id)
 	var pos: Vector3 = e.global_position
 	if tr == null:
-		tracks[id] = {"body": e, "t": now, "src": src, "pos": pos}
+		tracks[id] = {"body": e, "t": now, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": now}
 		return
+	var dt: float = now - float(tr["t"])
+	if dt > 0.05:
+		var v: Vector3 = (pos - tr["pos"]) / dt
+		v.y = 0.0
+		var old: Vector3 = tr["vel"]
+		tr["vel"] = old.lerp(v, 0.5)
 	tr["t"] = now
 	tr["pos"] = pos
 	# Prefer showing the "best" sensor: own eyes over drone over squad report.

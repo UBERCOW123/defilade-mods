@@ -1,9 +1,9 @@
 {
   "id": "future_soldier",
   "name": "Future Soldier Squad",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "UBERCOW123",
-  "description": "Buyable Future Soldier rifle squad (M7 / XM157 / IVAS-style datalink). Better accuracy, speed and nerve; a shared datalink that tracks enemies by sight and friendly drones; grey AR boxes with blue/red wireframe skeletons drawn through walls; shots through thin walls at tracked enemies. Insert = deploy, F6 = overlay. Single-player / agreed co-op only.",
+  "description": "Buyable Future Soldier rifle squad: 6x M7, 2x M8, 1x M250, all 6.8 mm, XM157 fire control. Better accuracy and nerve; datalink fire control that spreads targets and turns men onto flankers; a shared datalink that tracks enemies by sight and friendly drones; grey AR boxes with blue/red wireframe skeletons drawn through walls; shots through thin walls at tracked enemies. Insert = deploy, F6 = overlay. Single-player / agreed co-op only.",
   "priority": 120,
   "depends": [],
   "entry": "main.gd"

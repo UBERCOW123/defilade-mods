@@ -2,28 +2,66 @@
   "squad": {
     "price": 520,
     "max_active": 3,
-    "kinds": [0, 0, 1, 0, 2, 0, 1, 0, 3],
-    "_kinds_note": "soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. A stock rifle squad is 9 men; a rifleman costs 33, so 9 stock men are ~300."
+    "kinds": [0, 0, 0, 0, 0, 0, 2, 2, 1],
+    "_kinds_note": "6x M7 riflemen, 2x M8, 1x M250 LMG. soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. Each kind gets the weapon in boost.kind_weapon."
+  },
+  "weapons": {
+    "M7": {
+      "_note": "XM7/M7 (SIG MCX Spear), 6.8x51 mm, 20-round mags. Slower, heavier hitting than the stock 5.56 rifle (dmg 15, 0.115 s, 30 rds).",
+      "damage": 24.0,
+      "fire_interval": 0.16,
+      "mag_size": 20,
+      "mags": 10,
+      "reload_time": 2.5,
+      "burst_lo": 2,
+      "burst_hi": 4,
+      "recoil": 0.42,
+      "muzzle_energy": 2.6,
+      "suppression_weight": 1.3
+    },
+    "M8": {
+      "_note": "PLACEHOLDER designated-marksman 6.8 mm rifle on the marksman body (stock marksman: dmg 58, 1.6 s, 5 rds). Replace once M8 is defined.",
+      "damage": 40.0,
+      "fire_interval": 0.45,
+      "mag_size": 20,
+      "mags": 8,
+      "reload_time": 2.8,
+      "burst_lo": 1,
+      "burst_hi": 3,
+      "recoil": 0.5,
+      "muzzle_energy": 3.0
+    },
+    "M250": {
+      "_note": "XM250/M250 6.8 mm belt-fed automatic rifle (stock LMG: dmg 16.8, 0.075 s, 100 rds x 12).",
+      "damage": 24.0,
+      "fire_interval": 0.09,
+      "mag_size": 100,
+      "mags": 6,
+      "reload_time": 5.5,
+      "burst_lo": 6,
+      "burst_hi": 12,
+      "recoil": 1.1,
+      "muzzle_energy": 3.6,
+      "suppression_weight": 2.8
+    }
   },
   "boost": {
+    "kind_weapon": { "0": "M7", "1": "M250", "2": "M8" },
+    "_order": "weapon values are set first, then class_mult (XM157 fire control, training) scales them",
     "class_mult": {
       "spread": 0.35,
-      "damage": 1.25,
-      "fire_interval": 0.9,
-      "reload_time": 0.7,
       "settle_time": 0.5,
       "recoil": 0.5,
-      "move_scale": 1.3,
       "sight_range": 1.35,
       "ideal_range": 1.5
     },
-    "class_add": { "mags": 4, "grenades": 1 },
+    "class_add": { "grenades": 1 },
     "hp_mult": 1.25,
     "brain_mult": { "reaction": 0.5, "aggression": 1.1 },
     "brain_min": { "reaction": 0.12 },
     "brain_set": { "discipline": 1.0 },
     "suppression_keep_per_s": 0.35,
-    "_note": "reaction looks like a delay in seconds (0.29-0.46 seen), so lower = faster."
+    "_note": "No move_scale change: normal infantry speed. reaction looks like a delay in seconds (0.29-0.46 seen), so lower = faster."
   },
   "datalink": {
     "sight_m": 90,
@@ -33,6 +71,19 @@
     "fpv_sight_m": 40,
     "feed_squads": true,
     "feed_range_m": 160
+  },
+  "fire_control": {
+    "_note": "Spreads fire across visible enemies and sends a couple of men onto flankers seen on the datalink.",
+    "period_s": 0.5,
+    "max_per_target": 2,
+    "hold_s": 3.0,
+    "flank_range_m": 70,
+    "flank_angle_deg": 60,
+    "flank_close_m": 35,
+    "closing_mps": 0.3,
+    "flank_shooters": 2,
+    "max_flankers": 2,
+    "flank_hold_s": 5.0
   },
   "wallshot": {
     "range_m": 55,
@@ -53,6 +104,8 @@
     "box_grey": 0.72,
     "friend_limb": [0.25, 0.62, 1.0, 0.95],
     "enemy_limb": [1.0, 0.22, 0.16, 0.95],
+    "flank_limb": [1.0, 0.68, 0.1, 0.95],
+    "task_line": [1.0, 0.68, 0.1, 0.55],
     "xray_tint": [1.0, 0.25, 0.2, 0.6]
   }
 }

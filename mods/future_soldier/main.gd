@@ -8,6 +8,7 @@ extends Node
 # lib/datalink.gd  shared enemy tracks from FS eyes, friendly drones, squad AI
 # lib/overlay.gd   grey boxes + blue/red wireframes + x-ray, through walls
 # lib/wallshot.gd  bursts through thin walls at tracked enemies
+# lib/fire_control.gd  spreads targets, tasks men onto datalink flankers
 #
 # FS squads are marked with node metadata, so they survive Reload Mods (F9):
 # on unload everything is put back, on load they are found and boosted again.
@@ -20,7 +21,10 @@ var B: Dictionary = {}
 var boost = null
 var link = null
 var wall = null
+var fc = null
 var ov = null
+var _draw_on := false
+var _xray_t := 0.0
 
 var _t := 0.0
 var _roster_t := 0.0
@@ -41,21 +45,24 @@ func _mod_init(a) -> void:
 	boost = _make("lib/boost.gd")
 	link = _make("lib/datalink.gd")
 	wall = _make("lib/wallshot.gd")
+	fc = _make("lib/fire_control.gd")
 	ov = _make("lib/overlay.gd")
-	if boost == null or link == null or wall == null or ov == null:
+	if boost == null or link == null or wall == null or fc == null or ov == null:
 		api.log_error("future_soldier: a helper script failed to compile; mod disabled.")
 		return
-	boost.setup(api, B.get("boost", {}))
+	boost.setup(api, B.get("boost", {}), B.get("weapons", {}))
 	link.setup(api, B.get("datalink", {}))
-	wall.setup(api, B.get("wallshot", {}), link)
+	fc.setup(api, B.get("fire_control", {}), link)
+	wall.setup(api, B.get("wallshot", {}), link, fc)
 	ov.setup(api, B.get("overlay", {}))
 	api.add_overlay(ov)
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
 	api.register_setting("friend_scope", {"type": "choice", "label": "Overlay friendlies", "options": ["Future Soldier only", "Nearby friendlies", "All friendlies"], "default": "Nearby friendlies"})
-	api.register_setting("xray", {"type": "bool", "label": "X-ray silhouettes on tracked enemies", "default": true})
+	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
+	api.register_setting("fire_control", {"type": "bool", "label": "Datalink fire control (spread fire, flank refocus)", "default": true})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing)", "default": false})
 	api.register_setting("deploy_btn", {"type": "action", "label": "Deploy Future Soldier squad (%d)" % price, "callback": func(_v): _deploy()})
@@ -65,12 +72,18 @@ func _mod_init(a) -> void:
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("fs_deploy", "Deploy Future Soldier squad (%d)" % price, "Ins", _deploy, 20)
 		api.register_quick_button("fs_overlay", "Datalink overlay", "F6", _toggle_overlay, 21)
+	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	set_process(true)
-	api.log_info("Future Soldier v0.1 ready: Insert = deploy squad, F6 = datalink overlay.")
+	api.log_info("Future Soldier v0.2 ready: Insert = deploy squad, F6 = datalink overlay.")
 
 
 func _mod_unload() -> void:
 	set_process(false)
+	_draw_on = false
+	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
+		RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
+	if fc != null:
+		fc.reset()
 	if ov != null:
 		ov.release()
 	if boost != null:
@@ -93,7 +106,7 @@ func _load_balance() -> Dictionary:
 	var d = api.load_json("balance.json", {})
 	if typeof(d) != TYPE_DICTIONARY or d.is_empty():
 		api.log_warn("future_soldier: balance.json missing or invalid; using built-in defaults.")
-		return {"squad": {"price": 520, "max_active": 3, "kinds": [0, 0, 1, 0, 2, 0, 1, 0, 3]}}
+		return {"squad": {"price": 520, "max_active": 3, "kinds": [0, 0, 0, 0, 0, 0, 2, 2, 1]}}
 	return d
 
 
@@ -133,6 +146,10 @@ func _process(delta: float) -> void:
 	_enemies = _living_enemies()
 	link.tick(delta, now, _team, _members, _fs_squads, _enemies)
 	boost.tick(delta, _members)
+	if _is_true(api.get_setting("fire_control", true)):
+		fc.tick(delta, _fs_squads, _members)
+	else:
+		fc.reset()
 	if _is_true(api.get_setting("wallshots", true)):
 		wall.tick(delta, _members)
 
@@ -141,12 +158,14 @@ func _process(delta: float) -> void:
 	if _friend_t <= 0.0:
 		_friend_t = 0.25
 		_friends = _pick_friends()
-	var tracked: Array = link.bodies()
-	if show:
-		ov.draw(_friends, tracked, api.get_camera())
-	else:
+	_draw_on = show
+	if not show:
 		ov.clear()
-	ov.sync_xray(tracked, show and _is_true(api.get_setting("xray", true)))
+	_xray_t -= delta
+	if _xray_t <= 0.0:
+		_xray_t = 0.2
+		var mode := str(api.get_setting("xray_mode", "Behind cover only")) if show else "Off"
+		ov.sync_xray(link.bodies(), mode, api.get_camera())
 
 	_hud_t -= delta
 	if _hud_t <= 0.0:
@@ -154,7 +173,18 @@ func _process(delta: float) -> void:
 		ov.set_hud(_hud_text() if show else "")
 
 
+# Drawn right before rendering, after every soldier has moved and been posed
+# this frame, so boxes and wireframes sit on the models.
+func _on_pre_draw() -> void:
+	if not _draw_on or ov == null or not is_instance_valid(ov):
+		return
+	ov.draw(_friends, link.bodies(), api.get_camera(), fc.flankers, fc.flank_lines())
+
+
 func _stand_down() -> void:
+	_draw_on = false
+	if fc != null:
+		fc.reset()
 	if ov != null:
 		ov.release()
 	if wall != null:
@@ -167,6 +197,8 @@ func _hud_text() -> String:
 	var line := "DATALINK  %d sqd / %d men  |  tracks %d  (eyes %d, uav %d, squad %d)  |  UAV %d" % [
 		_fs_squads.size(), _members.size(), link.tracks.size(),
 		link.count_src("eyes"), link.count_src("uav"), link.count_src("squad"), link.drones_linked]
+	if fc.flankers.size() > 0:
+		line += "  |  FLANK x%d" % fc.flankers.size()
 	if wall.shots > 0:
 		line += "  |  wall shots %d, hits %d" % [wall.shots, wall.hits]
 	return line + "  [F6]"
@@ -270,7 +302,7 @@ func _deploy() -> void:
 	if str(api.get_setting("deploy_at", "Base")) == "Camera centre":
 		from = _camera_ground()
 	var kinds: Array = []
-	for k in sq_b.get("kinds", [0, 0, 1, 0, 2, 0, 1, 0, 3]):
+	for k in sq_b.get("kinds", [0, 0, 0, 0, 0, 0, 2, 2, 1]):
 		kinds.append(int(k))
 	var before := {}
 	for s in api.get_squads():

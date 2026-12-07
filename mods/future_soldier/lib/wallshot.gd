@@ -14,6 +14,7 @@ const MASK := 9   # LAYER_WORLD | LAYER_ROOF
 var api = null
 var B: Dictionary = {}
 var link = null
+var fc = null   # fire control: a man's tasked target is tried first
 
 var shots := 0
 var hits := 0
@@ -25,10 +26,11 @@ var _cool: Dictionary = {}     # member id -> time when he may start another bur
 var _warned := false
 
 
-func setup(a, balance: Dictionary, datalink) -> void:
+func setup(a, balance: Dictionary, datalink, fire_ctl = null) -> void:
 	api = a
 	B = balance
 	link = datalink
+	fc = fire_ctl
 
 
 func stop() -> void:
@@ -145,6 +147,11 @@ func _free_to_fire(m) -> bool:
 func _pick(space, m):
 	var rng: float = float(B.get("range_m", 55.0))
 	var mp: Vector3 = m.global_position
+	var from: Vector3 = m.chest_position() + Vector3(0.0, 0.2, 0.0)
+	var tasked = fc.target_for(m) if fc != null else null
+	if tasked != null and _alive(tasked) and mp.distance_to(tasked.global_position) <= rng:
+		if _thin_wall_between(space, from, tasked.chest_position()):
+			return tasked
 	var cands := []
 	for e in link.bodies():
 		if not _alive(e):
@@ -158,7 +165,6 @@ func _pick(space, m):
 	for i in mini(3, cands.size()):
 		var e = cands[i][1]
 		var at: Vector3 = e.chest_position()
-		var from: Vector3 = m.chest_position() + Vector3(0.0, 0.2, 0.0)
 		if _thin_wall_between(space, from, at):
 			return e
 	return null

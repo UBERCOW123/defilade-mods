@@ -1,9 +1,16 @@
 extends Node3D
 # Datalink AR overlay, drawn through walls:
 #   grey translucent box + grey edges around every shown unit
-#   blue wireframe skeleton on friendlies, red on tracked enemies
-#   the game's own x-ray silhouette (soldier.set_xray) on tracked enemies
+#   blue wireframe skeleton on friendlies, red on tracked enemies, orange on
+#   flankers, with a line from each man tasked onto a flanker
+#   the game's own x-ray silhouette (soldier.set_xray) on tracked enemies,
+#   by default only while the camera cannot see them (keeps their texture)
 #   a one-line HUD readout
+#
+# Bones are read in the skeleton's skeleton_updated signal: the game poses
+# soldiers with its own SkeletonModifier3D (soldier._pose), and outside that
+# signal get_bone_global_pose() returns the pose from BEFORE the modifier,
+# which is what made v0.1 wireframes drift from the models.
 #
 # Everything is one ArrayMesh rebuilt each frame from packed arrays (no
 # per-vertex calls), unshaded, vertex-coloured, no depth test. Lines are
@@ -16,7 +23,7 @@ var _mesh := ArrayMesh.new()
 var _mi := MeshInstance3D.new()
 var _mat := StandardMaterial3D.new()
 var _hud: Label = null
-var _skel: Dictionary = {}    # body id -> {"s": Skeleton3D, "par": PackedInt32Array, "head": int} or {}
+var _skel: Dictionary = {}    # body id -> {"b", "s", "par", "head", "local", "cb"} or {"b"}
 var _xray: Dictionary = {}    # enemy id -> [body, was_on]
 
 var _v := PackedVector3Array()
@@ -30,6 +37,8 @@ var _enemy_col := Color(1.0, 0.22, 0.16, 0.95)
 var _edge_col := Color(0.72, 0.72, 0.72, 0.85)
 var _fill_col := Color(0.72, 0.72, 0.72, 0.14)
 var _xray_tint := Color(1.0, 0.25, 0.2, 0.6)
+var _flank_col := Color(1.0, 0.68, 0.1, 0.95)
+var _task_col := Color(1.0, 0.68, 0.1, 0.55)
 
 const FACES := [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]]
 
@@ -41,6 +50,8 @@ func setup(a, balance: Dictionary) -> void:
 	_friend_col = _col(B.get("friend_limb"), _friend_col)
 	_enemy_col = _col(B.get("enemy_limb"), _enemy_col)
 	_xray_tint = _col(B.get("xray_tint"), _xray_tint)
+	_flank_col = _col(B.get("flank_limb"), _flank_col)
+	_task_col = _col(B.get("task_line"), _task_col)
 	var g: float = float(B.get("box_grey", 0.72))
 	_edge_col = Color(g, g, g, float(B.get("edge_alpha", 0.85)))
 	_fill_col = Color(g, g, g, float(B.get("box_alpha", 0.14)))
@@ -79,7 +90,8 @@ func clear() -> void:
 	_mesh.clear_surfaces()
 
 
-func draw(friends: Array, enemies: Array, cam) -> void:
+# flank: enemy id -> true; tasks: [[shooter, enemy], ...]
+func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = []) -> void:
 	_mesh.clear_surfaces()
 	if cam == null or not is_instance_valid(cam):
 		return
@@ -102,8 +114,15 @@ func draw(friends: Array, enemies: Array, cam) -> void:
 	for e in enemies:
 		if n >= cap:
 			break
-		if _unit(e, _enemy_col):
+		var col := _flank_col if flank.has(e.get_instance_id()) else _enemy_col
+		if _unit(e, col):
 			n += 1
+	var lpx: float = float(B.get("edge_px", 1.4))
+	for t in tasks:
+		var a = t[0]
+		var b = t[1]
+		if is_instance_valid(a) and is_instance_valid(b):
+			_seg(a.chest_position(), b.chest_position(), lpx, _task_col)
 	if _v.is_empty():
 		return
 	var arr := []
@@ -114,13 +133,26 @@ func draw(friends: Array, enemies: Array, cam) -> void:
 	_mesh.surface_set_material(0, _mat)
 
 
-# Turn the game's x-ray silhouette on for exactly these enemies.
-func sync_xray(enemies: Array, on: bool) -> void:
+# Turn the game's x-ray silhouette on for these enemies. mode: "Off",
+# "Always", or "Behind cover only" (only while the camera's line to the
+# enemy's chest is blocked by world/roof geometry, so seen enemies keep
+# their normal texture).
+func sync_xray(enemies: Array, mode: String, cam) -> void:
 	var want := {}
-	if on:
+	if mode != "Off":
+		var space = null
+		var from := Vector3.ZERO
+		if mode != "Always" and cam != null and is_instance_valid(cam):
+			space = cam.get_world_3d().direct_space_state
+			from = cam.global_position
 		for e in enemies:
-			if is_instance_valid(e) and e.has_method("set_xray"):
-				want[e.get_instance_id()] = e
+			if not is_instance_valid(e) or not e.has_method("set_xray"):
+				continue
+			if space != null:
+				var q := PhysicsRayQueryParameters3D.create(from, e.chest_position(), 9)
+				if space.intersect_ray(q).is_empty():
+					continue   # in plain view: keep the texture
+			want[e.get_instance_id()] = e
 	for id in _xray.keys():
 		if not want.has(id):
 			var rec: Array = _xray[id]
@@ -138,8 +170,11 @@ func sync_xray(enemies: Array, on: bool) -> void:
 
 
 func release() -> void:
-	sync_xray([], false)
+	sync_xray([], "Off", null)
 	clear()
+	for id in _skel.keys():
+		_forget(id)
+	_skel.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -156,13 +191,18 @@ func _unit(body, limb: Color) -> bool:
 	var hi := Vector3(0.3, 1.8, 0.3)
 	var sk: Dictionary = _skeleton_of(body)
 	var pts := PackedVector3Array()
-	if not sk.is_empty():
+	if sk.has("s"):
 		var s = sk["s"]
 		var sx: Transform3D = s.global_transform
+		var loc: PackedVector3Array = sk["local"]
 		var nb: int = s.get_bone_count()
 		pts.resize(nb)
-		for i in nb:
-			pts[i] = sx * s.get_bone_global_pose(i).origin
+		if loc.size() == nb:
+			for i in nb:
+				pts[i] = sx * loc[i]
+		else:
+			for i in nb:
+				pts[i] = sx * s.get_bone_global_pose(i).origin
 		if nb > 0:
 			lo = inv * pts[0]
 			hi = lo
@@ -186,27 +226,79 @@ func _unit(body, limb: Color) -> bool:
 
 
 func _skeleton_of(body) -> Dictionary:
-	if _skel.size() > 400:
-		_skel.clear()
+	if _skel.size() > 300:
+		_prune()
 	var id: int = body.get_instance_id()
+	var live = body.get("_skel")   # the game's active skeleton for this soldier
+	if typeof(live) != TYPE_OBJECT or not is_instance_valid(live) or not (live is Skeleton3D):
+		live = null
 	var sk = _skel.get(id)
 	if sk != null:
-		if sk.is_empty() or is_instance_valid(sk["s"]):
+		if not sk.has("s"):
+			if live == null:
+				return sk
+		elif is_instance_valid(sk["s"]) and (live == null or is_same(live, sk["s"])):
 			return sk
-	var s = body.find_child("GeneralSkeleton", true, false)
-	if s == null or not (s is Skeleton3D):
+		_forget(id)
+	var s = live
+	if s == null:
+		s = body.find_child("GeneralSkeleton", true, false)
+		if s != null and not (s is Skeleton3D):
+			s = null
+	if s == null:
 		var found = body.find_children("*", "Skeleton3D", true, false)
 		s = found[0] if found.size() > 0 else null
-	var rec := {}
+	var rec := {"b": body}
 	if s != null:
 		var par := PackedInt32Array()
 		var nb: int = s.get_bone_count()
 		par.resize(nb)
 		for i in nb:
 			par[i] = s.get_bone_parent(i)
-		rec = {"s": s, "par": par, "head": s.find_bone("Head")}
+		rec["s"] = s
+		rec["par"] = par
+		rec["head"] = s.find_bone("Head")
+		rec["local"] = PackedVector3Array()
+		if s.has_signal("skeleton_updated"):
+			var cb := _on_skeleton_updated.bind(id)
+			s.skeleton_updated.connect(cb)
+			rec["cb"] = cb
 	_skel[id] = rec
 	return rec
+
+
+# Final pose (after the game's pose modifier), in skeleton space.
+func _on_skeleton_updated(id: int) -> void:
+	var rec = _skel.get(id)
+	if rec == null or not rec.has("s"):
+		return
+	var s = rec["s"]
+	if not is_instance_valid(s):
+		return
+	var nb: int = s.get_bone_count()
+	var loc: PackedVector3Array = rec["local"]
+	if loc.size() != nb:
+		loc.resize(nb)
+	for i in nb:
+		loc[i] = s.get_bone_global_pose(i).origin
+	rec["local"] = loc
+
+
+func _forget(id: int) -> void:
+	var rec = _skel.get(id)
+	if rec == null:
+		return
+	if rec.has("cb") and rec.has("s") and is_instance_valid(rec["s"]):
+		var s = rec["s"]
+		if s.skeleton_updated.is_connected(rec["cb"]):
+			s.skeleton_updated.disconnect(rec["cb"])
+	_skel.erase(id)
+
+
+func _prune() -> void:
+	for id in _skel.keys():
+		if not is_instance_valid(_skel[id]["b"]):
+			_forget(id)
 
 
 func _width(at: Vector3, px: float) -> float:

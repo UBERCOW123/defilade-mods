@@ -10,15 +10,25 @@ const META_ORIG_CLS := "fs_orig_cls"
 const META_ORIG_BRAIN := "fs_orig_brain"
 const META_BOOSTED := "fs_boosted"
 const META_KIT := "fs_kit_given"
+const META_WEAPON := "fs_weapon"
 
 var api = null
 var B: Dictionary = {}
+var W: Dictionary = {}      # weapon profiles from balance.json "weapons"
 var _men: Dictionary = {}   # instance id -> soldier body
 
 
-func setup(a, balance: Dictionary) -> void:
+func setup(a, balance: Dictionary, weapons: Dictionary) -> void:
 	api = a
 	B = balance
+	W = weapons
+
+
+# Weapon profile name for a soldier_class kind ("" = keep the stock gun).
+func weapon_for(kind: int) -> String:
+	var map: Dictionary = B.get("kind_weapon", {})
+	var w = map.get(str(kind), "")
+	return str(w) if W.has(str(w)) else ""
 
 
 func apply(body, brain) -> void:
@@ -83,6 +93,12 @@ func _boost_class(body) -> void:
 	if c == null:
 		api.log_warn("future_soldier: could not copy soldier_class for %s" % body.name)
 		return
+	var wname := weapon_for(int(c.get("kind")))
+	if wname != "":
+		var prof: Dictionary = W[wname]
+		for k in prof.keys():
+			if not str(k).begins_with("_"):
+				_assign(c, k, prof[k])
 	var mult: Dictionary = B.get("class_mult", {})
 	for k in mult.keys():
 		_scale(c, k, float(mult[k]))
@@ -96,21 +112,32 @@ func _boost_class(body) -> void:
 	body.set("cls", c)
 
 
-# One-off live changes: armour (hp) and the extra mags/grenades in hand.
+# Live changes, once per man: armour (hp) and extra grenades; and once per
+# weapon: magazine in the gun and spare mags to match the new class.
 func _give_kit(body) -> void:
-	if body.has_meta(META_KIT):
+	if not body.has_meta(META_KIT):
+		body.set_meta(META_KIT, true)
+		var hp = body.get("hp")
+		if typeof(hp) == TYPE_FLOAT:
+			body.set("hp", hp * float(B.get("hp_mult", 1.0)))
+		var add: Dictionary = B.get("class_add", {})
+		var nades = body.get("grenades")
+		if typeof(nades) == TYPE_INT and add.has("grenades"):
+			body.set("grenades", nades + int(add["grenades"]))
+	var c = body.get("cls")
+	if c == null:
 		return
-	body.set_meta(META_KIT, true)
-	var hp = body.get("hp")
-	if typeof(hp) == TYPE_FLOAT:
-		body.set("hp", hp * float(B.get("hp_mult", 1.0)))
-	var add: Dictionary = B.get("class_add", {})
-	var spare = body.get("spare_mags")
-	if typeof(spare) == TYPE_INT and add.has("mags"):
-		body.set("spare_mags", spare + int(add["mags"]))
-	var nades = body.get("grenades")
-	if typeof(nades) == TYPE_INT and add.has("grenades"):
-		body.set("grenades", nades + int(add["grenades"]))
+	var wname := weapon_for(int(c.get("kind")))
+	if wname == "" or str(body.get_meta(META_WEAPON, "")) == wname:
+		return
+	body.set_meta(META_WEAPON, wname)
+	var mag = c.get("mag_size")
+	var ammo = body.get("ammo")
+	if typeof(mag) == TYPE_INT and typeof(ammo) == TYPE_INT:
+		body.set("ammo", mini(ammo, mag) if ammo > 0 else ammo)
+	var mags = c.get("mags")
+	if typeof(mags) == TYPE_INT and typeof(body.get("spare_mags")) == TYPE_INT:
+		body.set("spare_mags", mags)
 
 
 func _boost_brain(body, brain) -> void:
@@ -149,6 +176,18 @@ func _clone(src):
 		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			c.set(p["name"], src.get(p["name"]))
 	return c
+
+
+func _assign(o, key: String, v) -> void:
+	var cur = o.get(key)
+	if typeof(cur) == TYPE_FLOAT:
+		o.set(key, float(v))
+	elif typeof(cur) == TYPE_INT:
+		o.set(key, int(v))
+	elif typeof(cur) == TYPE_BOOL:
+		o.set(key, bool(v))
+	elif typeof(cur) == TYPE_STRING:
+		o.set(key, str(v))
 
 
 func _scale(o, key: String, k: float) -> void:

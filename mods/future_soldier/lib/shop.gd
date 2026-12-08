@@ -40,12 +40,14 @@ func tick(g, state: Dictionary) -> void:
 	if typeof(grid) != TYPE_OBJECT or not is_instance_valid(grid):
 		return
 	if not _art_done:
-		_export_art(g, sb)
+		if bool(C.get("export_art", true)):
+			_export_art(g, sb)
+		_art_done = true
 	if card == null or not is_instance_valid(card):
 		_make(sb, grid)
 		if card == null:
 			return
-	var show := int(sb.get("_category")) == CAT_INFANTRY
+	var show := int(sb.get("_category")) == int(C.get("category", CAT_INFANTRY))
 	var node = holder if holder != null and is_instance_valid(holder) else card
 	node.visible = show
 	if show:
@@ -92,6 +94,12 @@ func _make(sb, grid) -> void:
 		look = sib.get("_look")
 	card = _card_script.new()
 	card.build(_art(sb), str(C.get("card_title", "FUTURE INFANTRY")), str(C.get("card_note", "")), look, sib)
+	# a non-squad card (the Thunder): its own men count, styling tool and tooltip word
+	card.men = int(C.get("men", card.men))
+	card.tool = int(C.get("style_tool", card.tool))
+	card.is_unit = bool(C.get("is_unit", card.is_unit))
+	card.count_word = str(C.get("count_word", card.count_word))
+	card.name = str(C.get("card_name", card.name))
 	card.buy.connect(_on_buy)
 	card.cancel.connect(_on_cancel)
 	card.diag.connect(_on_diag)
@@ -101,7 +109,7 @@ func _make(sb, grid) -> void:
 	var parent = grid.get_parent()
 	if parent is Container and not (parent is ScrollContainer):
 		holder = GridContainer.new()
-		holder.name = "FutureInfantryRow"
+		holder.name = str(C.get("row_name", "FutureInfantryRow"))
 		var cols = grid.get("columns")
 		holder.columns = maxi(1, cols) if typeof(cols) == TYPE_INT else 2
 		holder.add_theme_constant_override("h_separation", grid.get_theme_constant("h_separation"))
@@ -129,7 +137,7 @@ func _art(sb):
 		if t != null:
 			return t
 	if sb.has_method("_texture_for"):
-		return sb._texture_for(9)
+		return sb._texture_for(int(C.get("art_tool", 9)))
 	return null
 
 

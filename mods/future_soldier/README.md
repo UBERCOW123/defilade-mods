@@ -247,6 +247,36 @@ The setting **AT drone operator** chooses Auto, Player orders only (F7) or
 Off. **AT drone test mode** skips the spotted, cover and reach rules, for
 trying the drone out.
 
+## The Thunder UAV
+
+A tilt-rotor VTOL drone that is the datalink's eye in the sky. It is the
+mod's own aircraft (`lib/thunder.gd`, `lib/thunder_body.gd`), not one of the
+game's helicopters, so no game AI flies or retargets it.
+
+- **Buying:** a **THUNDER UAV** card in the buy menu's **Vehicles** tab
+  (900, 40 s to prepare, up to 2, same unlock as the Apache). Right click
+  cancels for a full refund. It parks at your nearest helipad, else at a base
+  building.
+- **Flying:** **F5** with the cursor on the ground sends the nearest
+  airborne Thunder there, or launches a parked one. It lifts off with its
+  props pointing up, tilts them forward as it speeds up, then flies a banked
+  70 m orbit 60 m above that point. **F4** brings every Thunder home: it
+  slows, tilts the props back up and lands vertically. It also comes home by
+  itself when fuel runs low, and refuels on the ground.
+- **Eagle Eye:** while airborne it is a UAV on the datalink with a 220 m
+  camera. Enemies and vehicles it has a clear line down to go onto every
+  Future Infantry man's display (green proof lines in the F8 view). Roofs and
+  walls still block it.
+- **Not yet:** Hellfires, and enemy AA shooting back. Until then it can't be
+  shot down.
+
+The model comes from `tools/thunder_mesh.py`, which orients an image-to-3D
+mesh (`art/reference/vehicles/thunder.glb`) by its mirror symmetry, cuts the
+two props off their nacelles so they can spin and tilt, and reduces it to
+about 10k triangles. Like the gun models, the result is not in git: run the
+tool after cloning. Size, speeds, orbit and sight are in `balance.json` →
+`thunder`.
+
 ## The AR display
 
 With the overlay on (**F6**), you see what the helmets see, drawn **through
@@ -615,6 +645,8 @@ counters.
 | **Insert** | Buy a Future Infantry squad (same as clicking the card) |
 | **F6** | Datalink overlay on/off |
 | **F7** | AT drone strike on the enemy vehicle under the cursor |
+| **F5** | Thunder UAV: orbit the point under the cursor (launches one if none is up) |
+| **F4** | Thunder UAV: all return to base and land |
 | **F8** | Eagle Eye proof view: a line from whoever sees each enemy right now (cyan: one of our men, green: a drone), and a countdown over every enemy the datalink only remembers (LOST 4s) |
 
 With the squad selected, the Eagle Eye panel also has a **flank watch**. For

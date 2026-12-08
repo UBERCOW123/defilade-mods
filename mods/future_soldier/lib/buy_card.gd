@@ -47,6 +47,7 @@ var _count := ""             # "1/3" for the tooltip
 var _mod_text := false       # draw the text ourselves even with the game look
 var _diag_sent := false
 var _ref = null
+var count_word := "Future Infantry squads"   # tooltip: "<count_word>: 1/3"
 
 
 func build(tex, title: String, note: String, look, ref_card) -> void:
@@ -125,7 +126,7 @@ func set_state(price: int, affordable: bool, locked: String, p: float, secs_left
 	if sig == _sig:
 		return
 	_sig = sig
-	tooltip_text = "%s\n\nFuture Infantry squads: %s" % [_note, _count]
+	tooltip_text = "%s\n\n%s: %s" % [_note, count_word, _count]
 	if running:
 		tooltip_text += "\nTraining: %d s left%s" % [seconds, ("  (+%d queued)" % (queued_count - 1)) if queued_count > 1 else ""]
 	_restyle()

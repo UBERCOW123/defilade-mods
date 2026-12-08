@@ -209,6 +209,41 @@ func set_modes(box: String, level: String) -> void:
 	detail = 0 if level.begins_with("Original") else (2 if level.begins_with("Sensor-limited") else 1)
 
 
+# Flicker probes (Settings): renderer "GPU" / "CPU (old)" swaps in the
+# pre-GPU overlay (lib/overlay_cpu.gd) for a straight A/B; dbg "Hard lines"
+# turns off the shader's anti-aliasing and glow; "Frame log" writes 5 s of
+# per-frame timing for the friendly nearest the screen centre to
+# <mod>/out/overlay_frames_<time>.csv.
+var _cpu = null
+var _use_cpu := false
+var _soft := 1
+var _logging := false
+var _log_armed := false
+var _log: FileAccess = null
+var _log_until := 0
+var _log_body = null
+var _log_last_cbn := 0
+
+func set_debug(renderer: String, dbg: String) -> void:
+	_use_cpu = renderer.begins_with("CPU")
+	if not _use_cpu and _cpu != null:
+		_cpu.clear()
+	var soft := 0 if dbg.begins_with("Hard") else 1
+	if soft != _soft:
+		_soft = soft
+		_mat.set_shader_parameter("soft", soft)
+	# one 5 s log each time the setting is switched to Frame log
+	var want_log := dbg.begins_with("Frame")
+	if want_log and not _log_armed:
+		_logging = true
+		_log_until = Time.get_ticks_msec() + 5000
+		_log_body = null
+	elif not want_log and _log_armed:
+		_logging = false
+		_close_log()
+	_log_armed = want_log
+
+
 func set_hud(text: String) -> void:
 	if _hud != null:
 		_hud.text = text
@@ -217,6 +252,8 @@ func set_hud(text: String) -> void:
 func clear() -> void:
 	_mm.visible_instance_count = 0
 	_mmi.visible = false
+	if _cpu != null:
+		_cpu.clear()
 
 
 # enemies: live tracks only. flank: enemy id -> true;
@@ -225,6 +262,19 @@ func clear() -> void:
 func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = [], dead: Array = [], vehicles: Array = [], proof: Array = []) -> void:
 	if cam == null or not is_instance_valid(cam):
 		clear()
+		return
+	if _use_cpu:
+		_mm.visible_instance_count = 0
+		_mmi.visible = false
+		if _cpu == null:
+			var S = api.load_script("lib/overlay_cpu.gd")
+			if S != null:
+				_cpu = S.new()
+				_cpu.setup(api, B)
+				add_child(_cpu)
+		if _cpu != null:
+			_cpu.draw(friends, enemies, cam, flank, tasks, ghosts, dead, vehicles, proof)
+		_frame_log(friends, cam)
 		return
 	_begin(cam)
 	var cap: int = int(B.get("max_units", 250))
@@ -263,6 +313,72 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 	for vm in vehicles:
 		_vehicle(vm[0], bool(vm[1]), bool(vm[2]))
 	_end()
+	_frame_log(friends, cam)
+
+
+# One CSV line a frame for one friendly (see set_debug). Columns: frames
+# drawn, process frame, physics frame, ms, physics interpolation fraction,
+# renderer, skeleton_updated emissions since the last line, process frame of
+# the last emission, body origin, skeleton origin, head bone in the world as
+# drawn this frame, rows.
+func _frame_log(friends: Array, cam) -> void:
+	if not _logging:
+		return
+	var ms := Time.get_ticks_msec()
+	if ms > _log_until:
+		_logging = false
+		_close_log()
+		api.notify("Overlay frame log written to out/ (overlay_frames_*.csv).", "info", 4.0)
+		return
+	if _log_body == null or not is_instance_valid(_log_body):
+		var vp: Vector2 = cam.get_viewport().get_visible_rect().size * 0.5
+		var best := INF
+		for f in friends:
+			if not is_instance_valid(f) or cam.is_position_behind(f.global_position):
+				continue
+			var d: float = cam.unproject_position(f.global_position).distance_to(vp)
+			if d < best:
+				best = d
+				_log_body = f
+		if _log_body == null:
+			return
+	if _log == null:
+		var dir: String = api.mod_dir.path_join("out")
+		DirAccess.make_dir_recursive_absolute(dir)
+		_log = FileAccess.open(dir.path_join("overlay_frames_%d.csv" % Time.get_unix_time_from_system()), FileAccess.WRITE)
+		if _log == null:
+			_logging = false
+			return
+		var v = cam.get_viewport()
+		_log.store_line("# renderer %s | thread_model %s | physics_interpolation %s | physics %d Hz | max_fps %d | vsync %d | taa %s | msaa %d | ssaa %d | scaling %d x %.2f | body %s" % [
+			"CPU" if _use_cpu else "GPU", str(ProjectSettings.get_setting("rendering/driver/threads/thread_model", "?")),
+			str(get_tree().physics_interpolation), Engine.physics_ticks_per_second, Engine.max_fps,
+			DisplayServer.window_get_vsync_mode(), str(v.use_taa), int(v.msaa_3d), int(v.screen_space_aa),
+			int(v.scaling_3d_mode), v.scaling_3d_scale, str(_log_body.name)])
+		_log.store_line("drawn,proc,phys,ms,frac,cpu,cbn,cb_frame,bx,by,bz,sx,sy,sz,hx,hy,hz,rows")
+	var rec: Dictionary = _skeleton_of(_log_body)
+	var cbn: int = int(rec.get("cbn", 0))
+	var bp: Vector3 = _log_body.global_position
+	var sp := Vector3.ZERO
+	var hp := Vector3.ZERO
+	if rec.has("s") and is_instance_valid(rec["s"]):
+		var sx: Transform3D = rec["s"].global_transform
+		sp = sx.origin
+		var loc: PackedVector3Array = rec.get("loc", PackedVector3Array())
+		var h: int = rec["s"].find_bone("Head")
+		if h >= 0 and h < loc.size():
+			hp = sx * loc[h]
+	_log.store_line("%d,%d,%d,%d,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d" % [
+		Engine.get_frames_drawn(), Engine.get_process_frames(), Engine.get_physics_frames(), ms,
+		Engine.get_physics_interpolation_fraction(), 1 if _use_cpu else 0, cbn - _log_last_cbn, int(rec.get("cbf", -1)),
+		bp.x, bp.y, bp.z, sp.x, sp.y, sp.z, hp.x, hp.y, hp.z, _rows])
+	_log_last_cbn = cbn
+
+
+func _close_log() -> void:
+	if _log != null:
+		_log.close()
+		_log = null
 
 
 # Every frame from _process: a slice of camera-to-chest rays, so units the
@@ -324,6 +440,9 @@ func sync_xray(enemies: Array, mode: String, cam) -> void:
 func release() -> void:
 	sync_xray([], "Off", null)
 	clear()
+	_close_log()
+	if _cpu != null and is_instance_valid(_cpu):
+		_cpu.release()
 	for id in _skel.keys():
 		_forget(id)
 	_skel.clear()
@@ -397,7 +516,7 @@ func _px_tall(p: Vector3) -> float:
 # k = (fill_k, edge_k, limb_k, ring radius); nz = (keypoint jitter m, wobble
 # m, seed); la/lb: line ends; dr: seconds of dead reckoning along vel;
 # lpx: line width (X, ghost, task and proof lines).
-func _row(sx: Transform3D, bx: Transform3D, lo: Vector3, hi: Vector3, col: Color, flags: int, k: Vector4, nz: Vector3, vel: Vector3, la: Vector3, lb: Vector3, dr: float, lpx: float, bones: PackedFloat32Array) -> void:
+func _row(sx: Transform3D, bx: Transform3D, lo: Vector3, hi: Vector3, col: Color, flags: int, k: Vector4, nz: Vector3, vel: Vector3, la: Vector3, lb: Vector3, dr: float, lpx: float, bones: PackedFloat32Array, dk: float = 0.0) -> void:
 	var s := sx.basis
 	var o := sx.origin
 	var c := bx.basis
@@ -409,7 +528,7 @@ func _row(sx: Transform3D, bx: Transform3D, lo: Vector3, hi: Vector3, col: Color
 		col.r, col.g, col.b, col.a, float(flags), k.x,
 		nz.x, nz.y, nz.z, vel.x, vel.y, vel.z,
 		la.x, la.y, la.z, lb.x, lb.y, lb.z,
-		k.y, k.w, k.z, dr, lpx, 0.0]))
+		k.y, k.w, k.z, dr, lpx, dk]))
 	if bones.size() == BMAX * 3:
 		_buf.append_array(bones)
 	else:
@@ -427,11 +546,14 @@ func _unit(body, limb: Color, kind: int) -> bool:
 	var xf: Transform3D = body.global_transform
 	var mid: Vector3 = xf.origin + Vector3(0.0, 0.9, 0.0)
 	var rec: Dictionary = _skeleton_of(body)
-	if not _in_view(mid, 1.6):
-		rec["vis"] = false
+	# Bones keep updating a little past the screen edge, so a man walking
+	# into view never shows one frame of a stale pose.
+	rec["vis"] = _in_view(mid, 8.0)
+	if not rec["vis"] or not _in_view(mid, 1.6):
 		return false
-	rec["vis"] = true
-	var lod: bool = _px_tall(mid) < _lod_px
+	# LOD with hysteresis: no skeleton popping on and off at the threshold
+	var px := _px_tall(mid)
+	var lod: bool = px < _lod_px * (1.25 if rec["lod"] else 1.0)
 	rec["lod"] = lod
 	_bounds_tick(rec, xf)
 	_occ_list.append(body)
@@ -441,7 +563,11 @@ func _unit(body, limb: Color, kind: int) -> bool:
 	var bones: PackedFloat32Array = rec["locf"] if has_sk else _zero
 	var lo: Vector3 = rec["lo_s"]
 	var hi: Vector3 = rec["hi_s"]
-	var occ: bool = detail > 0 and rec.get("occ", false)
+	# Occlusion eased over ~0.3 s: a ray grazing a wall edge must not blink
+	# the dashes and the dimming on and off.
+	var occ_t: float = 1.0 if (detail > 0 and rec.get("occ", false)) else 0.0
+	var occ_f: float = move_toward(float(rec.get("occ_f", 0.0)), occ_t, _dt * 3.5)
+	rec["occ_f"] = occ_f
 	var flags := F_BOX
 	var limb_k := 1.0
 	var kp := 0.0
@@ -453,7 +579,7 @@ func _unit(body, limb: Color, kind: int) -> bool:
 		flags |= F_SKEL | F_HDIA
 	elif kind == 2:
 		var tr = link.tracks.get(body.get_instance_id()) if link != null else null
-		var src: String = str(tr["src"]) if tr != null else "eyes"
+		var src: String = _tier(tr)
 		vel = tr["vel"] if tr != null else Vector3.ZERO
 		flags |= F_LEAD
 		if src == "uav":
@@ -470,15 +596,24 @@ func _unit(body, limb: Color, kind: int) -> bool:
 		else:   # eyes: an FI helmet camera
 			flags |= F_KP | F_HRING
 			if detail == 2:
-				var by = tr.get("by") if tr != null else null
+				var by = tr.get("eyes_by", tr.get("by")) if tr != null else null
 				var r: float = _pose_full
 				if by != null and is_instance_valid(by) and by is Node3D:
 					r = by.global_position.distance_to(xf.origin)
-				if r > _pose_torso:
+				# range zone with a 10% band, so a man near 60 m or 110 m does
+				# not flip between full pose and torso every frame
+				var z: int = int(rec.get("pz", 0))
+				var lim0 := _pose_full * (1.1 if z == 0 else 0.9)
+				var lim1 := _pose_torso * (1.1 if z <= 1 else 0.9)
+				z = 0 if r <= lim0 else (1 if r <= lim1 else 2)
+				rec["pz"] = z
+				if z == 2:
 					flags &= ~F_LIMBS
-				elif r > _pose_full:
+				elif z == 1:
 					flags |= F_TORSO
-				kp = _kp_k * r
+				# jitter eased so a change of observer does not jump it
+				kp = lerpf(float(rec.get("kp", _kp_k * r)), _kp_k * r, 1.0 - exp(-_dt * 2.0))
+				rec["kp"] = kp
 	else:
 		var v = body.get("velocity")
 		if typeof(v) == TYPE_VECTOR3:
@@ -489,13 +624,17 @@ func _unit(body, limb: Color, kind: int) -> bool:
 			flags |= F_KP | F_HRING
 	if lod or not has_sk:
 		flags &= ~F_LIMBS
-	if occ:
+	if occ_f > 0.01:
 		flags |= F_DASH
-		limb_k *= _occ_dim
+		limb_k *= lerpf(1.0, _occ_dim, occ_f)
 
-	var dr := 0.0
 	if hold:
+		# Network-rate sample, dead-reckoned between samples. When a new
+		# sample lands, the gap between where we were drawing him and the new
+		# fix is eased out over ~0.15 s instead of snapping.
 		if not rec.has("h_ms") or _ms - int(rec["h_ms"]) >= _net_ms:
+			var shown = rec.get("h_shown")
+			rec["h_err"] = (shown - xf.origin) if shown != null else Vector3.ZERO
 			rec["h_ms"] = _ms
 			rec["h_sx"] = sx
 			rec["h_xf"] = xf
@@ -503,17 +642,39 @@ func _unit(body, limb: Color, kind: int) -> bool:
 			rec["h_lo"] = lo
 			rec["h_hi"] = hi
 			rec["h_v"] = vel
+		var age := float(_ms - int(rec["h_ms"])) / 1000.0
+		var off: Vector3 = (rec["h_v"] as Vector3) * age + (rec["h_err"] as Vector3) * exp(-age * 14.0)
 		sx = rec["h_sx"]
 		xf = rec["h_xf"]
+		sx.origin += off
+		xf.origin += off
 		bones = rec["h_b"]
 		lo = rec["h_lo"]
 		hi = rec["h_hi"]
 		vel = rec["h_v"]
-		dr = float(_ms - int(rec["h_ms"])) / 1000.0
+		rec["h_shown"] = xf.origin
 	elif rec.has("h_ms"):
 		rec.erase("h_ms")
-	_row(sx, xf, lo, hi, limb, flags, Vector4(1.0, 1.0, limb_k, 0.0), Vector3(kp, wob, rec["seed"]), vel, Vector3.ZERO, Vector3.ZERO, dr, _edge_px, bones)
+		rec.erase("h_shown")
+	_row(sx, xf, lo, hi, limb, flags, Vector4(1.0, 1.0, limb_k, 0.0), Vector3(kp, wob, rec["seed"]), vel, Vector3.ZERO, Vector3.ZERO, 0.0, _edge_px, bones, occ_f)
 	return true
+
+
+# Which source to draw a track as: the best one that has seen him within
+# tier_keep_s, not just the latest. A man watched by a helmet camera AND
+# held by the squad AI is reported by both several times a second; going by
+# the latest report made his skeleton flip between live and held.
+func _tier(tr) -> String:
+	if tr == null:
+		return "eyes"
+	var seen = tr.get("seen")
+	if typeof(seen) != TYPE_DICTIONARY:
+		return str(tr["src"])
+	var keep: float = float(B.get("tier_keep_s", 1.0))
+	for s in ["eyes", "squad", "uav"]:
+		if link.now - float(seen.get(s, -INF)) <= keep:
+			return s
+	return str(tr["src"])
 
 
 # Box round the bones in the body's own frame, re-measured at 5 Hz and
@@ -768,7 +929,11 @@ func _pack(loc: PackedVector3Array) -> PackedFloat32Array:
 # while the unit is off screen; 5 Hz while it is too small for a skeleton.
 func _on_skeleton_updated(id: int) -> void:
 	var rec = _skel.get(id)
-	if rec == null or not rec.has("s") or not rec["vis"]:
+	if rec == null:
+		return
+	rec["cbn"] = int(rec.get("cbn", 0)) + 1   # frame-log probe
+	rec["cbf"] = Engine.get_process_frames()
+	if not rec.has("s") or not rec["vis"]:
 		return
 	if rec["lod"]:
 		var ms := Time.get_ticks_msec()
@@ -838,7 +1003,7 @@ func _template() -> ArrayMesh:
 # Row layout (vec3 slots): 0-3 skeleton basis x,y,z + origin; 4-7 box basis +
 # origin; 8 box lo; 9 box hi; 10 colour rgb; 11 (alpha, flags, fill_k);
 # 12 (keypoint jitter, wobble, seed); 13 velocity; 14 line a; 15 line b;
-# 16 (edge_k, ring radius, limb_k); 17 (dead-reckoning s, line px, -);
+# 16 (edge_k, ring radius, limb_k); 17 (dead-reckoning s, line px, dash 0..1);
 # 18.. bone positions in skeleton space.
 # Primitive ids (template order = draw order, fills first): 0-5 box faces,
 # 6 camera panel, 7 ghost ring, 8-19 box edges, 20-43 L corners, 44-45 X,
@@ -866,6 +1031,7 @@ uniform float glow_px = 2.5;
 uniform float glow_a = 0.22;
 uniform float dash_px = 5.0;
 uniform float lead_s = 1.5;
+uniform int soft = 1;
 
 const int F_SKEL = 1;
 const int F_KP = 2;
@@ -1028,7 +1194,7 @@ void vertex() {
 			vec3 o = corner(bb, bo, lo, hi, c ^ (1 << ax));
 			B = A + (o - A) * corner_frac;
 			hw = edge_px * 0.5; col = ecol;
-			if (dash) { col.a *= 0.55; }
+			if (dash) { col.a *= 1.0 - 0.45 * m17.z; }
 			on = true;
 		}
 	} else if (prim < P_GSQ) {
@@ -1120,7 +1286,7 @@ void vertex() {
 		v_a = vec4(sd, t * 2.0 - 1.0, 0.0, 1.0);
 		v_col = col;
 		v_col2 = col2;
-		v_p = vec4(0.0, float(st), 0.0, 0.0);
+		v_p = vec4(0.0, float(st), m17.z, 0.0);
 	} else {
 		vec4 ca = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(A, 1.0));
 		vec4 cb = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(B, 1.0));
@@ -1150,7 +1316,7 @@ void vertex() {
 		v_a = vec4(along * c.w, sd * m * c.w, h * c.w, c.w);
 		v_col = col;
 		v_col2 = col2;
-		v_p = vec4(len, float(st), 0.0, 0.0);
+		v_p = vec4(len, float(st), m17.z, 0.0);
 	}
 }
 
@@ -1174,7 +1340,7 @@ void fragment() {
 			float border = clamp(edge_px + 0.5 - dd, 0.0, 1.0);
 			if ((st & S_DASH) != 0) {
 				float pos = ex < ey ? q.y / max(fwidth(q.y), 0.00001) : q.x / max(fwidth(q.x), 0.00001);
-				if (mod(pos, dash_px * 2.0) > dash_px) { border = 0.0; }
+				if (mod(pos, dash_px * 2.0) > dash_px) { border *= 1.0 - v_p.z; }
 			}
 			float inside = clamp(dd + 0.5, 0.0, 1.0);
 			rgb = mix(v_col2.rgb, v_col.rgb, border);
@@ -1198,9 +1364,10 @@ void fragment() {
 			core = clamp(h + 0.5 - dist, 0.0, 1.0);
 			edge = dist - h;
 		}
-		if ((st & S_DASH) != 0 && mod(q.x, dash_px * 2.0) > dash_px) { core = 0.0; }
+		if ((st & S_DASH) != 0 && mod(q.x, dash_px * 2.0) > dash_px) { core *= 1.0 - v_p.z; }
 		float halo = 0.0;
 		if ((st & S_GLOW) != 0) { halo = glow_a * (1.0 - smoothstep(0.0, glow_px, edge)); }
+		if (soft == 0) { core = core > 0.5 ? 1.0 : 0.0; halo = 0.0; }
 		a = v_col.a * (core + (1.0 - core) * halo);
 	}
 	if (a < 0.004) { discard; }

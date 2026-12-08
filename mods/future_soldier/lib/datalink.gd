@@ -45,6 +45,7 @@ var friendly_purged := 0   # friendlies refused or removed from tracks / squad c
 var _rr := 0
 var _drone_t := 0.0
 var _drones: Array = []
+var extra_uavs: Array = []    # [node, sight m]: the mod's own UAVs (lib/thunder.gd sets this)
 var _uav_t := 0.0
 var _squad_t := 0.0
 var _feed_t := 0.0
@@ -207,8 +208,16 @@ func _mark(e, src: String, t_obs: float, pos: Vector3, by = null) -> void:
 	e.set_meta("fs_dl_ms", Time.get_ticks_msec())   # for the probe's fight recorder
 	var tr = tracks.get(id)
 	if tr == null:
-		tracks[id] = {"body": e, "t": t_obs, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": t_obs, "by": by}
+		tracks[id] = {"body": e, "t": t_obs, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": t_obs, "by": by,
+			"seen": {src: t_obs}, "eyes_by": by if src == "eyes" else null}
 		return
+	# Per-source last sighting, kept even when this report is older than the
+	# track: the overlay draws a track as its best recent source (lib/overlay.gd _tier).
+	var seen: Dictionary = tr["seen"]
+	if t_obs > float(seen.get(src, -INF)):
+		seen[src] = t_obs
+		if src == "eyes":
+			tr["eyes_by"] = by
 	var dt: float = t_obs - float(tr["t"])
 	if dt < 0.0 or (dt == 0.0 and src != "eyes"):
 		return   # older than what we have
@@ -261,6 +270,9 @@ func _find_drones(team: int) -> Array:
 						dup = true
 				if not dup:
 					out.append([d, float(B.get("fpv_sight_m", 40.0))])
+	for pair in extra_uavs:
+		if is_instance_valid(pair[0]):
+			out.append(pair)
 	return out
 
 

@@ -20,6 +20,7 @@ extends Node
 # lib/posture.gd  overwatch / standoff / garrison posts, smoke-screened moves
 # lib/suppressor.gd  suppressed fire: enemies struggle to place our shooters
 # lib/panel.gd    in-game tactics panel while the squad is selected
+# lib/thunder.gd   Thunder VTOL UAV: own buy card (Vehicles tab), F5 orbit / F4 return, Eagle Eye sensor
 # lib/at_drones.gd AT drone operator (own role, M8): 3 heat-homing strike drones, from cover, at Eagle Eye vehicles
 # lib/at_drone_body.gd  the mod's own AT drone in flight (homing, top-attack dive, warhead)
 # lib/aar.gd       after-action numbers per engagement -> out/aar/
@@ -52,6 +53,8 @@ var role_ui = null # our types' titles, tags and cards in the game's unit panel 
 var badges = null  # our types' over-head icons (lib/type_badges.gd)
 var proof_labels = null  # Eagle Eye proof view labels (lib/proof_labels.gd, F8)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
+var thunder = null  # Thunder VTOL UAVs (lib/thunder.gd, lib/thunder_body.gd)
+var air_shop = null # the Thunder's buy card (a second lib/shop.gd)
 var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
 var _panel_t := 0.0
@@ -145,6 +148,16 @@ func _mod_init(a) -> void:
 	else:
 		atd = null
 		api.log_warn("future_soldier: AT drones failed to load; the AT drone operator fights as a rifleman.")
+	thunder = _make("lib/thunder.gd")
+	var th_body = api.load_script("lib/thunder_body.gd")
+	air_shop = _make("lib/shop.gd")
+	if thunder != null and th_body != null and air_shop != null:
+		thunder.setup(api, B.get("thunder", {}), link, th_body)
+		air_shop.setup(api, B.get("thunder", {}), card_script, _order_thunder, func(): thunder.cancel())
+	else:
+		thunder = null
+		air_shop = null
+		api.log_warn("future_soldier: Thunder UAV failed to load.")
 	var panel_script = api.load_script("lib/panel.gd")
 	if panel_script != null and ov.ui_layer != null:
 		panel = panel_script.new()
@@ -167,6 +180,8 @@ func _mod_init(a) -> void:
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
 	api.register_setting("overlay_box", {"type": "choice", "label": "Overlay box style", "options": ["L corners", "Camera panel", "Box (original)"], "default": "L corners"})
 	api.register_setting("overlay_detail", {"type": "choice", "label": "Overlay detail (Original: full skeleton on everything; Sensor-graded: drawn as well as each source can see; Sensor-limited: plus range, noise and network limits)", "options": ["Sensor-graded", "Sensor-limited", "Original"], "default": "Sensor-graded"})
+	api.register_setting("overlay_renderer", {"type": "choice", "label": "Overlay renderer (flicker test: CPU (old) is the pre-GPU overlay, original look only)", "options": ["GPU", "CPU (old)"], "default": "GPU"})
+	api.register_setting("overlay_debug", {"type": "choice", "label": "Overlay debug (flicker test: Hard lines = no anti-aliasing or glow; Frame log = 5 s of per-frame timing for the friendly nearest the screen centre, to out/)", "options": ["Off", "Hard lines", "Frame log"], "default": "Off"})
 	api.register_setting("friend_scope", {"type": "choice", "label": "Overlay friendlies", "options": ["Future Infantry only", "Nearby friendlies", "All friendlies"], "default": "Nearby friendlies"})
 	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
@@ -182,6 +197,7 @@ func _mod_init(a) -> void:
 	api.register_setting("role_ui", {"type": "bool", "label": "Own unit types in the game UI (titles, tags and photos in the unit panel, roster and squad pips)", "default": true})
 	api.register_setting("proof_lines", {"type": "bool", "label": "Eagle Eye proof view (F8): a line from whoever sees each enemy, countdown on remembered ones", "default": false})
 	api.register_setting("type_badges", {"type": "bool", "label": "Icons over the grenadier and AT drone operator (the game has none for riflemen)", "default": true})
+	api.register_setting("thunder", {"type": "bool", "label": "Thunder VTOL UAV (buy card in the Vehicles tab; F5 = orbit the point under the cursor, F4 = return and land; feeds Eagle Eye)", "default": true})
 	api.register_setting("buy_card_text",{"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -190,6 +206,8 @@ func _mod_init(a) -> void:
 	api.register_hotkey("fs_deploy", KEY_INSERT, "Future Infantry: buy squad", _order)
 	api.register_hotkey("fs_overlay", KEY_F6, "Future Infantry: datalink overlay on/off", _toggle_overlay)
 	api.register_hotkey("fs_proof", KEY_F8, "Future Infantry: Eagle Eye proof lines (who sees each enemy) on/off", _toggle_proof)
+	api.register_hotkey("fs_uav_orbit", KEY_F5, "Thunder UAV: orbit the point under the cursor (launches if none is up)", _thunder_orbit)
+	api.register_hotkey("fs_uav_home", KEY_F4, "Thunder UAV: all return to base and land", _thunder_home)
 	api.register_hotkey("fs_at_strike", KEY_F7, "Future Infantry: AT drone strike on the vehicle under the cursor", _order_strike)
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("fs_deploy", "Buy Future Infantry (%d)" % price, "Ins", _order, 20)
@@ -233,6 +251,10 @@ func _mod_unload() -> void:
 		gl.reset()
 	if atd != null:
 		atd.new_match()
+	if thunder != null:
+		thunder.new_match()
+	if air_shop != null:
+		air_shop.release()
 	if link != null:
 		link.reset()
 
@@ -269,6 +291,9 @@ func _process(delta: float) -> void:
 		if _was_in_match:
 			_was_in_match = false
 			_stand_down()
+			if thunder != null:
+				thunder.queue.clear()   # match over: nothing to refund into
+				thunder.reset()
 		return
 	_was_in_match = true
 	var g = api.get_game()
@@ -299,6 +324,13 @@ func _process(delta: float) -> void:
 	if _shop_t <= 0.0:
 		_shop_t = 0.1
 		shop.tick(g, _card_state())
+		if air_shop != null:
+			if _is_true(api.get_setting("thunder", true)):
+				air_shop.tick(g, thunder.card_state(_is_true(api.get_setting("free_deploy", false)), str(api.get_setting("buy_card_text", "Mod style")) != "Game look"))
+			else:
+				air_shop.release()
+	if thunder != null:
+		thunder.tick(delta, sdt, _team)
 
 	if _members.is_empty():
 		_stand_down()
@@ -365,6 +397,7 @@ func _process(delta: float) -> void:
 		_friend_t = 0.25
 		_friends = _pick_friends()
 		ov.set_modes(str(api.get_setting("overlay_box", "L corners")), str(api.get_setting("overlay_detail", "Sensor-graded")))
+		ov.set_debug(str(api.get_setting("overlay_renderer", "GPU")), str(api.get_setting("overlay_debug", "Off")))
 	_draw_on = show
 	if not show:
 		ov.clear()
@@ -383,7 +416,9 @@ func _process(delta: float) -> void:
 	_hud_t -= delta
 	if _hud_t <= 0.0:
 		_hud_t = 0.25
-		ov.set_hud(_hud_text() if show else "")
+		var uav_line: String = thunder.hud_line() if thunder != null else ""
+		ov.set_hud(((_hud_text() + ("
+" + uav_line if uav_line != "" else "")) if show else ""))
 
 
 # Drawn right before rendering, after every soldier has moved and been posed
@@ -1050,6 +1085,29 @@ func _vehicle_marks() -> Array:
 		var v = rec[0]
 		out.append([v, link.vehicle_live(v), homing.has(v.get_instance_id())])
 	return out
+
+
+# Thunder: buy (card left click), F5 orbit the cursor point, F4 recall.
+func _order_thunder() -> void:
+	if thunder == null or not _in_match():
+		api.notify("Start a match first.", "warn", 3.0)
+		return
+	if _mp_live(api.get_game()):
+		api.notify("Thunder is off in online matches.", "warn", 3.0)
+		return
+	thunder.order(_is_true(api.get_setting("free_deploy", false)))
+
+
+func _thunder_orbit() -> void:
+	if thunder == null or not _in_match() or not _is_true(api.get_setting("thunder", true)):
+		return
+	api.notify(thunder.order_orbit(thunder.cursor_ground()), "info", 3.0)
+
+
+func _thunder_home() -> void:
+	if thunder == null or not _in_match():
+		return
+	api.notify(thunder.recall_all(), "info", 2.5)
 
 
 # F7: AT drone strike on the enemy vehicle nearest the cursor's line of sight.

@@ -31,7 +31,10 @@ const MASK_LOS := 9   # soldier.gd BODY_MASK: LAYER_WORLD (1) | LAYER_ROOF (8)
 var api = null
 var B: Dictionary = {}
 
-var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "first"}
+var tracks: Dictionary = {}   # enemy id -> {"body", "t", "src", "pos", "vel", "first", "by"}
+# "by": who made the last sighting (the FS man with the line of sight, or the
+# drone), null for squad contacts. The proof lines (main.gd, F8) draw from
+# him to the enemy, so every live track shows its actual observer.
 var casualties: Dictionary = {}   # enemy id -> {"body", "pos", "t"} (time he went down)
 var vtracks: Dictionary = {}   # vehicle id -> {"body", "t", "src", "pos", "first", "heli"}
 var drones_linked := 0
@@ -97,6 +100,23 @@ func live_bodies() -> Array:
 		var tr = tracks[id]
 		if now - float(tr["t"]) <= lim:
 			out.append(tr["body"])
+	return out
+
+
+# Every track for the proof view: [enemy, age s, seconds left before it
+# drops, source, observer or null, last known position].
+func proof() -> Array:
+	var out := []
+	var ttl: float = float(B.get("ttl_s", 6.0))
+	for id in tracks.keys():
+		var tr = tracks[id]
+		if not is_instance_valid(tr["body"]):
+			continue
+		var a: float = now - float(tr["t"])
+		var by = tr.get("by")
+		if by != null and not is_instance_valid(by):
+			by = null
+		out.append([tr["body"], a, maxf(0.0, ttl - a), str(tr["src"]), by, tr["pos"]])
 	return out
 
 
@@ -178,7 +198,7 @@ func tick(delta: float, t_now: float, t_team: int, members: Array, fs_squads: Ar
 # ---------------------------------------------------------------------------
 
 # One observation of enemy e by src at time t_obs, where he was seen.
-func _mark(e, src: String, t_obs: float, pos: Vector3) -> void:
+func _mark(e, src: String, t_obs: float, pos: Vector3, by = null) -> void:
 	if not hostile(e):
 		friendly_purged += 1
 		_note_friendly(e, src)
@@ -187,7 +207,7 @@ func _mark(e, src: String, t_obs: float, pos: Vector3) -> void:
 	e.set_meta("fs_dl_ms", Time.get_ticks_msec())   # for the probe's fight recorder
 	var tr = tracks.get(id)
 	if tr == null:
-		tracks[id] = {"body": e, "t": t_obs, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": t_obs}
+		tracks[id] = {"body": e, "t": t_obs, "src": src, "pos": pos, "vel": Vector3.ZERO, "first": t_obs, "by": by}
 		return
 	var dt: float = t_obs - float(tr["t"])
 	if dt < 0.0 or (dt == 0.0 and src != "eyes"):
@@ -200,6 +220,7 @@ func _mark(e, src: String, t_obs: float, pos: Vector3) -> void:
 	tr["t"] = t_obs
 	tr["pos"] = pos
 	tr["src"] = src
+	tr["by"] = by
 
 
 func _eyes(space, members: Array, enemies: Array, now: float) -> void:
@@ -220,7 +241,7 @@ func _eyes(space, members: Array, enemies: Array, now: float) -> void:
 				continue
 			var q := PhysicsRayQueryParameters3D.create(from, to, MASK_LOS)
 			if space.intersect_ray(q).is_empty():
-				_mark(e, "eyes", now, e.global_position)
+				_mark(e, "eyes", now, e.global_position, m)
 				break
 
 
@@ -267,7 +288,7 @@ func _uav(space, enemies: Array, now: float) -> void:
 			# the camera needs a clear line down to him: roofs and walls block it
 			var q := PhysicsRayQueryParameters3D.create(dp, e.chest_position(), MASK_LOS)
 			if space.intersect_ray(q).is_empty():
-				_mark(e, "uav", now, ep)
+				_mark(e, "uav", now, ep, d)
 		for v in _vehicles:
 			if not is_instance_valid(v):
 				continue

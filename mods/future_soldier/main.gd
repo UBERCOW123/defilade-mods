@@ -50,6 +50,7 @@ var skin = null    # our men's own texture atlases (lib/skin.gd)
 var types = null   # the squad's unit types, one registry every module reads (lib/types.gd)
 var role_ui = null # our types' titles, tags and cards in the game's unit panel (lib/role_ui.gd)
 var badges = null  # our types' over-head icons (lib/type_badges.gd)
+var proof_labels = null  # Eagle Eye proof view labels (lib/proof_labels.gd, F8)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
 var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
@@ -154,6 +155,12 @@ func _mod_init(a) -> void:
 		badges.setup(api, types, B.get("role_ui", {}).get("badges", {}))
 		badges.visible = false
 		ov.ui_layer.add_child(badges)
+	var proof_script = api.load_script("lib/proof_labels.gd")
+	if proof_script != null and ov.ui_layer != null:
+		proof_labels = proof_script.new()
+		proof_labels.setup(api)
+		proof_labels.visible = false
+		ov.ui_layer.add_child(proof_labels)
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
@@ -170,6 +177,7 @@ func _mod_init(a) -> void:
 	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
 	api.register_setting("skin_look", {"type": "choice", "label": "Future Infantry skin (Universal = AI-edited textures; Scripted = tools/skin_auto.py + helmet sensors, visor, suppressor; V3 = Scripted, everyone in the same outfit (look 4, no NVG), no visor, blue armband only)", "options": ["V3", "Universal", "Scripted", "Off"], "default": "V3"})
 	api.register_setting("role_ui", {"type": "bool", "label": "Own unit types in the game UI (titles, tags and photos in the unit panel, roster and squad pips)", "default": true})
+	api.register_setting("proof_lines", {"type": "bool", "label": "Eagle Eye proof view (F8): a line from whoever sees each enemy, countdown on remembered ones", "default": false})
 	api.register_setting("type_badges", {"type": "bool", "label": "Icons over the grenadier and AT drone operator (the game has none for riflemen)", "default": true})
 	api.register_setting("buy_card_text",{"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
@@ -178,6 +186,7 @@ func _mod_init(a) -> void:
 
 	api.register_hotkey("fs_deploy", KEY_INSERT, "Future Infantry: buy squad", _order)
 	api.register_hotkey("fs_overlay", KEY_F6, "Future Infantry: datalink overlay on/off", _toggle_overlay)
+	api.register_hotkey("fs_proof", KEY_F8, "Future Infantry: Eagle Eye proof lines (who sees each enemy) on/off", _toggle_proof)
 	api.register_hotkey("fs_at_strike", KEY_F7, "Future Infantry: AT drone strike on the vehicle under the cursor", _order_strike)
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("fs_deploy", "Buy Future Infantry (%d)" % price, "Ins", _order, 20)
@@ -200,6 +209,9 @@ func _mod_unload() -> void:
 	if badges != null and is_instance_valid(badges):
 		badges.queue_free()
 		badges = null
+	if proof_labels != null and is_instance_valid(proof_labels):
+		proof_labels.queue_free()
+		proof_labels = null
 	if types != null:
 		types.release()
 	if shop != null:
@@ -352,6 +364,10 @@ func _process(delta: float) -> void:
 	_draw_on = show
 	if not show:
 		ov.clear()
+	if proof_labels != null and is_instance_valid(proof_labels):
+		proof_labels.visible = show and _is_true(api.get_setting("proof_lines", false))
+		proof_labels.live_s = link.live_s()
+		proof_labels.items = link.proof() if proof_labels.visible else []
 	_xray_t -= delta
 	if _xray_t <= 0.0:
 		_xray_t = 0.2
@@ -369,7 +385,25 @@ func _process(delta: float) -> void:
 func _on_pre_draw() -> void:
 	if not _draw_on or ov == null or not is_instance_valid(ov):
 		return
-	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts(), link.casualty_marks(), _vehicle_marks())
+	ov.draw(_friends, link.live_bodies(), api.get_camera(), fc.flankers, fc.flank_lines(), link.ghosts(), link.casualty_marks(), _vehicle_marks(), _proof_lines())
+
+
+# The proof view (F8): a line from the observer of every LIVE track to the
+# enemy (cyan: one of our men's line of sight, green: a drone's camera).
+# Squad-AI contacts have no observer we can point at and get no line.
+func _proof_lines() -> Array:
+	if not _is_true(api.get_setting("proof_lines", false)):
+		return []
+	var out := []
+	var lim: float = link.live_s()
+	for it in link.proof():
+		if float(it[1]) > lim or it[4] == null or not is_instance_valid(it[0]):
+			continue
+		var by = it[4]
+		var from: Vector3 = by.chest_position() + Vector3(0.0, 0.35, 0.0) if by.has_method("chest_position") else by.global_position
+		var col := Color(0.35, 0.95, 1.0, 0.9) if str(it[3]) == "eyes" else Color(0.45, 1.0, 0.45, 0.9)
+		out.append([from, it[0].chest_position(), col])
+	return out
 
 
 # The game stamps fired_ms on its own clock (about sim_time + 150 s), not
@@ -427,6 +461,9 @@ func _stand_down() -> void:
 	if badges != null and is_instance_valid(badges):
 		badges.visible = false
 		badges.men = []
+	if proof_labels != null and is_instance_valid(proof_labels):
+		proof_labels.visible = false
+		proof_labels.items = []
 	if ov != null:
 		ov.release()
 	if wall != null:
@@ -921,6 +958,14 @@ func _camera_ground() -> Vector3:
 		if k > 0.0:
 			return o + d * k
 	return Vector3.INF
+
+
+func _toggle_proof() -> void:
+	var on := not _is_true(api.get_setting("proof_lines", false))
+	api.set_setting("proof_lines", on)
+	if on and not _is_true(api.get_setting("overlay", true)):
+		api.set_setting("overlay", true)   # the proof view draws on the datalink overlay
+	api.notify("Eagle Eye proof view " + ("on" if on else "off"), "info", 1.5)
 
 
 func _toggle_overlay() -> void:

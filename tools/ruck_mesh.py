@@ -20,7 +20,8 @@ harness side -z, up +y), and that photo, a three-quarter front view.
     4. vertex clustering down to about TRIS triangles, smooth normals
     5. colour per vertex from the photo: k-means paints, each vertex takes
        the paint at its pixel in the registered view, majority-smoothed over
-       mesh neighbours (keeps the camouflage blotches, drops the noise)
+       mesh neighbours (keeps the camouflage blotches, drops the noise); the
+       paints, darkest to lightest, become MultiCam's colours to match the kit
 """
 import json
 import sys
@@ -41,8 +42,16 @@ OUT = ROOT / "mods/future_soldier/models/ruck.json"
 WORK = ROOT / "art/skin_work/guns"
 
 HEIGHT = 0.62      # metres, bottom to top of the lid
-BOTTOM_Y = 0.98    # body model: just above the belt
-BACK_Z = -0.155    # the plate carrier's back face is at z -0.14
+BOTTOM_Y = 1.01    # body model: just above the belt
+BACK_Z = -0.12     # where the back panel's face sits: 2 cm INTO the carrier (back face z -0.14),
+                   # so the pack's curved panel stays against him when he bends and twists
+PANEL_PCT = 85     # the panel's face = this percentile of z over its middle (not its most
+                   # forward bulge, which left the rest of the panel standing off his back)
+
+# MultiCam, darkest to lightest: the photo's camouflage blotches keep their
+# shapes, each paint (sorted by brightness) takes one of these colours
+MULTICAM = [(0.25, 0.20, 0.15), (0.38, 0.30, 0.22), (0.43, 0.42, 0.29),
+            (0.56, 0.49, 0.37), (0.66, 0.59, 0.46), (0.76, 0.70, 0.57)]
 CUT_Z = -0.33      # mesh units: harness side of the back panel
 TRIS = 6000
 PAINTS = 6
@@ -106,7 +115,8 @@ def to_body(V):
     W = np.c_[-V[:, 0], V[:, 1], -V[:, 2]] * k   # 180 degrees about y: back panel forward (proper rotation)
     W[:, 0] -= (W[:, 0].max() + W[:, 0].min()) / 2
     W[:, 1] += BOTTOM_Y - W[:, 1].min()
-    W[:, 2] += BACK_Z - W[:, 2].max()
+    mid = (np.abs(W[:, 0]) < 0.1) & (W[:, 1] > BOTTOM_Y + 0.15) & (W[:, 1] < BOTTOM_Y + HEIGHT - 0.12)
+    W[:, 2] += BACK_Z - np.percentile(W[mid, 2], PANEL_PCT)
     print(f"body: x {W[:, 0].min():.3f}..{W[:, 0].max():.3f}, y {W[:, 1].min():.3f}..{W[:, 1].max():.3f}, "
           f"z {W[:, 2].min():.3f}..{W[:, 2].max():.3f}")
     return W
@@ -153,7 +163,11 @@ def main():
         for dy in (-3, 0, 3):
             qi = np.clip((q + [dx, dy]).round().astype(int), [0, 0], [W - 1, H - 1])
             np.add.at(votes, (remap[inv][ok], lab[qi[ok, 1], qi[ok, 0]]), 1.0)
-    C = cen[smooth_votes(votes, F2, rounds=1)]
+    order = np.argsort(cen.mean(1))
+    mc = np.zeros_like(cen)
+    for rank, i in enumerate(order):
+        mc[i] = MULTICAM[int(round(rank * (len(MULTICAM) - 1) / max(1, PAINTS - 1)))]
+    C = mc[smooth_votes(votes, F2, rounds=1)]
     N = normals(G, F2)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({

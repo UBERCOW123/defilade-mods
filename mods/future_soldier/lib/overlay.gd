@@ -98,7 +98,8 @@ func clear() -> void:
 
 # enemies: live tracks only. flank: enemy id -> true;
 # tasks: [[shooter, enemy], ...]; ghosts: [[last known pos, 0..1 age], ...]
-func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = [], dead: Array = [], vehicles: Array = []) -> void:
+# proof: [[from, to, colour], ...] observer-to-enemy lines (the F8 proof view)
+func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Array = [], ghosts: Array = [], dead: Array = [], vehicles: Array = [], proof: Array = []) -> void:
 	_mesh.clear_surfaces()
 	if cam == null or not is_instance_valid(cam):
 		return
@@ -130,6 +131,8 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 		var b = t[1]
 		if is_instance_valid(a) and is_instance_valid(b):
 			_seg(a.chest_position(), b.chest_position(), lpx, _task_col)
+	for pl in proof:
+		_seg(pl[0], pl[1], float(B.get("proof_px", 1.8)), pl[2])
 	for gh in ghosts:
 		_ghost(gh[0], float(gh[1]), lpx)
 	for d in dead:

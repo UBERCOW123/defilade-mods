@@ -47,7 +47,8 @@ var tac = null
 var posture = null
 var supp = null
 var skin = null    # our men's own texture atlases (lib/skin.gd)
-var role_ui = null # GRENADIER title and card in the game's unit panel (lib/role_ui.gd)
+var types = null   # the squad's unit types, one registry every module reads (lib/types.gd)
+var role_ui = null # our types' titles, tags and cards in the game's unit panel (lib/role_ui.gd)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
 var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
@@ -81,6 +82,11 @@ var _aar_t := 0.0
 func _mod_init(a) -> void:
 	api = a
 	B = _load_balance()
+	types = _make("lib/types.gd")
+	if types == null:
+		api.log_error("future_soldier: lib/types.gd failed to compile; mod disabled.")
+		return
+	types.setup(api, B.get("types", {}))
 	boost = _make("lib/boost.gd")
 	link = _make("lib/datalink.gd")
 	wall = _make("lib/wallshot.gd")
@@ -97,6 +103,7 @@ func _mod_init(a) -> void:
 	if boost == null or link == null or wall == null or fc == null or threat == null or aar == null or tac == null or posture == null or supp == null or ov == null or shop == null or names == null or card_script == null:
 		api.log_error("future_soldier: a helper script failed to compile; mod disabled.")
 		return
+	boost.types = types
 	boost.setup(api, B.get("boost", {}), B.get("weapons", {}))
 	link.setup(api, B.get("datalink", {}))
 	threat.setup(B.get("threat", {}), link)
@@ -110,6 +117,7 @@ func _mod_init(a) -> void:
 	fc.tac = tac
 	aar.setup(api, B.get("aar", {}), link, fc, wall, names)
 	aar.tac = tac
+	posture.types = types
 	posture.setup(api, B.get("posture", {}), link, tac)
 	supp.setup(api, B.get("suppressor", {}))
 	skin = _make("lib/skin.gd")
@@ -117,7 +125,7 @@ func _mod_init(a) -> void:
 		skin.setup(api, B.get("skin", {}))
 	role_ui = _make("lib/role_ui.gd")
 	if role_ui != null:
-		role_ui.setup(api, B.get("role_ui", {}))
+		role_ui.setup(api, B.get("role_ui", {}), types)
 	aar.extras ={"posture": posture, "suppressor": supp}
 	gl = _make("lib/grenadier.gd")
 	if gl != null:
@@ -153,7 +161,7 @@ func _mod_init(a) -> void:
 	api.register_setting("at_drone_test", {"type": "bool", "label": "AT drone test mode (ignore spotted / cover / reach rules)", "default": false})
 	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
 	api.register_setting("skin_look", {"type": "choice", "label": "Future Infantry skin (Universal = AI-edited textures; Scripted = tools/skin_auto.py + helmet sensors, visor, suppressor; V3 = Scripted, everyone in the same outfit (look 4, no NVG), no visor, blue armband only)", "options": ["V3", "Universal", "Scripted", "Off"], "default": "V3"})
-	api.register_setting("role_ui", {"type": "bool", "label": "Own roles in the unit panel (GRENADIER title and card)", "default": true})
+	api.register_setting("role_ui", {"type": "bool", "label": "Own unit types in the game UI (titles, tags and photos in the unit panel, roster and squad pips)", "default": true})
 	api.register_setting("buy_card_text",{"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -180,6 +188,8 @@ func _mod_unload() -> void:
 		skin.stand_down()
 	if role_ui != null:
 		role_ui.release()
+	if types != null:
+		types.release()
 	if shop != null:
 		shop.release()
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
@@ -498,8 +508,8 @@ func _update_panel(g) -> void:
 	var head := ("SQUAD %s" % str(cs)) if typeof(cs) == TYPE_INT else "FUTURE INFANTRY"
 	head += "  (FI %s)" % ", ".join(PackedStringArray(nums))
 	var info := [
-		"%d men: %d MG  %d M8  %d M7" % [men, int(roles.get("gunner", 0)), int(roles.get("pusher", 0)), int(roles.get("rifle", 0))],
-		"%d grenadier  %d drone op" % [int(roles.get("grenadier", 0)), int(roles.get("drone_op", 0)) + int(roles.get("at_drone", 0))] + _gl_rounds_text(int(best)),
+		"%d men: %s" % [men, _type_counts(roles, 0, 3)],
+		_type_counts(roles, 3, 99) + _gl_rounds_text(int(best)),
 		str(posture.status.get(int(best), "standing by")),
 		"Suppressors: %d lost, %d misplaced" % [int(supp.stats["masked"]), int(supp.stats["blurred"])]]
 	if atd != null:
@@ -578,34 +588,29 @@ func _tag(bodies: Array, idx: int) -> void:
 		b.set_meta(META_INDEX, idx)
 
 
-# Roles follow squad.roles (lined up with squad.kinds): one rifleman-body
-# man per grenadier slot becomes the grenadier, then one per at_drone slot
-# becomes the AT drone operator (from the back of the squad); the rest come
-# from the kind.
+# Each man's unit type (fs_role) from squad.roles: per game kind, the bodies
+# take that kind's types in squad order (lib/types.gd assign), so the
+# grenadier and AT drone operator are the last rifleman bodies.
+# "2 MG  3 M8  2 M7": men per unit type, types[from..to) in registry order
+func _type_counts(roles: Dictionary, from: int, to: int) -> String:
+	var parts := []
+	var list: Array = types.names()
+	for i in range(from, mini(to, list.size())):
+		parts.append("%d %s" % [int(roles.get(list[i], 0)), types.short(list[i])])
+	if to >= list.size():
+		for r in roles:
+			if not types.has(str(r)):
+				parts.append("%d %s" % [int(roles[r]), str(r)])
+	return "  ".join(PackedStringArray(parts))
+
+
 func _give_roles(bodies: Array) -> void:
-	for b in bodies:
-		b.set_meta("fs_role", _role_of_kind(b))
-	for special in ["grenadier", "at_drone"]:
-		var want := 0
-		for r in B.get("squad", {}).get("roles", []):
-			if str(r) == special:
-				want += 1
-		for i in range(bodies.size() - 1, -1, -1):
-			if want <= 0:
-				break
-			if str(bodies[i].get_meta("fs_role")) == "pusher":
-				bodies[i].set_meta("fs_role", special)
-				want -= 1
+	types.assign(bodies, B.get("squad", {}).get("roles", []))
 
 
 func _role_of_kind(b) -> String:
-	var c = b.get("cls")
-	var k: int = int(c.get("kind")) if c != null and typeof(c) == TYPE_OBJECT else 0
-	match k:
-		1: return "gunner"
-		2: return "rifle"
-		6: return "drone_op"
-	return "pusher"
+	var r: String = types.default_for_kind(types.body_kind(b), B.get("squad", {}).get("roles", []))
+	return r if r != "" else "pusher"
 
 
 func _bodies_of(sq) -> Array:
@@ -781,9 +786,10 @@ func _spawn_now(charged: int) -> void:
 	var from := Vector3.INF
 	if str(api.get_setting("deploy_at", "Base")) == "Camera centre":
 		from = _camera_ground()
-	var kinds: Array = []
-	for k in sq_b.get("kinds", [1, 1, 0, 0, 0, 2, 2, 0, 0]):
-		kinds.append(int(k))
+	var kinds: Array = types.kinds_for(sq_b.get("roles", []), sq_b.get("kinds", [1, 1, 0, 0, 0, 2, 2, 0, 0]))
+	if kinds.is_empty():
+		for k in sq_b.get("kinds", [1, 1, 0, 0, 0, 2, 2, 0, 0]):
+			kinds.append(int(k))
 	var before := {}
 	for s in api.get_squads():
 		if typeof(s) == TYPE_OBJECT and is_instance_valid(s):

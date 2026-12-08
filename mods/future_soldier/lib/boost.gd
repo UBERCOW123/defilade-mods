@@ -29,19 +29,25 @@ var _real_logged: Dictionary = {}
 var _overwritten: Dictionary = {}   # body value name -> true once the game was seen resetting it
 
 
+var types = null   # lib/types.gd, set by main
+
+
 func setup(a, balance: Dictionary, weapons: Dictionary) -> void:
 	api = a
 	B = balance
 	W = weapons
 
 
-# Weapon profile name for a man: his role first (role_weapon, e.g. the
-# grenadier's light carbine), else his soldier_class kind ("" = stock gun).
+# Weapon profile name for a man: role_weapon if it names one for his type,
+# else his type's weapon (lib/types.gd), else his soldier_class kind ("" =
+# stock gun).
 func weapon_for(kind: int, role: String = "") -> String:
 	var rmap: Dictionary = B.get("role_weapon", {})
 	var rw = rmap.get(role, "")
 	if role != "" and W.has(str(rw)):
 		return str(rw)
+	if role != "" and types != null and W.has(types.weapon(role)):
+		return types.weapon(role)
 	var map: Dictionary = B.get("kind_weapon", {})
 	var w = map.get(str(kind), "")
 	return str(w) if W.has(str(w)) else ""

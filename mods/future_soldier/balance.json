@@ -19,7 +19,7 @@
       0,
       0
     ],
-    "_kinds_note": "2x M250 (gunner body), 3x M8 pushers (rifleman), 2x M7 (marksman body: scoped), 1x grenadier (rifleman body, M8 plus the precision launcher in the grenadier section: airburst on defilade, wall breach, counter-air), 1x AT drone operator (rifleman body, M8, the mod's own role: 3 heat-homing strike drones, launched from cover at vehicles spotted on the datalink; see the at_drone section). Not the game's kind 6 FPV operator, whose unlimited drones fly at infantry. soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. roles[] lines up with kinds[] and is stored per man as fs_role.",
+    "_kinds_note": "2x M250 (gunner body), 3x M8 pushers (rifleman), 2x M7 (marksman body: scoped), 1x grenadier (rifleman body, M8 plus the precision launcher in the grenadier section: airburst on defilade, wall breach, counter-air), 1x AT drone operator (rifleman body, M8, the mod's own role: 3 heat-homing strike drones, launched from cover at vehicles spotted on the datalink; see the at_drone section). Not the game's kind 6 FPV operator, whose unlimited drones fly at infantry. soldier_class Kind ids: 0 rifleman, 1 gunner (LMG), 2 marksman, 3 medic, 4 support, 5 rocket, 6 drone op, 10 engineer. roles[] names each man's type (types section) and is stored per man as fs_role; the kinds sent to the game come from the types, kinds[] is only the fallback.",
     "roles": [
       "gunner",
       "gunner",
@@ -31,6 +31,14 @@
       "grenadier",
       "at_drone"
     ]
+  },
+  "types": {
+    "_note": "lib/types.gd: the squad's unit types, one entry each, read by every module (role_ui titles/tags/cards, boost weapons, posture roles, the spawned kinds). Key = fs_role. kind = the game soldier_class kind the type is built on (the game switches on kind, so each type is a clone of that class with its own stats, weapon, kit and UI identity, not a new kind number). title/tag replace the kind's NAME/TAG in the unit panel, roster rows and squad pips; weapon_word replaces the pip's weapon word. card = his photo in the unit panel (tools/type_cards.py). base_of_fire: stays back as the base of fire when the squad bounds. rank: garrison posting order. short: his word in the mod's squad panel.",
+    "gunner":    {"title": "AUTORIFLEMAN",       "tag": "AR",  "weapon_word": "M250", "kind": 1, "weapon": "M250", "card": "art/gunner_card.png",    "base_of_fire": true, "rank": 0, "short": "MG"},
+    "pusher":    {"title": "ASSAULTER",          "tag": "ASL", "weapon_word": "M8",   "kind": 0, "weapon": "M8",   "card": "art/pusher_card.png",    "rank": 3, "short": "M8"},
+    "rifle":     {"title": "SQD MARKSMAN",       "tag": "SDM", "weapon_word": "M7",   "kind": 2, "weapon": "M7",   "card": "art/rifle_card.png",     "base_of_fire": true, "rank": 1, "short": "M7"},
+    "grenadier": {"title": "GRENADIER",          "tag": "GRN", "weapon_word": "PGS",  "kind": 0, "weapon": "MCX",  "card": "art/grenadier_card.png", "rank": 2, "short": "GRN"},
+    "at_drone":  {"title": "AT DRONE OP",        "tag": "ATD", "weapon_word": "M8",   "kind": 0, "weapon": "M8",   "card": "art/at_drone_card.png",  "rank": 4, "short": "ATD"}
   },
   "names": {
     "_note": "Same format as the game's own soldiers: FIRST and LAST in capitals. Squad 1's leader is leaders[0], its M250 gunner gunners[0]; squad 2 gets leaders[1] and gunners[1], and so on. Pools avoid the stock US names.",
@@ -234,7 +242,8 @@
       "2": "M7",
       "6": "M8"
     },
-    "role_weapon": {"grenadier": "MCX", "at_drone": "M8"},
+    "_role_weapon_note": "A man's weapon is his type's weapon (types section); role_weapon here overrides it, then kind_weapon is the fallback for men without a type.",
+    "role_weapon": {},
     "_order": "weapon values are set first, then sight_range and spread come from the real-world range ratio in each weapon's _real block (6.8 mm weapon vs the 5.56 mm weapon the stock soldier stands for; set use_real_ranges false to skip), then class_mult (training: settle, recoil) scales them",
     "use_real_ranges": true,
     "optic": {
@@ -371,11 +380,10 @@
     "surrender_k": 0.5
   },
   "role_ui": {
-    "_note": "lib/role_ui.gd: our own roles in the game's unit panel (Main/Command/Dossier). A man whose fs_role is a key here shows its title instead of his game kind's word (RIFLEMAN), its tag where the roster row shows the kind's tag (RFL), and its card as his photo (same 512x424 framing as the game's rifleman card, which the panel crops). Made by tools/grenadier_card.py.",
+    "_note": "lib/role_ui.gd: our unit types in the game's unit panel (Main/Command/Dossier) and squad pips. A man whose fs_role is a type shows its title instead of his game kind's word (RIFLEMAN), its tag where the roster row shows the kind's tag (RFL), and its card as his photo (same 512x424 framing as the game's rifleman card, which the panel crops). Made by tools/type_cards.py.",
     "panel_path": "Command/Dossier",
-    "roles": {
-      "grenadier": {"title": "GRENADIER", "tag": "GRN", "card": "art/grenadier_card.png"}
-    }
+    "_roles_note": "Titles, tags and cards come from the types section; a roles entry here overrides one field for one type.",
+    "roles": {}
   },
   "grenadier": {
     "_note": "lib/grenadier.gd: the grenadier's precision launcher. Fires only at an enemy the datalink knows (ping <= stale_s old) that NO Future Infantry man has a line to, tracked >= min_track_s and already being fought (pinning us, or we fired at him within engaged_s). The fire computer tries an airburst burst_h over him, one at burst_high_h and a direct burst at his chest (each stops at the first surface on the way) and simulates the fragments on every tracked enemy; it fires the best one if its expected hits >= min_effect. Nothing reaches and he is within breach_behind_m behind a wall: a breach round on the wall (game structure damage) so the rifles get a line. Beyond range_point_m only a group (2+ men with >= 0.2 hit chance) is worth a round, out to range_area_m. Never fires with a friendly (any squad) within safe_m of the burst point (air_safe_m for air bursts) or closer than min_range_m. Air first: enemy helicopter within air_range_m, enemy drone closing within drone_range_m. Sparingly: rounds per match, reserve_air kept for aircraft, max_per_target then target_rest_s, follow_up_s between rounds on one enemy, engage_cool_s between engagements; he stops (max_move_mps) and lases aim_s before each round.",

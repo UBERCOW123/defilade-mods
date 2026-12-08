@@ -71,6 +71,9 @@ var _unit_men: Dictionary = {}  # squad key -> its men this pass   # squad key -
 var _warned := {}
 
 
+var types = null   # lib/types.gd, set by main
+
+
 func setup(a, balance: Dictionary, datalink, tactics) -> void:
 	api = a
 	B = balance
@@ -203,8 +206,7 @@ func _unit_pass(k: int, men: Array, cover, space) -> void:
 	var gun := []
 	var rest := []
 	for m in men:
-		var r := str(m.get_meta("fs_role", ""))
-		if r == "gunner" or r == "rifle":
+		if _base_of_fire(m):
 			gun.append(m)
 		else:
 			rest.append(m)
@@ -439,7 +441,12 @@ func _garrison(k: int, men: Array, sq, cover, space, threats: Array, anchor: Vec
 	return true
 
 
+# garrison posting order and base-of-fire men come from the unit types
+# (balance types: rank, base_of_fire); without the registry, the old fixed
+# order
 func _role_rank(m) -> int:
+	if types != null and types.has(types.role_of(m)):
+		return types.rank(m)
 	match str(m.get_meta("fs_role", "")):
 		"gunner": return 0
 		"rifle": return 1
@@ -447,6 +454,13 @@ func _role_rank(m) -> int:
 		"drone_op": return 4
 		"at_drone": return 4
 	return 3
+
+
+func _base_of_fire(m) -> bool:
+	if types != null and types.has(types.role_of(m)):
+		return types.has_trait(m, "base_of_fire")
+	var r := str(m.get_meta("fs_role", ""))
+	return r == "gunner" or r == "rifle"
 
 
 # Move a man to a post, screening the crossing with smoke first if a known
@@ -702,8 +716,7 @@ func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictiona
 	var gun := []
 	var go := []
 	for m in men:
-		var r := str(m.get_meta("fs_role", ""))
-		if base_on and (r == "gunner" or r == "rifle"):
+		if base_on and _base_of_fire(m):
 			gun.append(m)
 		else:
 			go.append(m)

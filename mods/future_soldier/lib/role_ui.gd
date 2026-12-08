@@ -1,47 +1,58 @@
 extends RefCounted
-# Our own roles in the game's unit panel (Main/Command/Dossier,
-# res://scripts/ui/dossier.gd): the grenadier shows as GRENADIER with his
-# own card photo instead of RIFLEMAN and the rifleman's picture.
+# Our unit types in the game's own UI (Main/Command/Dossier,
+# res://scripts/ui/dossier.gd): each Future Infantry type (lib/types.gd,
+# balance "types") shows its own title, tag, weapon word and photo where the
+# game would show his game kind's (RIFLEMAN / RFL / AR and the rifleman's
+# picture): the unit card, the roster rows and the squad pips.
 #
-# The panel gets a role's word from _class_word(soldier, record) (the
-# soldier class's NAME table, by kind) and its picture from
-# photo_for(record, kind) (the buy card of that kind, cropped). Our men keep
-# their game kind (a rifleman body) so everything else in the game treats
-# them normally; only these two lookups, and the roster row built by
-# _man_row(), are changed, and only for men whose fs_role has an entry in
-# role_ui.roles.
+# The panel gets a man's word from _class_word(soldier, record) (the
+# soldier class's NAME table, by kind), his picture from photo_for(record,
+# kind) (the buy card of that kind, cropped), his roster row from
+# _man_row(), his unit card from _card_vm() and the squad's pips from
+# _pips_vm(). Our men keep their game kind (each type is built on one, see
+# types.gd) so everything else in the game treats them normally; only these
+# lookups are changed, and only for men whose fs_role is one of our types.
+# In the view-models, a string equal to the man's stock NAME, TAG or pip
+# weapon word (squad_pips.gd WEAPON) is replaced by his type's title, tag
+# or weapon_word.
 #
 # How: a subclass of dossier.gd is compiled at runtime, overriding those
-# three methods (signatures copied from the base script's own method list,
-# so they always match the game build); each override asks this object and
+# methods (signatures copied from the base script's own method list, so they
+# always match the game build); each override asks this object and
 # otherwise calls the game's own method (super). The live panel is switched
 # to the subclass with every script variable carried over, so nothing it
 # holds is lost; release() switches it back. If the subclass does not
 # compile, or the panel isn't the script we expect, nothing is changed and
-# one warning is logged.
+# one warning is logged. _card_vm and _pips_vm are optional: a game build
+# without them keeps the rest.
 
 const BASE := "res://scripts/ui/dossier.gd"
 const CLASS_SCRIPT := "res://scripts/units/soldier_class.gd"
+const PIPS_SCRIPT := "res://scripts/ui/squad_pips.gd"
 const HOOKED := ["_class_word", "photo_for", "_man_row"]
+const OPTIONAL := ["_card_vm", "_pips_vm"]
 
 var api = null
 var B: Dictionary = {}
-var stats := {"hooked": 0, "words": 0, "photos": 0, "rows": 0}
+var types = null   # lib/types.gd
+var stats := {"hooked": 0, "words": 0, "photos": 0, "rows": 0, "cards": 0, "pips": 0}
 
 var _t := 0.0
 var _recs: Dictionary = {}      # service record instance id -> fs_role
+var _men: Dictionary = {}       # soldier / Brain / record instance id -> soldier
 var _tex: Dictionary = {}       # fs_role -> Texture2D (or null)
 var _node = null
 var _base = null
 var _sub = null
 var _gave_up := false
 var _warned := {}
-var _stock_words: Dictionary = {}   # kind -> [NAME, TAG]
+var _stock_words: Dictionary = {}   # kind -> [NAME, TAG, pip weapon word]
 
 
-func setup(a, cfg: Dictionary) -> void:
+func setup(a, cfg: Dictionary, type_reg = null) -> void:
 	api = a
 	B = cfg
+	types = type_reg
 	Engine.set_meta("fs_role_ui", self)
 
 
@@ -50,17 +61,22 @@ func tick(delta: float, members: Array) -> void:
 	if _t > 0.0:
 		return
 	_t = 1.0
-	var roles: Dictionary = B.get("roles", {})
 	_recs.clear()
+	_men.clear()
 	for m in members:
 		if not is_instance_valid(m):
 			continue
 		var r := str(m.get_meta("fs_role", ""))
-		if not roles.has(r):
+		if not _is_ours(r):
 			continue
+		_men[m.get_instance_id()] = m
+		var br = m.get_node_or_null("Brain")
+		if br != null:
+			_men[br.get_instance_id()] = m
 		var rec = m.get("record")
 		if typeof(rec) == TYPE_OBJECT and rec != null and is_instance_valid(rec):
 			_recs[rec.get_instance_id()] = r
+			_men[rec.get_instance_id()] = m
 	_hook()
 
 
@@ -79,7 +95,7 @@ func word(s) -> String:
 	if r == "":
 		return ""
 	stats["words"] += 1
-	return str((B.get("roles", {}) as Dictionary)[r].get("title", ""))
+	return str(_cfg(r).get("title", ""))
 
 
 # base = what the game's own photo_for returned for this record and kind.
@@ -111,30 +127,54 @@ func photo(rec, base):
 				c.set(p["name"], v)
 		if swapped:
 			return c
-	_warn("photo", "future_soldier: role_ui: photo_for returns %s, which holds no texture we can swap; the grenadier keeps the rifleman picture." % str(base))
+	_warn("photo", "future_soldier: role_ui: photo_for returns %s, which holds no texture we can swap; our types keep the stock pictures." % str(base))
 	return base
 
 
 func row(s, d) -> void:
-	var r := _role_of(s)
-	if r == "" or typeof(d) != TYPE_DICTIONARY:
-		return
-	var cfg: Dictionary = (B.get("roles", {}) as Dictionary)[r]
-	var stock := _stock(s)
-	var changed := false
-	for k in d.keys():
-		var v = d[k]
-		if typeof(v) != TYPE_STRING and typeof(v) != TYPE_STRING_NAME:
-			continue
-		var sv := str(v)
-		if stock.size() > 0 and sv == stock[0]:
-			d[k] = str(cfg.get("title", sv))
-			changed = true
-		elif stock.size() > 1 and sv == stock[1]:
-			d[k] = str(cfg.get("tag", sv))
-			changed = true
-	if changed:
+	var m = _man(s)
+	if m != null and _retag(m, d, 0):
 		stats["rows"] += 1
+
+
+func card(s, d) -> void:
+	var m = _man(s)
+	if m != null and _retag(m, d, 0):
+		stats["cards"] += 1
+
+
+# The squad pips: each pip that names one of our men (his soldier, Brain or
+# record in the pip) gets his type's words. Without such a reference, a list
+# of pips as long as men, not grouped by team, is taken to be in men order.
+func pips(men, by_team, d) -> void:
+	if typeof(men) != TYPE_ARRAY:
+		return
+	var n := _walk_pips(d, men, not bool(by_team), 0)
+	if n > 0:
+		stats["pips"] += n
+
+
+func _walk_pips(v, men: Array, in_order: bool, depth: int) -> int:
+	if depth > 3:
+		return 0
+	var n := 0
+	if typeof(v) == TYPE_DICTIONARY:
+		var m = _man_in(v)
+		if m != null:
+			return 1 if _retag(m, v, 0) else 0
+		for k in v:
+			n += _walk_pips(v[k], men, in_order, depth + 1)
+	elif typeof(v) == TYPE_ARRAY:
+		var a: Array = v
+		var aligned := in_order and a.size() == men.size() and a.size() > 0
+		for i in a.size():
+			if aligned and typeof(a[i]) == TYPE_DICTIONARY and _man_in(a[i]) == null:
+				var m = _man(men[i])
+				if m != null and _retag(m, a[i], 0):
+					n += 1
+				continue
+			n += _walk_pips(a[i], men, in_order, depth + 1)
+	return n
 
 
 # ---------------------------------------------------------------- hooking
@@ -151,7 +191,7 @@ func _hook() -> void:
 		return
 	var s = d.get_script()
 	if s == null or str(s.resource_path) != BASE:
-		_warn("base", "future_soldier: role_ui: the unit panel runs %s, not %s; grenadier title and card are off." % [str(s.resource_path) if s != null else "no script", BASE])
+		_warn("base", "future_soldier: role_ui: the unit panel runs %s, not %s; our unit types keep the stock titles and cards." % [str(s.resource_path) if s != null else "no script", BASE])
 		_gave_up = true
 		return
 	if _sub == null:
@@ -163,7 +203,7 @@ func _hook() -> void:
 	_node = d
 	_base = s
 	stats["hooked"] += 1
-	api.log_info("future_soldier: role_ui: unit panel hooked (grenadier title and card)")
+	api.log_info("future_soldier: role_ui: unit panel hooked (our unit types' titles, tags and cards)")
 
 
 # Switch a live node's script, keeping every script variable.
@@ -182,9 +222,12 @@ func _compile(base: Script):
 	for md in base.get_script_method_list():
 		if HOOKED.has(str(md["name"])) and not sig.has(str(md["name"])):
 			sig[str(md["name"])] = md
+	for md in base.get_script_method_list():
+		if OPTIONAL.has(str(md["name"])) and not sig.has(str(md["name"])):
+			sig[str(md["name"])] = md
 	for n in HOOKED:
 		if not sig.has(n):
-			_warn("sig", "future_soldier: role_ui: %s has no %s(); grenadier title and card are off." % [BASE, n])
+			_warn("sig", "future_soldier: role_ui: %s has no %s(); our unit types keep the stock titles and cards." % [BASE, n])
 			return null
 	var src := "extends \"%s\"\n# generated by future_soldier lib/role_ui.gd\n" % BASE
 	src += "\n" + _head(sig["_class_word"]) + "\n"
@@ -199,11 +242,21 @@ func _compile(base: Script):
 	src += "\tvar d = super(%s)\n" % _args(sig["_man_row"])
 	src += "\tvar h = Engine.get_meta(\"fs_role_ui\", null)\n"
 	src += "\tif h != null:\n\t\th.row(%s, d)\n\treturn d\n" % _arg(sig["_man_row"], 0)
+	if sig.has("_card_vm") and _returns_value(sig["_card_vm"]):
+		src += "\n" + _head(sig["_card_vm"]) + "\n"
+		src += "\tvar d = super(%s)\n" % _args(sig["_card_vm"])
+		src += "\tvar h = Engine.get_meta(\"fs_role_ui\", null)\n"
+		src += "\tif h != null:\n\t\th.card(%s, d)\n\treturn d\n" % _arg(sig["_card_vm"], 0)
+	if sig.has("_pips_vm") and _returns_value(sig["_pips_vm"]) and (sig["_pips_vm"]["args"] as Array).size() >= 3:
+		src += "\n" + _head(sig["_pips_vm"]) + "\n"
+		src += "\tvar d = super(%s)\n" % _args(sig["_pips_vm"])
+		src += "\tvar h = Engine.get_meta(\"fs_role_ui\", null)\n"
+		src += "\tif h != null:\n\t\th.pips(%s, %s, d)\n\treturn d\n" % [_arg(sig["_pips_vm"], 1), _arg(sig["_pips_vm"], 2)]
 	var gs := GDScript.new()
 	gs.source_code = src
 	var err := gs.reload()
 	if err != OK:
-		api.log_warn("future_soldier: role_ui: the panel subclass did not compile (error %d); grenadier title and card are off. Source:\n%s" % [err, src])
+		api.log_warn("future_soldier: role_ui: the panel subclass did not compile (error %d); our unit types keep the stock titles and cards. Source:\n%s" % [err, src])
 		return null
 	return gs
 
@@ -246,6 +299,10 @@ func _type(p: Dictionary) -> String:
 	return type_string(t)
 
 
+func _returns_value(md: Dictionary) -> bool:
+	return not _is_void(md.get("return", {}))
+
+
 func _is_void(p: Dictionary) -> bool:
 	return not p.is_empty() and int(p.get("type", TYPE_NIL)) == TYPE_NIL and not (int(p.get("usage", 0)) & PROPERTY_USAGE_NIL_IS_VARIANT)
 
@@ -267,14 +324,98 @@ func _role_of(s) -> String:
 	if typeof(s) != TYPE_OBJECT or s == null or not is_instance_valid(s):
 		return ""
 	var r := str(s.get_meta("fs_role", "")) if s.has_meta("fs_role") else ""
-	return r if (B.get("roles", {}) as Dictionary).has(r) else ""
+	return r if _is_ours(r) else ""
+
+
+# One of our types with something to show: the registry (types.gd) with
+# role_ui.roles overriding single fields.
+func _is_ours(r: String) -> bool:
+	return r != "" and str(_cfg(r).get("title", "")) != ""
+
+
+func _cfg(r: String) -> Dictionary:
+	var c: Dictionary = {}
+	if types != null:
+		c = (types.of(r) as Dictionary).duplicate()
+	var o = (B.get("roles", {}) as Dictionary).get(r)
+	if typeof(o) == TYPE_DICTIONARY:
+		c.merge(o, true)
+	return c
+
+
+# Our man behind a soldier, his Brain or his service record (or null).
+func _man(x):
+	if typeof(x) != TYPE_OBJECT or x == null or not is_instance_valid(x):
+		return null
+	var m = _men.get(x.get_instance_id())
+	if m != null and is_instance_valid(m):
+		return m
+	if x.has_meta("fs_role") and _is_ours(str(x.get_meta("fs_role"))):
+		return x
+	return null
+
+
+# Our man referred to by one of a view-model's values.
+func _man_in(d: Dictionary):
+	for k in d:
+		var v = d[k]
+		if typeof(v) == TYPE_OBJECT:
+			var m = _man(v)
+			if m != null:
+				return m
+	return null
+
+
+# Swap the man's stock words for his type's in a view-model (strings that
+# equal his kind's NAME / TAG / pip weapon word; nested dictionaries and
+# arrays to a few levels). True if anything changed.
+func _retag(m, d, depth: int) -> bool:
+	if depth > 3:
+		return false
+	var cfg := _cfg(_role_of(m))
+	if cfg.is_empty():
+		return false
+	var stock := _stock(m)
+	var swap := {}
+	if stock.size() > 0 and str(stock[0]) != "":
+		swap[stock[0]] = str(cfg.get("title", stock[0]))
+	if stock.size() > 1 and str(stock[1]) != "":
+		swap[stock[1]] = str(cfg.get("tag", stock[1]))
+	if stock.size() > 2 and str(stock[2]) != "" and cfg.has("weapon_word"):
+		swap[stock[2]] = str(cfg["weapon_word"])
+	return _swap_words(d, swap, depth)
+
+
+func _swap_words(v, swap: Dictionary, depth: int) -> bool:
+	if depth > 3:
+		return false
+	var changed := false
+	if typeof(v) == TYPE_DICTIONARY:
+		for k in v.keys():
+			var x = v[k]
+			if (typeof(x) == TYPE_STRING or typeof(x) == TYPE_STRING_NAME) and swap.has(str(x)):
+				if str(x) != swap[str(x)]:
+					v[k] = swap[str(x)]
+					changed = true
+			elif typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY:
+				changed = _swap_words(x, swap, depth + 1) or changed
+	elif typeof(v) == TYPE_ARRAY:
+		for i in (v as Array).size():
+			var x = v[i]
+			if (typeof(x) == TYPE_STRING or typeof(x) == TYPE_STRING_NAME) and swap.has(str(x)):
+				if str(x) != swap[str(x)]:
+					v[i] = swap[str(x)]
+					changed = true
+			elif typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY:
+				changed = _swap_words(x, swap, depth + 1) or changed
+	return changed
 
 
 func _card(r: String):
 	if _tex.has(r):
 		return _tex[r]
 	var t = null
-	var rel := str(((B.get("roles", {}) as Dictionary).get(r, {}) as Dictionary).get("card", ""))
+	var rel := str(_cfg(r).get("card", ""))
 	var path: String = api.mod_dir.path_join(rel)
 	if rel != "" and FileAccess.file_exists(path):
 		var img := Image.load_from_file(path)
@@ -282,12 +423,13 @@ func _card(r: String):
 			img.generate_mipmaps()
 			t = ImageTexture.create_from_image(img)
 	if t == null:
-		_warn("card:" + r, "future_soldier: role_ui: no card image %s for %s (tools/grenadier_card.py)" % [rel, r])
+		_warn("card:" + r, "future_soldier: role_ui: no card image %s for %s (tools/type_cards.py)" % [rel, r])
 	_tex[r] = t
 	return t
 
 
-# The game's word and tag for this man's kind (NAME / TAG in soldier_class.gd).
+# The game's word, tag and pip weapon word for this man's kind (NAME / TAG in
+# soldier_class.gd, WEAPON in squad_pips.gd; "" where there is none).
 func _stock(s) -> Array:
 	var c = s.get("cls")
 	var k: int = int(c.get("kind")) if c != null and typeof(c) == TYPE_OBJECT else 0
@@ -300,10 +442,18 @@ func _stock(s) -> Array:
 			var cm: Dictionary = sc.get_script_constant_map()
 			var names = cm.get("NAME")
 			var tags = cm.get("TAG")
-			if typeof(names) == TYPE_ARRAY and k < names.size():
-				out.append(str(names[k]))
-				if typeof(tags) == TYPE_ARRAY and k < tags.size():
-					out.append(str(tags[k]))
+			out.append(str(names[k]) if typeof(names) == TYPE_ARRAY and k < names.size() else "")
+			out.append(str(tags[k]) if typeof(tags) == TYPE_ARRAY and k < tags.size() else "")
+	while out.size() < 2:
+		out.append("")
+	var wword := ""
+	if ResourceLoader.exists(PIPS_SCRIPT):
+		var ps = load(PIPS_SCRIPT)
+		if ps is Script:
+			var wm = (ps as Script).get_script_constant_map().get("WEAPON")
+			if typeof(wm) == TYPE_DICTIONARY:
+				wword = str(wm.get(k, wm.get(str(k), "")))
+	out.append(wword)
 	_stock_words[k] = out
 	return out
 

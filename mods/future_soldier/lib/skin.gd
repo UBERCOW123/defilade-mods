@@ -27,6 +27,8 @@ var _done: Dictionary = {}      # man id -> [[MeshInstance3D, surface (-1 = over
 var _t := 0.0
 var _warned := {}
 var _set := ""                  # the skin set in use (skin.sets key): its textures/ sub-folder
+var _props: Dictionary = {}     # man id -> {"head": Node3D, "sup": MeshInstance3D}
+var _prop_mats: Dictionary = {} # colour name -> StandardMaterial3D
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -76,13 +78,17 @@ func tick(delta: float, members: Array) -> void:
 	_t = float(B.get("period_s", 1.0))
 	if not any():
 		return
+	var props := _props_on()
 	for m in members:
 		if is_instance_valid(m):
 			_dress(m)
+			if props:
+				_dress_props(m)
 	for id in _done.keys():
 		var list: Array = _done[id]
 		if not list.is_empty() and not is_instance_valid(list[0][0]):
 			_done.erase(id)
+			_props.erase(id)
 
 
 func _dress(m) -> void:
@@ -244,13 +250,175 @@ func _file_tex(rel: String):
 func _meshes(n) -> Array:
 	var out := []
 	for c in n.get_children():
+		if str(c.name).begins_with("FS_"):
+			continue   # our props
 		if c is MeshInstance3D:
 			out.append(c)
 		out.append_array(_meshes(c))
 	return out
 
 
+# ---------------------------------------------------------------- props
+# New gear the game's models do not have, built from boxes and cylinders
+# (skin.props, for the sets it names):
+#   head        a sensor bar with three lenses on the helmet front, two small
+#               sensor pods on top and a dark visor over the eyes (IVAS-style)
+#   suppressor  a coyote can on the rifle's muzzle
+# Head props hang on a BoneAttachment3D on the Head bone. Their node sits at
+# the inverse of the bone's rest pose, so the positions in balance.json are
+# plain body-model coordinates (metres, T-pose, y up, +z forward; the same
+# numbers tools/skin_tiles.py measures), per look (1-5) because the five
+# helmets differ. The suppressor is a child of the rifle mesh, in the rifle
+# model's own coordinates (+z to the muzzle).
+func _props_on() -> bool:
+	var P: Dictionary = B.get("props", {})
+	return (P.get("sets", []) as Array).has(_set)
+
+
+func _dress_props(m) -> void:
+	var P: Dictionary = B.get("props", {})
+	var id: int = m.get_instance_id()
+	var have: Dictionary = _props.get(id, {})
+	var head = have.get("head")
+	if head == null or not is_instance_valid(head):
+		head = _make_head(m, P)
+		if head != null:
+			have["head"] = head
+	if head != null and is_instance_valid(head):
+		head.visible = m.get("helmet_off") != true
+	var sup = have.get("sup")
+	if sup == null or not is_instance_valid(sup) or not sup.get_parent().is_visible_in_tree():
+		if sup != null and is_instance_valid(sup):
+			sup.queue_free()
+		sup = _make_suppressor(m, P)
+		if sup != null:
+			have["sup"] = sup
+	_props[id] = have
+
+
+func _skeleton(n):
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var f = _skeleton(c)
+		if f != null:
+			return f
+	return null
+
+
+func _make_head(m, P: Dictionary):
+	var H: Dictionary = P.get("head", {})
+	if H.is_empty():
+		return null
+	var sk = _skeleton(m)
+	if sk == null:
+		return null
+	var bone: int = sk.find_bone(str(H.get("bone", "Head")))
+	if bone < 0:
+		return null
+	var look := str(m.get("look"))
+	var at: Dictionary = (H.get("looks", {}) as Dictionary).get(look, (H.get("looks", {}) as Dictionary).get("default", {}))
+	if at.is_empty():
+		return null
+	var att := BoneAttachment3D.new()
+	att.name = "FS_HeadProps"
+	att.bone_name = sk.get_bone_name(bone)
+	sk.add_child(att)
+	var root := Node3D.new()
+	root.transform = sk.get_bone_global_rest(bone).affine_inverse()
+	att.add_child(root)
+	# sensor bar on the helmet front, three lenses facing forward
+	var bar: Array = at.get("bar", [])
+	if bar.size() == 3:
+		var c := Vector3(float(bar[0]), float(bar[1]), float(bar[2]))
+		var sz: Array = H.get("bar_size", [0.11, 0.032, 0.035])
+		_box(root, c, Vector3(float(sz[0]), float(sz[1]), float(sz[2])), "coyote")
+		var r := float(H.get("lens_r", 0.011))
+		for k in [-1, 0, 1]:
+			_cyl(root, c + Vector3(k * float(sz[0]) * 0.32, 0.0, float(sz[2]) * 0.5 + 0.004), r, 0.012, "lens")
+	# visor over the eyes
+	var vis: Array = at.get("visor", [])
+	if vis.size() == 3:
+		var vs: Array = H.get("visor_size", [0.15, 0.04, 0.008])
+		_box(root, Vector3(float(vis[0]), float(vis[1]), float(vis[2])), Vector3(float(vs[0]), float(vs[1]), float(vs[2])), "visor")
+	# two sensor pods on top
+	var pods: Array = at.get("pods", [])
+	if pods.size() == 3:
+		var ps: Array = H.get("pod_size", [0.026, 0.03, 0.04])
+		for sx in [-1.0, 1.0]:
+			_box(root, Vector3(float(pods[0]) * sx, float(pods[1]), float(pods[2])), Vector3(float(ps[0]), float(ps[1]), float(ps[2])), "coyote_dark")
+	return att
+
+
+func _make_suppressor(m, P: Dictionary):
+	var S: Dictionary = P.get("suppressor", {})
+	if S.is_empty():
+		return null
+	for mi in _meshes(m):
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		if not str(mi.mesh.resource_name).begins_with(str(S.get("on", "blue_ac_g"))):
+			continue
+		var at: Array = S.get("at", [0.0, 0.0625, 0.566])
+		var length := float(S.get("length", 0.17))
+		var c := _cyl(mi, Vector3(float(at[0]), float(at[1]), float(at[2]) + length * 0.5 - 0.01), float(S.get("radius", 0.019)), length, "coyote_dark")
+		c.name = "FS_Suppressor"
+		return c
+	return null
+
+
+func _prop_mat(name: String) -> StandardMaterial3D:
+	if _prop_mats.has(name):
+		return _prop_mats[name]
+	var C: Dictionary = (B.get("props", {}) as Dictionary).get("colours", {})
+	var c: Array = C.get(name, [0.5, 0.45, 0.35, 0.85, 0.0])
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
+	mat.roughness = float(c[3]) if c.size() > 3 else 0.85
+	mat.metallic = float(c[4]) if c.size() > 4 else 0.0
+	_prop_mats[name] = mat
+	return mat
+
+
+func _box(parent: Node, at: Vector3, size: Vector3, col: String) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = _prop_mat(col)
+	mi.position = at
+	parent.add_child(mi)
+	return mi
+
+
+# a cylinder along +z
+func _cyl(parent: Node, at: Vector3, r: float, length: float, col: String) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = length
+	cm.radial_segments = 12
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = _prop_mat(col)
+	mi.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	mi.position = at
+	parent.add_child(mi)
+	return mi
+
+
+func _drop_props() -> void:
+	for id in _props:
+		for k in _props[id]:
+			var n = _props[id][k]
+			if n != null and is_instance_valid(n):
+				n.queue_free()
+	_props.clear()
+
+
 func stand_down() -> void:
+	_drop_props()
 	for id in _done.keys():
 		for e in _done[id]:
 			var mi = e[0]

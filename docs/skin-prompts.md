@@ -140,3 +140,26 @@ models of their own. The gear dump (PgUp) showed how weapons are carried: a
 with the gun model and `Butt`, `GripC`, `GripL`, `GripR`, `GripF` and
 `Muzzle` markers under it. A new model can replace the mesh under that node
 and keep the markers, so the hands and muzzle flash still line up.
+
+## Two skin sets
+
+The mod setting **Future Infantry skin** picks one:
+
+- **Universal**: the AI-edited helmet, plate carrier and M8 rifle on every
+  man (`textures/`). Saved as git tag `skin-universal-v1`; the PNGs are
+  also kept in `art/skin_work/_saved/universal_v1/`.
+- **Scripted**: made by `python -I tools/skin_auto.py` with no image AI
+  (`textures/scripted/`): a MultiCam plate carrier and helmet cover, coyote
+  helmet hardware, smoked goggles, a coyote rifle and optic with a black
+  barrel. It adds 3D gear the game's models lack (`skin.props` in
+  `balance.json`): a sensor bar with three lenses and a dark visor on the
+  helmet, two sensor pods on top, and a suppressor. Head positions are per
+  look; nudge them there if a piece floats or sinks.
+
+Gunners keep the recoloured PKM in both sets. In both, every rifleman uses
+the game's scoped rifle model (`skin.model_swap`).
+
+The scope, red dot, laser box and foregrip on that model have no UV
+layout: all their vertices sample the atlas's corner texels. `skin_auto.py`
+paints the corners. An AI edit of `rifle.png` can't reach them, which is why
+the Universal optic stays grey-blue.

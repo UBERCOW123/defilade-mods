@@ -11,3 +11,7 @@ mods/future_soldier/out/
 art/skin_work/
 mods/future_soldier/textures/
 tools/__pycache__/
+# built locally from game art / reference photos (tools/*_card.py, tools/*_mesh.py): never commit
+mods/future_soldier/models/
+mods/future_soldier/art/*_card.png
+!mods/future_soldier/art/future_infantry_card.png

@@ -475,6 +475,15 @@ func _in_sets(d: Dictionary) -> bool:
 	return not d.has("sets") or (d["sets"] as Array).has(_set)
 
 
+# "roles": only men with one of these fs_role values; "skip_roles": everyone
+# but them. Without either, every man.
+func _in_role(d: Dictionary, m) -> bool:
+	var r := str(m.get_meta("fs_role", ""))
+	if d.has("roles") and not (d["roles"] as Array).has(r):
+		return false
+	return not (d.get("skip_roles", []) as Array).has(r)
+
+
 func _props_on() -> bool:
 	var P: Dictionary = B.get("props", {})
 	return (P.get("sets", []) as Array).has(_set)
@@ -501,6 +510,18 @@ func _dress_props(m) -> void:
 		back = _make_back(m, P)
 		if back != null:
 			have["back"] = back
+	var ruck = have.get("ruck")
+	if ruck == null or not is_instance_valid(ruck):
+		ruck = _make_back(m, P, "ruck")
+		if ruck != null:
+			have["ruck"] = ruck
+	var pgs = have.get("pgs")
+	if pgs == null or not is_instance_valid(pgs[0]):
+		pgs = _make_pgs(m, P)
+		if pgs != null:
+			have["pgs"] = pgs
+	elif pgs != null:
+		_pgs_follow(m, P, pgs)
 	var arms = have.get("arms")
 	if arms == null or not is_instance_valid(arms[0]):
 		arms = _make_armbands(m, P)
@@ -514,7 +535,9 @@ func _dress_props(m) -> void:
 	elif gun != null:
 		_hide_stock(gun)
 	var sup = have.get("sup")
-	if sup == null or not is_instance_valid(sup) or not sup.get_parent().is_visible_in_tree():
+	if not _in_role((P.get("suppressor", {}) as Dictionary), m):
+		pass   # e.g. the grenadier: his PGS has a muzzle brake, and his rifle is hidden
+	elif sup == null or not is_instance_valid(sup) or not sup.get_parent().is_visible_in_tree():
 		if sup != null and is_instance_valid(sup):
 			sup.queue_free()
 		sup = _make_suppressor(m, P)
@@ -702,11 +725,14 @@ func _tape_mesh(src: Mesh, D: Dictionary):
 	return out
 
 
-# Kit on the back of the plate carrier (props.back): boxes and cylinders on
-# the chest bone, body-model coordinates (back of the carrier at z -0.14).
-func _make_back(m, P: Dictionary):
-	var D: Dictionary = P.get("back", {})
-	if D.is_empty() or not _in_sets(D):
+# Kit on the back of the plate carrier (props.back, and props.ruck for the
+# roles it names): boxes and cylinders on the chest bone, body-model
+# coordinates (back of the carrier at z -0.14). "role_shift": {role: [x, y, z]}
+# moves the whole group for that role (the radio sits on the grenadier's
+# rucksack instead of his carrier).
+func _make_back(m, P: Dictionary, key: String = "back"):
+	var D: Dictionary = P.get(key, {})
+	if D.is_empty() or not _in_sets(D) or not _in_role(D, m):
 		return null
 	var sk = _skeleton(m)
 	if sk == null:
@@ -719,14 +745,120 @@ func _make_back(m, P: Dictionary):
 	if bone < 0:
 		return null
 	var att := BoneAttachment3D.new()
-	att.name = "FS_Back"
+	att.name = "FS_" + key.capitalize()
 	att.bone_name = sk.get_bone_name(bone)
 	sk.add_child(att)
 	var root := Node3D.new()
 	root.transform = sk.get_bone_global_rest(bone).affine_inverse()
 	att.add_child(root)
-	_build_parts(root, D.get("parts", []), null, Vector3.ZERO)
+	var holder := Node3D.new()
+	var sh = (D.get("role_shift", {}) as Dictionary).get(str(m.get_meta("fs_role", "")))
+	if typeof(sh) == TYPE_ARRAY and sh.size() == 3:
+		holder.position = Vector3(float(sh[0]), float(sh[1]), float(sh[2]))
+	root.add_child(holder)
+	_build_parts(holder, D.get("parts", []), null, Vector3.ZERO)
 	return att
+
+
+# The grenadier's PGS (props.pgs, for its roles): every rifle mesh he carries
+# (name starts with props.pgs.on) is taken off every camera (layers 0) and
+# the PGS mesh (models/pgs.json, tools/pgs_mesh.py: the rifle model's own
+# coordinates, grip on the rifle's grip) hangs in it as a child, so it aims,
+# recoils, slings and is put away exactly as the rifle would. Returns
+# [first PGS node, [[hidden mesh, its layers]], [PGS nodes]], the same shape
+# as the M250 so _hide_stock / _drop_props treat both alike.
+func _make_pgs(m, P: Dictionary):
+	var D: Dictionary = P.get("pgs", {})
+	if D.is_empty() or not _in_sets(D) or not _in_role(D, m):
+		return null
+	if _pgs_mesh(D) == null:
+		return null
+	var gun := [null, [], []]
+	_pgs_follow(m, P, gun)
+	return gun if gun[0] != null else null
+
+
+# Every tick: a rifle mesh the game (re)built since gets the PGS too.
+func _pgs_follow(m, P: Dictionary, gun: Array) -> void:
+	var D: Dictionary = P.get("pgs", {})
+	var mesh = _pgs_mesh(D)
+	if mesh == null:
+		return
+	for mi in _meshes(m):
+		if mi.mesh == null or not str(mi.mesh.resource_name).begins_with(str(D.get("on", "blue_ac_g"))):
+			continue
+		if mi.get_node_or_null("FS_PGS") == null:
+			var p := MeshInstance3D.new()
+			p.name = "FS_PGS"
+			p.mesh = mesh
+			p.material_override = _pgs_mat
+			var at: Array = D.get("offset", [0.0, 0.0, 0.0])
+			p.position = Vector3(float(at[0]), float(at[1]), float(at[2]))
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.add_child(p)
+			gun[2].append(p)
+			if gun[0] == null:
+				gun[0] = p
+			gun[1].append([mi, mi.layers])
+		if mi.layers != 0:
+			mi.layers = 0
+	if gun[0] != null and not is_instance_valid(gun[0]):
+		gun[0] = null
+		for p in gun[2]:
+			if is_instance_valid(p):
+				gun[0] = p
+				break
+
+
+var _pgs_cache = null   # ArrayMesh from models/pgs.json (false: tried, missing)
+var _pgs_mat = null
+
+
+func _pgs_mesh(D: Dictionary):
+	if _pgs_cache != null:
+		return _pgs_cache if _pgs_cache is Mesh else null
+	_pgs_cache = false
+	var d = _read_json(str(D.get("file", "models/pgs.json")))
+	if typeof(d) != TYPE_DICTIONARY:
+		api.log_warn("future_soldier: skin: no models/pgs.json (run tools/pgs_mesh.py); the grenadier keeps his rifle model")
+		return null
+	var pos: Array = d["pos"]
+	var nrm: Array = d["nrm"]
+	var col: Array = d["col"]
+	var idx: Array = d["idx"]
+	var P := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	for i in range(0, pos.size(), 3):
+		P.append(Vector3(pos[i], pos[i + 1], pos[i + 2]))
+		N.append(Vector3(nrm[i], nrm[i + 1], nrm[i + 2]))
+		C.append(Color(col[i], col[i + 1], col[i + 2]))
+	# glTF winds front faces counter-clockwise, Godot clockwise: flip each triangle
+	var I := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		I.append(int(idx[i]))
+		I.append(int(idx[i + 2]))
+		I.append(int(idx[i + 1]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = P
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.resource_name = "fs_pgs"
+	_mine_meshes[am.get_instance_id()] = true
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = float(D.get("roughness", 0.7))
+	mat.metallic = float(D.get("metallic", 0.15))
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # image-to-3D mesh: some faces may be wound inward
+	_pgs_mat = mat
+	_pgs_cache = am
+	api.log_info("future_soldier: skin: PGS mesh %d vertices, %d triangles" % [P.size(), I.size() / 3])
+	return am
 
 
 # boxes ("size", "rot" in degrees) and cylinders ("r", "len"; along +z, or
@@ -861,7 +993,7 @@ func _drop_props() -> void:
 	for id in _props:
 		for k in _props[id]:
 			var n = _props[id][k]
-			if k == "m250":
+			if k == "m250" or k == "pgs":
 				for e in n[1]:
 					if is_instance_valid(e[0]):
 						e[0].layers = e[1]

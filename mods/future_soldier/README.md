@@ -353,6 +353,15 @@ damage and downed.
 Turn him off with **Grenadier launcher** in Settings; the grenadier then fights
 as a rifleman.
 
+**How he looks.** With the Scripted or V3 skin set, he carries a PGS
+launcher model (`models/pgs.json`, built from a GLB by `tools/pgs_mesh.py`) in
+place of the rifle mesh. He also wears a coyote rucksack (`skin.props.ruck`),
+with the radio moved onto it (`skin.props.back.role_shift`), and has no
+suppressor. In the unit panel his title reads GRENADIER, his tag reads GRN, and
+he has his own card (`art/grenadier_card.png`, made by `tools/grenadier_card.py`
+from the rifleman card). The panel change is the **Own roles in the unit panel**
+setting (`role_ui` in balance.json), and other roles can be added there.
+
 ## Squad tactics
 
 Four times a second, each soldier works out which known enemies have a
@@ -633,6 +642,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
   whether they work. If the suppressor's "heard" count stays at 0, the hearing
   hook isn't matching the game's data.
 - Grenadier: the launcher's breach power on buildings, its explosion look (`grenadier.fx`) and its damage to helicopters and enemy drones haven't been seen in a match yet. Check `grenadier_rounds` and `breach_opened` in the after-action report.
+- Grenadier looks: the GRENADIER title and card in the unit panel, the PGS model (which way it faces, whether its faces show, where it sits in his hands), where the rucksack sits, and the muzzle flash haven't been seen in game yet. The panel change swaps the panel's script at runtime. If the panel misbehaves, turn off **Own roles in the unit panel**.
 
 - The squad uses the game's standard US soldier and rifle models for now.
   Custom M7, M8 and M250 models, helmets and textures are in progress.

@@ -47,6 +47,7 @@ var tac = null
 var posture = null
 var supp = null
 var skin = null    # our men's own texture atlases (lib/skin.gd)
+var role_ui = null # GRENADIER title and card in the game's unit panel (lib/role_ui.gd)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
 var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
@@ -114,7 +115,10 @@ func _mod_init(a) -> void:
 	skin = _make("lib/skin.gd")
 	if skin != null:
 		skin.setup(api, B.get("skin", {}))
-	aar.extras = {"posture": posture, "suppressor": supp}
+	role_ui = _make("lib/role_ui.gd")
+	if role_ui != null:
+		role_ui.setup(api, B.get("role_ui", {}))
+	aar.extras ={"posture": posture, "suppressor": supp}
 	gl = _make("lib/grenadier.gd")
 	if gl != null:
 		gl.setup(api, B.get("grenadier", {}), link, tac, wall)
@@ -149,7 +153,8 @@ func _mod_init(a) -> void:
 	api.register_setting("at_drone_test", {"type": "bool", "label": "AT drone test mode (ignore spotted / cover / reach rules)", "default": false})
 	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
 	api.register_setting("skin_look", {"type": "choice", "label": "Future Infantry skin (Universal = AI-edited textures; Scripted = tools/skin_auto.py + helmet sensors, visor, suppressor; V3 = Scripted, everyone in the same outfit (look 4, no NVG), no visor, blue armband only)", "options": ["V3", "Universal", "Scripted", "Off"], "default": "V3"})
-	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
+	api.register_setting("role_ui", {"type": "bool", "label": "Own roles in the unit panel (GRENADIER title and card)", "default": true})
+	api.register_setting("buy_card_text",{"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
 	api.register_setting("deploy_btn", {"type": "action", "label": "Buy Future Infantry squad (%d)" % price, "callback": func(_v): _order()})
@@ -173,6 +178,8 @@ func _mod_unload() -> void:
 	_refund_queue()
 	if skin != null:
 		skin.stand_down()
+	if role_ui != null:
+		role_ui.release()
 	if shop != null:
 		shop.release()
 	if RenderingServer.frame_pre_draw.is_connected(_on_pre_draw):
@@ -298,6 +305,11 @@ func _process(delta: float) -> void:
 			skin.tick(delta, _members)
 		else:
 			skin.stand_down()
+	if role_ui != null:
+		if _is_true(api.get_setting("role_ui", true)):
+			role_ui.tick(delta, _members)
+		else:
+			role_ui.release()
 	_panel_t -= delta
 	if _panel_t <= 0.0:
 		_panel_t = 0.2

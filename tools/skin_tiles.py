@@ -233,7 +233,7 @@ RIFLES = {"carbine": ROOT / "art/reference/meshes/blue_ac_g0.glb",   # M8, MCX R
           "marksman": ROOT / "art/reference/meshes/blue_ac_g3.glb"}  # M7 (adds the scope)
 GUN_DIR = WORK / "guns"
 # weapon -> (game model it is drawn on, output file)
-GUN_OUT = {"all": ("carbine", "future_rifle_atlas.png"), "M8": ("marksman", "future_rifle_M8.png"),   # M8 + XM157: scoped model (skin.model_swap)
+GUN_OUT = {"all": ("marksman", "future_rifle_atlas.png"), "M8": ("marksman", "future_rifle_M8.png"),   # every rifleman: scoped model (skin.model_swap "*")
            "MCX": ("carbine", "future_rifle_MCX.png"), "M7": ("marksman", "future_rifle_M7.png")}
 
 

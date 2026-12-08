@@ -499,8 +499,9 @@
     "period_s": 1.0,
     "param": "albedo_tex",
     "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"},
+    "sets": {"Universal": "", "Scripted": "scripted", "_note": "setting 'skin_look' -> sub-folder of textures/ (\"\" = textures/ itself). Universal = the AI-edited helmet, plate carrier and M8 rifle on every man; Scripted = tools/skin_auto.py"},
     "model_swap": {
-      "M8": {"from": "blue_ac_g0", "to": "res://Assets/Rifles/blue_ac_g3.glb", "_why": "the M8 carries the XM157 optic: drawn on the game's scoped rifle (marksman grade) instead of the bare carbine"}
+      "*": {"from": "blue_ac_g0", "to": "res://Assets/Rifles/blue_ac_g3.glb", "_why": "every rifleman carries the M8 with its XM157 optic: drawn on the game's scoped rifle instead of the bare carbine. Gunners keep the (recoloured) PKM"}
     },
     "recolor": {
       "_note": "Mesh-name prefix -> [r, g, b, roughness] (0-1). The M250 stands in on the game's PKM model, which has no texture: its wooden furniture becomes coyote polymer and its olive ammo box a black polymer pouch.",

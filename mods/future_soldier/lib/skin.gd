@@ -26,6 +26,7 @@ var _models: Dictionary = {}    # res path -> Mesh (model_swap)
 var _done: Dictionary = {}      # man id -> [[MeshInstance3D, surface (-1 = override), previous override], ...]
 var _t := 0.0
 var _warned := {}
+var _set := ""                  # the skin set in use (skin.sets key): its textures/ sub-folder
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -34,11 +35,27 @@ func setup(a, balance: Dictionary) -> void:
 	_load()
 
 
+# Skin sets (skin.sets): name -> sub-folder of textures/ holding that set's
+# PNGs ("" = textures/ itself). The setting picks one; switching puts every
+# man back to stock and dresses him again from the new folder.
+func use_set(name: String) -> void:
+	if name == _set:
+		return
+	stand_down()
+	_set = name
+	_load()
+
+
+func _dir() -> String:
+	var d := str((B.get("sets", {}) as Dictionary).get(_set, ""))
+	return "textures/" + (d.trim_suffix("/") + "/" if d != "" else "")
+
+
 func _load() -> void:
 	_tex.clear()
 	var swap: Dictionary = B.get("swap", {"west_mc_atlas": "future_soldier_atlas.png"})
 	for stock in swap.keys():
-		_tex[str(stock)] = _file_tex("textures/" + str(swap[stock]))
+		_tex[str(stock)] = _file_tex(_dir() + str(swap[stock]))
 
 
 func any() -> bool:
@@ -157,7 +174,7 @@ func _ours(mat, mi, weapon: String):
 # flash and the game's own rifle logic stay as they are.
 func _swap_model(mi, weapon: String, list: Array) -> void:
 	var ms: Dictionary = B.get("model_swap", {})
-	var want = ms.get(weapon)
+	var want = ms.get(weapon, ms.get("*"))   # "*": every weapon
 	if typeof(want) != TYPE_DICTIONARY:
 		return
 	if not str(mi.mesh.resource_name).begins_with(str(want.get("from", "~"))):
@@ -206,7 +223,7 @@ func _weapon_tex(stock: String, weapon: String):
 		return null
 	var k := stock + ":" + weapon
 	if not _tex.has(k):
-		_tex[k] = _file_tex("textures/future_rifle_%s.png" % weapon)
+		_tex[k] = _file_tex(_dir() + "future_rifle_%s.png" % weapon)
 	return _tex[k]
 
 

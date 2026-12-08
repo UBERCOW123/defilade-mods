@@ -37,6 +37,9 @@ var _look_body = null           # one_look sets: [Mesh, Skin] of that look's bod
 var _look_seek := 0.0
 var _tape_meshes: Dictionary = {}   # body mesh id -> right-arm tape overlay mesh
 var _tape_mat = null
+var types = null                # lib/types.gd (set by main): which gun model each unit type carries
+var _gun_meshes: Dictionary = {}    # model name -> ArrayMesh (false: tried, missing)
+var _gun_mat = null
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -527,15 +530,28 @@ func _dress_props(m) -> void:
 		arms = _make_armbands(m, P)
 		if arms != null:
 			have["arms"] = arms
+	var model = have.get("gun")
+	if model == null or not is_instance_valid(model[0]):
+		model = _make_gun(m, P)
+		if model != null:
+			have["gun"] = model
+	elif model != null:
+		_gun_follow(m, P, model)
 	var gun = have.get("m250")
-	if gun == null or not is_instance_valid(gun[0]):
+	if model != null and str(model[3]) == "node":
+		pass   # his own M250 model is on: no stand-in
+	elif gun == null or not is_instance_valid(gun[0]):
 		gun = _make_m250(m, P)
 		if gun != null:
 			have["m250"] = gun
 	elif gun != null:
 		_hide_stock(gun)
 	var sup = have.get("sup")
-	if not _in_role((P.get("suppressor", {}) as Dictionary), m):
+	if model != null:
+		if sup != null and is_instance_valid(sup):
+			sup.queue_free()   # the model has its own suppressor
+		have.erase("sup")
+	elif not _in_role((P.get("suppressor", {}) as Dictionary), m):
 		pass   # e.g. the grenadier: his PGS has a muzzle brake, and his rifle is hidden
 	elif sup == null or not is_instance_valid(sup) or not sup.get_parent().is_visible_in_tree():
 		if sup != null and is_instance_valid(sup):
@@ -861,6 +877,149 @@ func _pgs_mesh(D: Dictionary):
 	return am
 
 
+# Each unit type's own gun (types.<type>.model names a props.guns.models
+# entry; models/<name>.json from tools/gun_mesh.py, an image-to-3D mesh of
+# the real weapon cleaned, aligned and coloured from its photo). Two ways
+# to hang one, both keeping the game's gun nodes so the model aims, recoils,
+# slings and is put away with them:
+#   "on": a rifle mesh name prefix (blue_ac_g): every such mesh he carries
+#         is taken off every camera (layers 0) and the model hangs in it,
+#         in the rifle model's coordinates (grip on its grip, bore on its
+#         bore). Followed every tick, as the game rebuilds rifle meshes.
+#   "node": a node of his (PKM): the model hangs in it and its listed
+#         meshes ("hide") are taken off every camera.
+# Returns [first model node, [[hidden mesh, its layers]], [model nodes],
+# "on" / "node"], the M250 stand-in's shape, so _drop_props treats all alike.
+func _gun_cfg(m, P: Dictionary) -> Dictionary:
+	var G: Dictionary = P.get("guns", {})
+	if G.is_empty() or not _in_sets(G) or types == null:
+		return {}
+	var name := str(types.get_field(types.role_of(m), "model", ""))
+	if name == "":
+		return {}
+	var D = (G.get("models", {}) as Dictionary).get(name)
+	if typeof(D) != TYPE_DICTIONARY or _gun_mesh(name, D, G) == null:
+		return {}
+	var out: Dictionary = (D as Dictionary).duplicate()
+	out["_name"] = name
+	return out
+
+
+func _make_gun(m, P: Dictionary):
+	var D := _gun_cfg(m, P)
+	if D.is_empty():
+		return null
+	var gun := [null, [], [], "node" if D.has("node") else "on"]
+	_gun_follow(m, P, gun)
+	return gun if gun[0] != null else null
+
+
+func _gun_follow(m, P: Dictionary, gun: Array) -> void:
+	var D := _gun_cfg(m, P)
+	if D.is_empty():
+		return
+	var mesh = _gun_mesh(str(D["_name"]), D, P.get("guns", {}))
+	if D.has("node"):
+		if gun[0] == null or not is_instance_valid(gun[0]):
+			var pk = m.find_child(str(D["node"]), true, false)
+			if pk == null or not (pk is Node3D):
+				return
+			gun[0] = _gun_node(pk, mesh, D)
+			gun[2].append(gun[0])
+			for nm in D.get("hide", []):
+				var h = pk.find_child(str(nm), true, false)
+				if h is VisualInstance3D:
+					gun[1].append([h, h.layers])
+		_hide_stock(gun)
+		return
+	for mi in _meshes(m):
+		if mi.mesh == null or not str(mi.mesh.resource_name).begins_with(str(D.get("on", "blue_ac_g"))):
+			continue
+		if mi.get_node_or_null("FS_Gun") == null:
+			var p := _gun_node(mi, mesh, D)
+			gun[2].append(p)
+			if gun[0] == null or not is_instance_valid(gun[0]):
+				gun[0] = p
+			gun[1].append([mi, mi.layers])
+		if mi.layers != 0:
+			mi.layers = 0
+	if gun[0] != null and not is_instance_valid(gun[0]):
+		gun[0] = null
+		for p in gun[2]:
+			if is_instance_valid(p):
+				gun[0] = p
+				break
+
+
+func _gun_node(parent: Node, mesh, D: Dictionary) -> MeshInstance3D:
+	var p := MeshInstance3D.new()
+	p.name = "FS_Gun"
+	p.mesh = mesh
+	p.material_override = _gun_mat
+	var at: Array = D.get("offset", [0.0, 0.0, 0.0])
+	p.position = Vector3(float(at[0]), float(at[1]), float(at[2]))
+	p.scale = Vector3.ONE * float(D.get("scale", 1.0))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(p)
+	return p
+
+
+func _gun_mesh(name: String, D: Dictionary, G: Dictionary):
+	if _gun_meshes.has(name):
+		return _gun_meshes[name] if _gun_meshes[name] is Mesh else null
+	_gun_meshes[name] = false
+	var rel := str(D.get("file", "models/%s.json" % name))
+	var d = _read_json(rel)
+	if typeof(d) != TYPE_DICTIONARY:
+		_warn_once("gun:" + name, "future_soldier: skin: no %s (run tools/gun_mesh.py %s); that type keeps the stock gun model" % [rel, name])
+		return null
+	var pos: Array = d["pos"]
+	var nrm: Array = d["nrm"]
+	var col: Array = d["col"]
+	var idx: Array = d["idx"]
+	var Pv := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	for i in range(0, pos.size(), 3):
+		Pv.append(Vector3(pos[i], pos[i + 1], pos[i + 2]))
+		N.append(Vector3(nrm[i], nrm[i + 1], nrm[i + 2]))
+		C.append(Color(col[i], col[i + 1], col[i + 2]))
+	# glTF winds front faces counter-clockwise, Godot clockwise: flip each triangle
+	var I := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		I.append(int(idx[i]))
+		I.append(int(idx[i + 2]))
+		I.append(int(idx[i + 1]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = Pv
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.resource_name = "fs_gun_" + name
+	_mine_meshes[am.get_instance_id()] = true
+	if _gun_mat == null:
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.roughness = float(G.get("roughness", 0.75))
+		mat.metallic = float(G.get("metallic", 0.1))
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # image-to-3D mesh: some faces may be wound inward
+		_gun_mat = mat
+	_gun_meshes[name] = am
+	api.log_info("future_soldier: skin: %s model %d vertices, %d triangles" % [name, Pv.size(), I.size() / 3])
+	return am
+
+
+func _warn_once(k: String, msg: String) -> void:
+	if _warned.has(k):
+		return
+	_warned[k] = true
+	api.log_warn(msg)
+
+
 # boxes ("size", "rot" in degrees) and cylinders ("r", "len"; along +z, or
 # "axis": "y" / "x") from a parts list
 func _build_parts(root: Node3D, parts: Array, alt: Node3D, alt_at: Vector3) -> Array:
@@ -993,7 +1152,7 @@ func _drop_props() -> void:
 	for id in _props:
 		for k in _props[id]:
 			var n = _props[id][k]
-			if k == "m250" or k == "pgs":
+			if k == "m250" or k == "pgs" or k == "gun":
 				for e in n[1]:
 					if is_instance_valid(e[0]):
 						e[0].layers = e[1]

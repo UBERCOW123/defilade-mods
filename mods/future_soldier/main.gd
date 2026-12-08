@@ -122,6 +122,7 @@ func _mod_init(a) -> void:
 	supp.setup(api, B.get("suppressor", {}))
 	skin = _make("lib/skin.gd")
 	if skin != null:
+		skin.types = types
 		skin.setup(api, B.get("skin", {}))
 	role_ui = _make("lib/role_ui.gd")
 	if role_ui != null:

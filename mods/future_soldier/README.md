@@ -38,6 +38,37 @@ Nine men, deployed together as one squad.
 
 Every weapon is suppressed (see [Suppressors](#suppressors)).
 
+### Unit types
+
+Each role is its own unit type, defined once in `balance.json` → `types` and
+read by every part of the mod (`lib/types.gd`). A type gives:
+
+| Type | Title / tag in the game UI | Built on (game kind) | Weapon | Gun model |
+| --- | --- | --- | --- | --- |
+| `gunner` | AUTORIFLEMAN / AR | gunner | M250 | `models/m250.json` |
+| `pusher` | ASSAULTER / ASL | rifleman | M8 | `models/m8.json` (holo sight + magnifier) |
+| `rifle` | SQD MARKSMAN / SDM | marksman | M7 | `models/m7.json` (M157 fire control) |
+| `grenadier` | GRENADIER / GRN | rifleman | MCX + PGS | `models/pgs.json` |
+| `at_drone` | AT DRONE OP / ATD | rifleman | M8 | `models/m8.json` |
+
+The game decides a great deal by a soldier's kind (AI, animation, the buy
+menu), so each type is built on one of the game's kinds. It is a clone of
+that kind's class, not a new kind number the game has never heard of. On top
+of that kind it has its own stats and weapon (`lib/boost.gd`), kit and gun
+model (`lib/skin.gd`), and role in squad moves (`base_of_fire`, `rank` in
+`lib/posture.gd`). It also has its own identity in the game's UI
+(`lib/role_ui.gd`): its title and tag replace the kind's in the unit panel,
+roster rows and squad pips, and its card is his photo. `squad.roles` lists
+the nine men by type, and the kinds sent to the game come from it.
+
+The gun models come from `tools/gun_mesh.py`. It takes image-to-3D meshes of
+the real weapons (`art/reference/guns`), registers each one on its photo,
+cuts away slings and bipod legs, aligns grip and bore to the game's gun, and
+colours it from the photo. The cards come from `tools/type_cards.py`, which
+draws the type's gun onto the stock card of its kind. Neither the models nor
+the cards are in git (their sources are reference material and game art), so
+run both tools after cloning.
+
 **Cost:** 520 (a standard nine-man squad bought one rifleman at a time comes
 to about 300). You can field up to three Future Infantry squads at once.
 
@@ -359,8 +390,8 @@ place of the rifle mesh. He also wears a coyote rucksack (`skin.props.ruck`),
 with the radio moved onto it (`skin.props.back.role_shift`), and has no
 suppressor. In the unit panel his title reads GRENADIER, his tag reads GRN, and
 he has his own card (`art/grenadier_card.png`, made by `tools/grenadier_card.py`
-from the rifleman card). The panel change is the **Own roles in the unit panel**
-setting (`role_ui` in balance.json), and other roles can be added there.
+from the rifleman card). The panel change is the **Own unit types in the game
+UI** setting, which covers every type (see [Unit types](#unit-types)).
 
 ## Squad tactics
 

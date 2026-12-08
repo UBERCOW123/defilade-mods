@@ -29,6 +29,10 @@ var _warned := {}
 var _set := ""                  # the skin set in use (skin.sets key): its textures/ sub-folder
 var _props: Dictionary = {}     # man id -> {"head": Node3D, "sup": MeshInstance3D}
 var _prop_mats: Dictionary = {} # colour name -> StandardMaterial3D
+var _helmet_mesh = null         # one_helmet sets: the shared helmet (helmet.json)
+var _cloud: Dictionary = {}     # Vector3i cell -> PackedVector3Array: bare-head points (head_cloud.json)
+var _stripped: Dictionary = {}  # source body mesh id -> its copy without helmet (or null: leave it)
+var _mine_meshes: Dictionary = {}   # ids of meshes we made
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -58,6 +62,144 @@ func _load() -> void:
 	var swap: Dictionary = B.get("swap", {"west_mc_atlas": "future_soldier_atlas.png"})
 	for stock in swap.keys():
 		_tex[str(stock)] = _file_tex(_dir() + str(swap[stock]))
+	_load_helmet()
+
+
+# Per-set options (skin.set_opts):
+#   one_helmet  every man wears one helmet: each body's own helmet, NVG and
+#               ear cups are cut out of his mesh (whatever lies away from a
+#               bare head, head_cloud.json) and the shared helmet
+#               (helmet.json) hangs on his Head bone. Both files come from
+#               tools/skin_auto.py.
+#   tape_off    the game's squad tape (shader detail mask) is switched off;
+#               the set's atlas paints its own armband
+func _opt(k: String, d):
+	return ((B.get("set_opts", {}) as Dictionary).get(_set, {}) as Dictionary).get(k, d)
+
+
+func _read_json(rel: String):
+	var path: String = api.mod_dir.path_join(rel)
+	if not FileAccess.file_exists(path):
+		return null
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func _load_helmet() -> void:
+	_helmet_mesh = null
+	_cloud.clear()
+	_stripped.clear()
+	if not _opt("one_helmet", false):
+		return
+	var hj = _read_json(_dir() + "helmet.json")
+	var cj = _read_json(_dir() + "head_cloud.json")
+	if typeof(hj) != TYPE_DICTIONARY or typeof(cj) != TYPE_ARRAY:
+		api.log_warn("future_soldier: skin: no helmet.json / head_cloud.json in " + _dir() + " (run tools/skin_auto.py)")
+		return
+	var P := PackedVector3Array()
+	for v in hj["pos"]:
+		P.append(Vector3(v[0], v[1], v[2]))
+	var N := PackedVector3Array()
+	for v in hj["nrm"]:
+		N.append(Vector3(v[0], v[1], v[2]))
+	var UV := PackedVector2Array()
+	for v in hj["uv"]:
+		UV.append(Vector2(v[0], v[1]))
+	var I := PackedInt32Array()
+	for k in hj["idx"]:
+		I.append(int(k))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = P
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_TEX_UV] = UV
+	arr[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.resource_name = "fs_helmet"
+	_helmet_mesh = am
+	_mine_meshes[am.get_instance_id()] = true
+	for v in cj:
+		var p := Vector3(v[0], v[1], v[2])
+		var c := _cell(p)
+		if not _cloud.has(c):
+			_cloud[c] = PackedVector3Array()
+		_cloud[c].append(p)
+	api.log_info("future_soldier: skin: shared helmet %d tris, head cloud %d points" % [I.size() / 3, cj.size()])
+
+
+const CELL := 0.02
+
+
+func _cell(p: Vector3) -> Vector3i:
+	return Vector3i(floori(p.x / CELL), floori(p.y / CELL), floori(p.z / CELL))
+
+
+func _near_head(p: Vector3, r: float) -> bool:
+	var c := _cell(p)
+	var r2 := r * r
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var pts = _cloud.get(c + Vector3i(dx, dy, dz))
+				if pts == null:
+					continue
+				for q in pts:
+					if p.distance_squared_to(q) <= r2:
+						return true
+	return false
+
+
+# A copy of a body mesh without its helmet: triangles above the neck that
+# lie off the bare head (6 mm; 2 cm on the face, so balaclava and glasses
+# stay) are dropped. Same vertices, bones and weights, fewer indices.
+func _strip(src: Mesh):
+	var sid := src.get_instance_id()
+	if _stripped.has(sid):
+		return _stripped[sid]
+	var out = null
+	if src is ArrayMesh and src.get_blend_shape_count() == 0:
+		var am := ArrayMesh.new()
+		var cut := 0
+		for s in src.get_surface_count():
+			var arr: Array = src.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			if idx.is_empty():
+				for k in v.size():
+					idx.append(k)
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size() - 2, 3):
+				var c: Vector3 = (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
+				if c.y > 1.5:
+					var face := c.y < 1.745 and c.z > 0.03
+					if not _near_head(c, 0.02 if face else 0.006):
+						cut += 1
+						continue
+				keep.append(idx[t])
+				keep.append(idx[t + 1])
+				keep.append(idx[t + 2])
+			arr[Mesh.ARRAY_INDEX] = keep
+			var flags: int = src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
+			am.surface_set_material(s, src.surface_get_material(s))
+		am.resource_name = src.resource_name
+		_mine_meshes[am.get_instance_id()] = true
+		out = am
+		api.log_info("future_soldier: skin: %s helmet cut (%d triangles)" % [src.resource_name, cut])
+	_stripped[sid] = out
+	return out
+
+
+func _strip_body(mi, list: Array) -> void:
+	if _helmet_mesh == null or _mine_meshes.has(mi.mesh.get_instance_id()):
+		return
+	if not str(mi.mesh.resource_name).begins_with("mc_"):
+		return
+	var to = _strip(mi.mesh)
+	if to == null:
+		return
+	list.append([mi, -2, mi.mesh])
+	mi.mesh = to
 
 
 func any() -> bool:
@@ -101,6 +243,7 @@ func _dress(m) -> void:
 		if mi.mesh == null:
 			continue
 		_swap_model(mi, weapon, list)
+		_strip_body(mi, list)
 		var ov = mi.material_override
 		if ov != null:
 			if _mine_ids.has(ov.get_instance_id()):
@@ -155,6 +298,11 @@ func _ours(mat, mi, weapon: String):
 				mine.albedo_texture = t
 			else:
 				mine.set_shader_parameter(param, t)
+			if _opt("tape_off", false):
+				if mine is ShaderMaterial:
+					mine.set_shader_parameter("use_detail", false)
+				elif mine is BaseMaterial3D:
+					mine.detail_enabled = false
 	if mine == null and mat is BaseMaterial3D:
 		var mname := str(mi.mesh.resource_name)
 		var rc: Dictionary = B.get("recolor", {})
@@ -317,6 +465,8 @@ func _make_head(m, P: Dictionary):
 	if bone < 0:
 		return null
 	var look := str(m.get("look"))
+	if _helmet_mesh != null:
+		look = str(H.get("shared_look", "3"))   # everyone wears look 3's helmet
 	var at: Dictionary = (H.get("looks", {}) as Dictionary).get(look, (H.get("looks", {}) as Dictionary).get("default", {}))
 	if at.is_empty():
 		return null
@@ -327,6 +477,15 @@ func _make_head(m, P: Dictionary):
 	var root := Node3D.new()
 	root.transform = sk.get_bone_global_rest(bone).affine_inverse()
 	att.add_child(root)
+	if _helmet_mesh != null:
+		var hm := MeshInstance3D.new()
+		hm.name = "FS_Helmet"
+		hm.mesh = _helmet_mesh
+		for mi in _meshes(m):
+			if mi.mesh != null and str(mi.mesh.resource_name).begins_with("mc_"):
+				hm.material_override = mi.get_active_material(0)
+				break
+		root.add_child(hm)
 	# sensor bar on the helmet front, three lenses facing forward
 	var bar: Array = at.get("bar", [])
 	if bar.size() == 3:
@@ -338,7 +497,7 @@ func _make_head(m, P: Dictionary):
 			_cyl(root, c + Vector3(k * float(sz[0]) * 0.32, 0.0, float(sz[2]) * 0.5 + 0.004), r, 0.012, "lens")
 	# visor over the eyes
 	var vis: Array = at.get("visor", [])
-	if vis.size() == 3:
+	if vis.size() == 3 and (H.get("visor_sets", []) as Array).has(_set):
 		var vs: Array = H.get("visor_size", [0.15, 0.04, 0.008])
 		_box(root, Vector3(float(vis[0]), float(vis[1]), float(vis[2])), Vector3(float(vs[0]), float(vs[1]), float(vs[2])), "visor")
 	# two sensor pods on top

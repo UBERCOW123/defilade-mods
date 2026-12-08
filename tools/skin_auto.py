@@ -1,6 +1,6 @@
 """Future Infantry "Scripted" skin: the whole skin made by script, no image AI.
 
-    python -I tools/skin_auto.py          # -> mods/future_soldier/textures/scripted/
+    python -I tools/skin_auto.py          # -> mods/future_soldier/textures/scripted/ and v3/
 
 Look (from the reference photos: IVAS-style helmet, OCP plate carrier, M7):
     helmet   MultiCam cover over the shell, coyote rails and hardware, black
@@ -14,6 +14,18 @@ Look (from the reference photos: IVAS-style helmet, OCP plate carrier, M7):
              barrel, a coyote optic with black ends
 The game-side extras (helmet sensor bar, visor, suppressor) are 3D props
 built by lib/skin.gd; they need no texture.
+
+V3 (textures/v3/) is the scripted look plus:
+    one helmet for everyone   look 3's separate helmet model with its NVG
+             mount cut off (helmet.json), hung on the Head bone; every
+             body's own helmet, NVG and ear cups are cut away in game by
+             lib/skin.gd, which keeps what lies on the bare head
+             (head_cloud.json: look 3 and 5 bare-head vertices). One pair of
+             ear cups, no NVG, the sensor bar on the front.
+    blue armband only         the game's squad tape (shader detail mask) is
+             switched off; a blue band is painted on the upper arms where
+             the tape mask has it
+    no visor                  (props.head.visor_sets)
 
 How parts are found
     body   every UV island inside the helmet / torso masks of skin_tiles.py
@@ -203,6 +215,86 @@ def rifle():
     print("rifle ->", OUT / "future_rifle_atlas.png")
 
 
+# ---------------------------------------------------------------- v3
+
+V3 = T.ROOT / "mods/future_soldier/textures/v3"
+TAPE = T.ROOT / "art/reference/textures/west_mc_squad_tape.png"
+ARMBAND = (52, 92, 196)
+HELMET_FROM = "mc_3_Body_002 (helmet).glb"
+HELMET_OFFSET = (0.0, 1.733, 0.025)   # fitted onto the full mc_3 body (median gap 6 mm)
+
+
+def _nvg(c, top):
+    """the NVG mount on the helmet's top front"""
+    return (c[2] > 0.04 and c[1] > top - 0.05) or (c[2] > 0.0 and c[1] > top - 0.08 and abs(c[0]) < 0.05)
+
+
+def v3():
+    import json
+    import shutil
+    import uv_layout as U
+    V3.mkdir(parents=True, exist_ok=True)
+    # atlas: the scripted one plus a blue band on the upper arms
+    src = np.asarray(Image.open(OUT / "future_soldier_atlas.png").convert("RGB")).astype(np.float32) / 255.0
+    H, W = src.shape[:2]
+    tape = np.asarray(Image.open(TAPE).convert("L").resize((W, H), Image.BILINEAR)).astype(np.float32) / 255.0
+    arm = Image.new("L", (W, H), 0)
+    ad = ImageDraw.Draw(arm)
+    other = Image.new("L", (W, H), 0)   # texels the belt, legs etc. share with the arms
+    od = ImageDraw.Draw(other)
+    from glob import glob
+    for f in sorted(glob(str(T.MESHES / "mc_*.glb"))):
+        if "(" in Path(f).name:
+            continue
+        for pos, uv, idx in T._mesh_tris(f):
+            px = np.stack([uv[:, 0] * W, uv[:, 1] * H], axis=1)
+            for t in idx:
+                c = pos[t].mean(axis=0)
+                poly = [tuple(px[k]) for k in t]
+                if abs(c[0]) > 0.22 and c[1] > 1.25:
+                    ad.polygon(poly, fill=255)
+                else:
+                    od.polygon(poly, fill=255)
+    a = ((np.asarray(arm) > 0) & ~(np.asarray(other) > 0)) * tape
+    L = lum(src)
+    band = _rgb(ARMBAND) * np.clip(detail(L, 6), 0.75, 1.25)[..., None]
+    out = src * (1 - a[..., None]) + band * a[..., None]
+    img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+    img.save(V3 / "future_soldier_atlas.png")
+    shutil.copy(OUT / "future_rifle_atlas.png", V3 / "future_rifle_atlas.png")
+    print("  armband px", int((a > 0.3).sum()))
+    # the shared helmet: body-model coordinates, NVG mount cut off
+    j, b = U.load_glb(str(T.MESHES / HELMET_FROM))
+    P, N, UV, I = [], [], [], []
+    base = 0
+    off = np.array(HELMET_OFFSET)
+    for m in j["meshes"]:
+        for prim in m["primitives"]:
+            pos = U.accessor(j, b, prim["attributes"]["POSITION"]) + off
+            nrm = U.accessor(j, b, prim["attributes"]["NORMAL"])
+            uv = U.accessor(j, b, prim["attributes"]["TEXCOORD_0"])
+            idx = U.accessor(j, b, prim["indices"]).reshape(-1, 3)
+            top = float(pos[:, 1].max())
+            keep = [t for t in idx if not _nvg(pos[t].mean(axis=0), top)]
+            P += pos.round(5).tolist()
+            N += nrm.round(4).tolist()
+            UV += uv.round(5).tolist()
+            I += (np.array(keep) + base).ravel().tolist()
+            base += len(pos)
+    (V3 / "helmet.json").write_text(json.dumps({"pos": P, "nrm": N, "uv": UV, "idx": I}))
+    print(f"  helmet: {len(I) // 3} triangles")
+    # what a bare head looks like: anything on a body's head farther than
+    # this from these points is helmet, NVG or ear cups
+    cloud = np.concatenate([p for f in ("mc_3_Body_002 (bare).glb", "mc_5_Body_004 (bare).glb")
+                            for p, _uv, _i in T._mesh_tris(T.MESHES / f)])
+    cloud = np.unique(cloud[cloud[:, 1] > 1.40].round(3), axis=0)
+    (V3 / "head_cloud.json").write_text(json.dumps(cloud.tolist()))
+    print(f"  head cloud: {len(cloud)} points")
+    T.render_body(img, VIEW / "view_body_v3.png")
+    print("v3 ->", V3)
+
+
 if __name__ == "__main__":
     body()
     rifle()
+    v3()

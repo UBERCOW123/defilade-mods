@@ -499,12 +499,18 @@
     "period_s": 1.0,
     "param": "albedo_tex",
     "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"},
-    "sets": {"Universal": "", "Scripted": "scripted", "_note": "setting 'skin_look' -> sub-folder of textures/ (\"\" = textures/ itself). Universal = the AI-edited helmet, plate carrier and M8 rifle on every man; Scripted = tools/skin_auto.py"},
+    "sets": {"Universal": "", "Scripted": "scripted", "V3": "v3", "_note": "setting 'skin_look' -> sub-folder of textures/ (\"\" = textures/ itself). Universal = the AI-edited helmet, plate carrier and M8 rifle on every man; Scripted = tools/skin_auto.py"},
+    "set_opts": {
+      "V3": {"one_helmet": true, "tape_off": true},
+      "_note": "one_helmet: every man wears look 3's helmet without its NVG mount (helmet.json), his own helmet, NVG and ear cups cut away (head_cloud.json); tape_off: the game's squad tape off, the atlas carries a blue armband. Files from tools/skin_auto.py"
+    },
     "props": {
       "_note": "new 3D gear on our men for the skin sets named in 'sets' (lib/skin.gd). Head positions are body-model coordinates per look (metres, T-pose, y up, +z forward): bar = sensor bar centre on the helmet front, visor = over the eyes, pods = top sensor pods (x is mirrored). Nudge these if a prop floats or sinks in game. Colours: r, g, b, roughness, metallic",
-      "sets": ["Scripted"],
+      "sets": ["Scripted", "V3"],
       "head": {
         "bone": "Head",
+        "visor_sets": ["Scripted"],
+        "shared_look": "3",
         "bar_size": [0.11, 0.032, 0.035], "lens_r": 0.011,
         "visor_size": [0.15, 0.04, 0.008],
         "pod_size": [0.026, 0.03, 0.04],

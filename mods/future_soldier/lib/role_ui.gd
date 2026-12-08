@@ -47,6 +47,10 @@ var _sub = null
 var _gave_up := false
 var _warned := {}
 var _stock_words: Dictionary = {}   # kind -> [NAME, TAG, pip weapon word]
+var _gkey = null                # the roster row key holding the man's icon (learned, see _learn_glyph)
+var _gvals: Dictionary = {}     # game kind -> that key's value
+var _gtried := false
+var _busy := false
 
 
 func setup(a, cfg: Dictionary, type_reg = null) -> void:
@@ -132,9 +136,71 @@ func photo(rec, base):
 
 
 func row(s, d) -> void:
+	if _busy:
+		return
 	var m = _man(s)
-	if m != null and _retag(m, d, 0):
+	if m == null:
+		return
+	if _retag(m, d, 0):
 		stats["rows"] += 1
+	# his roster icon: the one the game shows for row_glyph_kind
+	var gk = _cfg(_role_of(m)).get("row_glyph_kind")
+	if gk != null and typeof(d) == TYPE_DICTIONARY:
+		_learn_glyph(m)
+		if _gkey != null and d.has(_gkey) and _gvals.has(int(gk)):
+			d[_gkey] = _gvals[int(gk)]
+
+
+# The row dictionary has no documented icon key, so it is learned once: the
+# panel builds this man's row with his class's kind set, for that one call,
+# to rifleman, gunner, marksman, rocket and drone op in turn (then put
+# back); the one non-text value that follows the kind is the icon.
+func _learn_glyph(m) -> void:
+	if _gtried:
+		return
+	_gtried = true
+	if _node == null or not is_instance_valid(_node) or not _node.has_method("_man_row"):
+		return
+	var c = m.get("cls")
+	if c == null or typeof(c) != TYPE_OBJECT:
+		return
+	var orig = c.get("kind")
+	var rows := {}
+	_busy = true
+	for k in [0, 1, 2, 5, 6]:
+		c.set("kind", k)
+		rows[k] = _node.call("_man_row", m, false)
+	c.set("kind", orig)
+	_busy = false
+	var base = rows[0]
+	if typeof(base) != TYPE_DICTIONARY:
+		_warn("glyph", "future_soldier: role_ui: _man_row gives %s, not a dictionary; roster icons unchanged." % type_string(typeof(base)))
+		return
+	var found := []
+	for key in base.keys():
+		var v0 = base[key]
+		if typeof(v0) == TYPE_STRING or typeof(v0) == TYPE_OBJECT or typeof(v0) == TYPE_DICTIONARY or typeof(v0) == TYPE_ARRAY:
+			continue
+		var differs := false
+		for k in rows:
+			var r = rows[k]
+			if typeof(r) == TYPE_DICTIONARY and r.has(key) and r[key] != v0:
+				differs = true
+		if differs:
+			found.append(key)
+	if found.is_empty():
+		_warn("glyph", "future_soldier: role_ui: no roster row key follows the kind (keys %s); roster icons unchanged." % str(base.keys()))
+		return
+	var pick = found[0]
+	for key in found:
+		var n := str(key).to_lower()
+		if n.contains("glyph") or n.contains("icon"):
+			pick = key
+	_gkey = pick   # as is: a StringName key is not the same key as its String
+	for k in rows:
+		if typeof(rows[k]) == TYPE_DICTIONARY and rows[k].has(pick):
+			_gvals[k] = rows[k][pick]
+	api.log_info("future_soldier: role_ui: roster icon key '%s' %s (other candidates %s)" % [str(_gkey), str(_gvals), str(found)])
 
 
 func card(s, d) -> void:

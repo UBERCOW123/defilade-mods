@@ -49,6 +49,7 @@ var supp = null
 var skin = null    # our men's own texture atlases (lib/skin.gd)
 var types = null   # the squad's unit types, one registry every module reads (lib/types.gd)
 var role_ui = null # our types' titles, tags and cards in the game's unit panel (lib/role_ui.gd)
+var badges = null  # our types' over-head icons (lib/type_badges.gd)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
 var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
@@ -147,6 +148,12 @@ func _mod_init(a) -> void:
 		panel = panel_script.new()
 		panel.setup(api, posture)
 		ov.ui_layer.add_child(panel)
+	var badge_script = api.load_script("lib/type_badges.gd")
+	if badge_script != null and ov.ui_layer != null:
+		badges = badge_script.new()
+		badges.setup(api, types, B.get("role_ui", {}).get("badges", {}))
+		badges.visible = false
+		ov.ui_layer.add_child(badges)
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
@@ -163,6 +170,7 @@ func _mod_init(a) -> void:
 	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
 	api.register_setting("skin_look", {"type": "choice", "label": "Future Infantry skin (Universal = AI-edited textures; Scripted = tools/skin_auto.py + helmet sensors, visor, suppressor; V3 = Scripted, everyone in the same outfit (look 4, no NVG), no visor, blue armband only)", "options": ["V3", "Universal", "Scripted", "Off"], "default": "V3"})
 	api.register_setting("role_ui", {"type": "bool", "label": "Own unit types in the game UI (titles, tags and photos in the unit panel, roster and squad pips)", "default": true})
+	api.register_setting("type_badges", {"type": "bool", "label": "Icons over the grenadier and AT drone operator (the game has none for riflemen)", "default": true})
 	api.register_setting("buy_card_text",{"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -189,6 +197,9 @@ func _mod_unload() -> void:
 		skin.stand_down()
 	if role_ui != null:
 		role_ui.release()
+	if badges != null and is_instance_valid(badges):
+		badges.queue_free()
+		badges = null
 	if types != null:
 		types.release()
 	if shop != null:
@@ -321,6 +332,9 @@ func _process(delta: float) -> void:
 			role_ui.tick(delta, _members)
 		else:
 			role_ui.release()
+	if badges != null and is_instance_valid(badges):
+		badges.men = _members
+		badges.visible = _is_true(api.get_setting("type_badges", true))
 	_panel_t -= delta
 	if _panel_t <= 0.0:
 		_panel_t = 0.2
@@ -410,6 +424,9 @@ func _stand_down() -> void:
 		supp.reset()
 	if panel != null and is_instance_valid(panel):
 		panel.hide_panel()
+	if badges != null and is_instance_valid(badges):
+		badges.visible = false
+		badges.men = []
 	if ov != null:
 		ov.release()
 	if wall != null:

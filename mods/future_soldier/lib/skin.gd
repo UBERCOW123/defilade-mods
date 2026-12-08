@@ -772,7 +772,18 @@ func _make_back(m, P: Dictionary, key: String = "back"):
 	if typeof(sh) == TYPE_ARRAY and sh.size() == 3:
 		holder.position = Vector3(float(sh[0]), float(sh[1]), float(sh[2]))
 	root.add_child(holder)
-	_build_parts(holder, D.get("parts", []), null, Vector3.ZERO)
+	# "model": a mesh in body-model coordinates (models/ruck.json from
+	# tools/ruck_mesh.py); its parts list is the fallback when the file is missing
+	var mesh = _gun_mesh(key, {"file": str(D["model"])}, D) if D.has("model") else null
+	if mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.name = "FS_" + key.capitalize() + "_model"
+		mi.mesh = mesh
+		mi.material_override = _gun_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		holder.add_child(mi)
+	else:
+		_build_parts(holder, D.get("parts", []), null, Vector3.ZERO)
 	return att
 
 

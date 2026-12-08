@@ -377,7 +377,9 @@
       "MCX": 0.8
     },
     "gunner_no_rescue": true,
-    "surrender_k": 0.5
+    "surrender_k": 0.5,
+    "_v013_note": "v0.13 anti-twitch, from the 8 Dec fight recording (FI vs the enemy's stock soldiers: stand/crouch 18.5 vs 3.6 a minute, peeks 8.5 vs 0.4, target switches 13.4 vs 4.5). burst_grace_s: a burst goes on while its target was seen this recently (was: stopped on the first frame he was not live, 55% of bursts were one round). stick_s / stick_k: a man stays on the enemy he was put on (others only for pinners). cover_burst_k / cover_cadence_k: from cover, longer bursts less often, so fewer peeks for the same rounds.",
+    "burst_grace_s": 1.5, "stick_s": 4.0, "stick_k": 3.0, "cover_burst_k": 1.5, "cover_cadence_k": 1.8
   },
   "role_ui": {
     "_note": "lib/role_ui.gd: our unit types in the game's unit panel (Main/Command/Dossier) and squad pips. A man whose fs_role is a type shows its title instead of his game kind's word (RIFLEMAN), its tag where the roster row shows the kind's tag (RFL), and its card as his photo (same 512x424 framing as the game's rifleman card, which the panel crops). Made by tools/type_cards.py.",

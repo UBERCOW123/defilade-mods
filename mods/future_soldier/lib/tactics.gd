@@ -75,6 +75,7 @@ var _down: Dictionary = {}       # our downed man id -> {"m", "t"}
 var _tags: Dictionary = {}       # man id -> [tag, until]
 var _warned := {}
 var _desp: Dictionary = {}     # man id -> last surrender value seen
+var _stick: Dictionary = {}    # man id -> [enemy, _t until he stays on him] (v0.13)
 
 
 func setup(a, balance: Dictionary, datalink, threat_model, fire_ctl, wallshot) -> void:
@@ -90,6 +91,7 @@ func reset() -> void:
 	_exp.clear()
 	_cool.clear()
 	_bursts.clear()
+	_stick.clear()
 	_pinners.clear()
 	_hit_on.clear()
 	_open_since.clear()
@@ -428,6 +430,15 @@ func _fire_plan(space, men: Array, live: Array) -> void:
 			# rifle off it and back, costing both aims
 			if is_same(own, e):
 				u *= float(B.get("own_target_k", 1.5))
+			# (v0.13) he keeps the enemy he was put on for stick_s: the fight
+			# recordings showed 13 target switches a minute per man, 3x the
+			# enemy's, each one a swing of the rifle and a fresh aim
+			var st = _stick.get(id)
+			if st != null and _t < float(st[1]) and is_instance_valid(st[0]):
+				if is_same(st[0], e):
+					u *= float(B.get("stick_k", 3.0))
+				elif pin == null:
+					continue
 			var ebr = e.get_node_or_null("Brain")
 			if ebr != null and is_same(ebr.get("_target"), m):
 				u *= float(B.get("self_defence_k", 1.8))
@@ -455,6 +466,9 @@ func _fire_plan(space, men: Array, live: Array) -> void:
 		var wild: float = float(B.get("counter_wild", 0.8)) if c[3] else _aim_wild(m)
 		if _start_burst(m, e, wild, why):
 			_align(m, e)
+			var st = _stick.get(mid)
+			if st == null or not is_same(st[0], e) or _t >= float(st[1]):
+				_stick[mid] = [e, _t + float(B.get("stick_s", 4.0))]
 			used[mid] = true
 			on[eid] = n + 1
 			if c[3]:
@@ -632,7 +646,12 @@ func _start_burst(m, e, wild: float, why: String) -> bool:
 	if c != null:
 		lo = int(c.get("burst_lo"))
 		hi = maxi(lo, int(c.get("burst_hi")))
-	_bursts[id] = {"m": m, "e": e, "left": randi_range(lo, hi), "next": _t + float(B.get("reaction_s", 0.2)), "wild": wild, "why": why}
+	var rounds := randi_range(lo, hi)
+	if _in_cover(m):
+		# (v0.13) from cover, fewer and longer bursts: every burst is a peek
+		# out and a duck back (8.5 peeks a minute per man vs the enemy's 0.4)
+		rounds = int(ceil(rounds * float(B.get("cover_burst_k", 1.5))))
+	_bursts[id] = {"m": m, "e": e, "left": rounds, "next": _t + float(B.get("reaction_s", 0.2)), "wild": wild, "why": why}
 	if why == "counter":
 		stats["counter_bursts"] += 1
 	else:
@@ -645,7 +664,10 @@ func _run_bursts(delta: float) -> void:
 		var b: Dictionary = _bursts[id]
 		var m = b["m"]
 		var e = b["e"]
-		if not is_instance_valid(m) or not _up(m) or not is_instance_valid(e) or not _up(e) or not link.is_live(e) or not _can_shoot(m):
+		# (v0.13) the burst goes on while the target was seen within
+		# burst_grace_s: an enemy ducking for a moment is still there, and
+		# ending on the first lost frame cut 55% of bursts to one round
+		if not is_instance_valid(m) or not _up(m) or not is_instance_valid(e) or not _up(e) or link.age(e) > float(B.get("burst_grace_s", 1.5)) or not _can_shoot(m):
 			_bursts.erase(id)
 			continue
 		var at: Vector3 = e.global_position + _chest(e)
@@ -672,6 +694,8 @@ func _end_burst(id: int) -> void:
 	if b != null and is_instance_valid(b["m"]):
 		var c: Dictionary = B.get("cadence_s", {})
 		cad = float(c.get(str(b["m"].get_meta("fs_weapon", "")), 0.8))
+		if _in_cover(b["m"]):
+			cad *= float(B.get("cover_cadence_k", 1.8))
 	_cool["%d:burst" % id] = _t + cad * randf_range(0.8, 1.25)
 
 
@@ -682,6 +706,12 @@ func _fire(m, at: Vector3, wild: float) -> bool:
 	var ms0 = m.get("fired_ms")
 	m.fire_at(at, wild, m.global_position.distance_to(at) + 5.0)
 	return _differs(m.get("ammo"), ammo0) or _differs(m.get("fired_ms"), ms0)
+
+
+func _in_cover(m) -> bool:
+	var br = m.get_node_or_null("Brain")
+	var st = br.get("state") if br != null else null
+	return typeof(st) == TYPE_INT and (int(st) == IN_COVER or int(st) == PEEK)
 
 
 func _differs(a, b) -> bool:

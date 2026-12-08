@@ -17,7 +17,7 @@ extends Control
 # (res://scripts/ui/hud_look.gd) when its helpers are static, else a close copy.
 
 const HUD_LOOK_PATH := "res://scripts/ui/hud_look.gd"
-const W := 196.0
+const W := 236.0   # v0.13: wider for the flank watch lines
 const HEAD_H := 40.0
 const ROW_H := 34.0
 const GAP := 5.0
@@ -205,7 +205,13 @@ func _draw() -> void:
 		draw_string(_font, rr.position + Vector2(34, 28), sub, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 38.0, 9, Color(ink.r, ink.g, ink.b, 0.6))
 	var y := HEAD_H + float(CHIPS.size()) * (ROW_H + GAP) + PAD + 4.0
 	for ln in lines:
-		draw_string(_font, Vector2(PAD, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 2.0 * PAD, 10, Color(0.72, 0.76, 0.8))
+		var ink := Color(0.72, 0.76, 0.8)
+		var t := str(ln)
+		if t.begins_with("FLANK"):
+			ink = Color(0.55, 0.8, 1.0)
+		elif t.begins_with("  !"):
+			ink = Color(1.0, 0.68, 0.1)   # the overlay's flanker orange
+		draw_string(_font, Vector2(PAD, y), t, HORIZONTAL_ALIGNMENT_LEFT, W - 2.0 * PAD, 10, ink)
 		y += LINE_H
 
 

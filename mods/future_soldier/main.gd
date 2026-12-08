@@ -571,6 +571,12 @@ func _update_panel(g) -> void:
 		for m in _members:
 			if posture.key_of(m) == int(best) and atd.is_op(m):
 				info.append(str(atd.status.get(m.get_instance_id(), "AT drones %d/%d" % [atd.drones_left(m), atd.carry_n()])))
+	if _is_true(api.get_setting("fire_control", true)):
+		var mine := []
+		for m in _members:
+			if posture.key_of(m) == int(best):
+				mine.append(m)
+		info.append_array(fc.flank_report(sq, mine, func(m): return types.short(str(m.get_meta("fs_role", "")))))
 	panel.show_squad(int(best), head, info)
 
 

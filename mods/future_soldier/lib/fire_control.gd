@@ -46,7 +46,8 @@ var threat = null
 var tac = null      # tactics layer (lib/tactics.gd), set by main
 
 var tasks: Dictionary = {}      # member id -> {"m", "e", "until", "why"}  why: flank / watch / assign
-var flankers: Dictionary = {}   # enemy id -> {"e", "side", "dist"}
+var flankers: Dictionary = {}   # enemy id -> {"e", "side", "dist", "closing", "sq"}
+var fronts: Dictionary = {}     # squad id -> his front (unit vector, flat), for the panel
 var alerts := 0
 var retargets := 0
 var watching := 0               # men pre-aiming at a ping this pass
@@ -74,6 +75,7 @@ func setup(a, balance: Dictionary, datalink, threat_model) -> void:
 func reset() -> void:
 	tasks.clear()
 	flankers.clear()
+	fronts.clear()
 	_vis.clear()
 	watching = 0
 	top_text = ""
@@ -86,6 +88,48 @@ func target_for(m):
 	if tk == null or float(tk["until"]) < _t or not _alive(tk["e"]):
 		return null
 	return tk["e"]
+
+
+# The squad panel's flank watch: one line for the front, then per flanker
+# who he is to us and who covers him. men_of: this squad's men.
+func flank_report(sq, men_of: Array, short_of: Callable) -> Array:
+	var out := []
+	if sq == null or not is_instance_valid(sq):
+		return out
+	var front: Vector3 = fronts.get(sq.get_instance_id(), Vector3.ZERO)   # cleared each pass: no live enemy, no front
+	var ang: float = float(B.get("flank_angle_deg", 60.0))
+	if front == Vector3.ZERO:
+		out.append("FLANK WATCH: no live enemy yet")
+		return out
+	var n := 0
+	for eid in flankers:
+		if int(flankers[eid].get("sq", -1)) == sq.get_instance_id():
+			n += 1
+	out.append("FLANK WATCH: >%d deg off the fight, <%d m" % [int(ang), int(B.get("flank_range_m", 70.0))])
+	if n == 0:
+		out.append("  flanks clear")
+		return out
+	for eid in flankers:
+		var f: Dictionary = flankers[eid]
+		if int(f.get("sq", -1)) != sq.get_instance_id() or not _alive(f["e"]):
+			continue
+		var on := []
+		var aimed := []
+		for id in tasks:
+			var tk = tasks[id]
+			if tk["why"] == "flank" and is_same(tk["e"], f["e"]) and men_of.has(tk["m"]):
+				if _sees(tk["m"], tk["e"]):
+					on.append(short_of.call(tk["m"]))
+				else:
+					aimed.append(short_of.call(tk["m"]))
+		var cl: float = float(f.get("closing", 0.0))
+		var move := ("closing %.1f m/s" % cl) if cl > 0.2 else ("opening" if cl < -0.2 else "holding")
+		out.append("  ! %s %d m, %s" % [str(f["side"]), int(f["dist"]), move])
+		out.append("    on him: %s" % (", ".join(PackedStringArray(on)) if not on.is_empty() else "nobody sees him yet"))
+		if not aimed.is_empty():
+			out.append("    pre-aimed: %s" % ", ".join(PackedStringArray(aimed)))
+	out.append("  orange = flanker; lines = men covering")
+	return out
 
 
 # [[man, enemy], ...] for the overlay: men covering a flanker.
@@ -118,6 +162,7 @@ func _pass(fs_squads: Array, members: Array) -> void:
 			tasks.erase(id)
 	_prev_flank = flankers.duplicate()
 	flankers.clear()
+	fronts.clear()
 	var space = members[0].get_world_3d().direct_space_state
 	var live := []
 	for e in link.live_bodies():
@@ -177,6 +222,7 @@ func _squad_pass(sq, men: Array, enemies: Array) -> void:
 		c += m.global_position
 	c /= float(men.size())
 	var front := _front(men, enemies, c)
+	fronts[sq.get_instance_id()] = front
 	if front != Vector3.ZERO:
 		_flank_watch(sq, men, enemies, c, front)
 	_assign(men)
@@ -230,7 +276,7 @@ func _flank_watch(sq, men: Array, enemies: Array, c: Vector3, front: Vector3) ->
 		var side := "REAR"
 		if ang < 135.0:
 			side = "LEFT" if front.cross(to).y > 0.0 else "RIGHT"
-		cands.append([d, e, side, to / d])
+		cands.append([d, e, side, to / d, closing])
 		threat.scale(e, float(B.get("flank_threat", 1.3)), "flank " + side.to_lower())
 	if cands.is_empty():
 		return
@@ -241,7 +287,7 @@ func _flank_watch(sq, men: Array, enemies: Array, c: Vector3, front: Vector3) ->
 		var d: float = cands[i][0]
 		var e = cands[i][1]
 		var eid: int = e.get_instance_id()
-		flankers[eid] = {"e": e, "side": cands[i][2], "dist": d}
+		flankers[eid] = {"e": e, "side": cands[i][2], "dist": d, "closing": cands[i][4], "sq": sq.get_instance_id()}
 		var have := 0
 		for id in tasks.keys():
 			if is_same(tasks[id]["e"], e) and tasks[id]["why"] == "flank":

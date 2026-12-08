@@ -603,8 +603,13 @@ counters.
 | **Insert** | Buy a Future Infantry squad (same as clicking the card) |
 | **F6** | Datalink overlay on/off |
 | **F7** | AT drone strike on the enemy vehicle under the cursor |
+| **F8** | Eagle Eye proof view: a line from whoever sees each enemy right now (cyan: one of our men, green: a drone), and a countdown over every enemy the datalink only remembers (LOST 4s) |
 
-Both are also in the DefiladeSE Mod Dock. In the buy menu, left-click the
+With the squad selected, the Eagle Eye panel also has a **flank watch**. For
+each flanker it lists his side, his distance, whether he is closing, which of
+our men are on him and which are pre-aimed, waiting for him to show.
+
+Insert and F6 are also in the DefiladeSE Mod Dock. In the buy menu, left-click the
 FUTURE INFANTRY card to buy and right-click it to cancel training.
 
 ### Settings (F9 → Mods & Settings)

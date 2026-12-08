@@ -148,7 +148,7 @@ func _mod_init(a) -> void:
 	api.register_setting("at_drones", {"type": "choice", "label": "AT drone operator (3 drones, from cover, at vehicles on Eagle Eye; F7 = strike vehicle under cursor)", "options": ["Auto: best spotted vehicle", "Player orders only (F7)", "Off"], "default": "Auto: best spotted vehicle"})
 	api.register_setting("at_drone_test", {"type": "bool", "label": "AT drone test mode (ignore spotted / cover / reach rules)", "default": false})
 	api.register_setting("suppressor_hearing",{"type": "bool", "label": "Suppressors: enemies struggle to place our shooters by ear", "default": true})
-	api.register_setting("skin_look", {"type": "choice", "label": "Future Infantry skin (Universal = AI-edited textures; Scripted = tools/skin_auto.py + helmet sensors, visor, suppressor; V3 = Scripted with one helmet for all, no NVG or visor, blue armband only)", "options": ["V3", "Universal", "Scripted", "Off"], "default": "V3"})
+	api.register_setting("skin_look", {"type": "choice", "label": "Future Infantry skin (Universal = AI-edited textures; Scripted = tools/skin_auto.py + helmet sensors, visor, suppressor; V3 = Scripted, everyone in the same outfit (look 4, no NVG), no visor, blue armband only)", "options": ["V3", "Universal", "Scripted", "Off"], "default": "V3"})
 	api.register_setting("buy_card_text", {"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})

@@ -23,8 +23,9 @@ V3 (textures/v3/) is the scripted look plus:
              (head_cloud.json: look 3 and 5 bare-head vertices). One pair of
              ear cups, no NVG, the sensor bar on the front.
     blue armband only         the game's squad tape (shader detail mask) is
-             switched off; a blue band is painted on the upper arms where
-             the tape mask has it
+             switched off; lib/skin.gd puts a blue band prop on each upper
+             arm (the tape's arm and leg bands share texels, so it can't be
+             painted)
     no visor                  (props.head.visor_sets)
 
 How parts are found
@@ -218,8 +219,6 @@ def rifle():
 # ---------------------------------------------------------------- v3
 
 V3 = T.ROOT / "mods/future_soldier/textures/v3"
-TAPE = T.ROOT / "art/reference/textures/west_mc_squad_tape.png"
-ARMBAND = (52, 92, 196)
 HELMET_FROM = "mc_3_Body_002 (helmet).glb"
 HELMET_OFFSET = (0.0, 1.733, 0.025)   # fitted onto the full mc_3 body (median gap 6 mm)
 
@@ -234,35 +233,11 @@ def v3():
     import shutil
     import uv_layout as U
     V3.mkdir(parents=True, exist_ok=True)
-    # atlas: the scripted one plus a blue band on the upper arms
-    src = np.asarray(Image.open(OUT / "future_soldier_atlas.png").convert("RGB")).astype(np.float32) / 255.0
-    H, W = src.shape[:2]
-    tape = np.asarray(Image.open(TAPE).convert("L").resize((W, H), Image.BILINEAR)).astype(np.float32) / 255.0
-    arm = Image.new("L", (W, H), 0)
-    ad = ImageDraw.Draw(arm)
-    other = Image.new("L", (W, H), 0)   # texels the belt, legs etc. share with the arms
-    od = ImageDraw.Draw(other)
-    from glob import glob
-    for f in sorted(glob(str(T.MESHES / "mc_*.glb"))):
-        if "(" in Path(f).name:
-            continue
-        for pos, uv, idx in T._mesh_tris(f):
-            px = np.stack([uv[:, 0] * W, uv[:, 1] * H], axis=1)
-            for t in idx:
-                c = pos[t].mean(axis=0)
-                poly = [tuple(px[k]) for k in t]
-                if abs(c[0]) > 0.22 and c[1] > 1.25:
-                    ad.polygon(poly, fill=255)
-                else:
-                    od.polygon(poly, fill=255)
-    a = ((np.asarray(arm) > 0) & ~(np.asarray(other) > 0)) * tape
-    L = lum(src)
-    band = _rgb(ARMBAND) * np.clip(detail(L, 6), 0.75, 1.25)[..., None]
-    out = src * (1 - a[..., None]) + band * a[..., None]
-    img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
-    img.save(V3 / "future_soldier_atlas.png")
+    # atlas: the scripted one. The armband is a 3D prop (lib/skin.gd,
+    # props.armband): the squad tape's arm and leg bands share texels, so a
+    # painted band comes out as scraps on the shoulders.
+    shutil.copy(OUT / "future_soldier_atlas.png", V3 / "future_soldier_atlas.png")
     shutil.copy(OUT / "future_rifle_atlas.png", V3 / "future_rifle_atlas.png")
-    print("  armband px", int((a > 0.3).sum()))
     # the shared helmet: body-model coordinates, NVG mount cut off
     j, b = U.load_glb(str(T.MESHES / HELMET_FROM))
     P, N, UV, I = [], [], [], []
@@ -290,7 +265,6 @@ def v3():
     cloud = np.unique(cloud[cloud[:, 1] > 1.40].round(3), axis=0)
     (V3 / "head_cloud.json").write_text(json.dumps(cloud.tolist()))
     print(f"  head cloud: {len(cloud)} points")
-    T.render_body(img, VIEW / "view_body_v3.png")
     print("v3 ->", V3)
 
 

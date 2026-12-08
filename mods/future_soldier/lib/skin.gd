@@ -33,6 +33,8 @@ var _helmet_mesh = null         # one_helmet sets: the shared helmet (helmet.jso
 var _cloud: Dictionary = {}     # Vector3i cell -> PackedVector3Array: bare-head points (head_cloud.json)
 var _stripped: Dictionary = {}  # source body mesh id -> its copy without helmet (or null: leave it)
 var _mine_meshes: Dictionary = {}   # ids of meshes we made
+var _look_body = null           # one_look sets: [Mesh, Skin] of that look's body, taken from a live soldier
+var _look_seek := 0.0
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -71,6 +73,10 @@ func _load() -> void:
 #               bare head, head_cloud.json) and the shared helmet
 #               (helmet.json) hangs on his Head bone. Both files come from
 #               tools/skin_auto.py.
+#   one_look    every man wears copies of one of the game's five US
+#               outfits (its body mesh, taken from any soldier the game
+#               dressed in it), as the game itself dresses its men: no mesh
+#               cutting, the game's own model as it is
 #   tape_off    the game's squad tape (shader detail mask) is switched off;
 #               the set's atlas paints its own armband
 func _opt(k: String, d):
@@ -85,6 +91,7 @@ func _read_json(rel: String):
 
 
 func _load_helmet() -> void:
+	_look_body = null
 	_helmet_mesh = null
 	_cloud.clear()
 	_stripped.clear()
@@ -104,9 +111,14 @@ func _load_helmet() -> void:
 	var UV := PackedVector2Array()
 	for v in hj["uv"]:
 		UV.append(Vector2(v[0], v[1]))
+	# glTF winds front faces counter-clockwise, Godot clockwise: flip each
+	# triangle, or only the helmet's inside shows
 	var I := PackedInt32Array()
-	for k in hj["idx"]:
-		I.append(int(k))
+	var raw: Array = hj["idx"]
+	for t in range(0, raw.size() - 2, 3):
+		I.append(int(raw[t]))
+		I.append(int(raw[t + 2]))
+		I.append(int(raw[t + 1]))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = P
@@ -190,6 +202,38 @@ func _strip(src: Mesh):
 	return out
 
 
+func _look_prefix() -> String:
+	return "mc_%s_" % str(_opt("one_look", ""))
+
+
+# The wanted outfit's body: from our men first, then any soldier on the map.
+func _seek_look(members: Array) -> void:
+	var want := _look_prefix()
+	var pool: Array = members.duplicate()
+	if not members.is_empty() and is_instance_valid(members[0]) and members[0].get_parent() != null:
+		pool.append_array(members[0].get_parent().get_children())
+	for m in pool:
+		if not is_instance_valid(m) or not (m is Node3D):
+			continue
+		for mi in _meshes(m):
+			if mi.mesh != null and str(mi.mesh.resource_name).begins_with(want):
+				_look_body = [mi.mesh, mi.skin]
+				api.log_info("future_soldier: skin: everyone wears " + str(mi.mesh.resource_name))
+				return
+
+
+func _swap_look(mi, list: Array) -> void:
+	if _look_body == null:
+		return
+	var name := str(mi.mesh.resource_name)
+	if not name.begins_with("mc_") or name.begins_with(_look_prefix()) or mi.mesh == _look_body[0]:
+		return
+	list.append([mi, -3, [mi.mesh, mi.skin]])
+	mi.mesh = _look_body[0]
+	if _look_body[1] != null:
+		mi.skin = _look_body[1]
+
+
 func _strip_body(mi, list: Array) -> void:
 	if _helmet_mesh == null or _mine_meshes.has(mi.mesh.get_instance_id()):
 		return
@@ -221,6 +265,8 @@ func tick(delta: float, members: Array) -> void:
 	if not any():
 		return
 	var props := _props_on()
+	if str(_opt("one_look", "")) != "" and _look_body == null:
+		_seek_look(members)
 	for m in members:
 		if is_instance_valid(m):
 			_dress(m)
@@ -243,6 +289,7 @@ func _dress(m) -> void:
 		if mi.mesh == null:
 			continue
 		_swap_model(mi, weapon, list)
+		_swap_look(mi, list)
 		_strip_body(mi, list)
 		var ov = mi.material_override
 		if ov != null:
@@ -434,6 +481,11 @@ func _dress_props(m) -> void:
 			have["head"] = head
 	if head != null and is_instance_valid(head):
 		head.visible = m.get("helmet_off") != true
+	var arms = have.get("arms")
+	if arms == null or not is_instance_valid(arms[0]):
+		arms = _make_armbands(m, P)
+		if arms != null:
+			have["arms"] = arms
 	var sup = have.get("sup")
 	if sup == null or not is_instance_valid(sup) or not sup.get_parent().is_visible_in_tree():
 		if sup != null and is_instance_valid(sup):
@@ -467,6 +519,8 @@ func _make_head(m, P: Dictionary):
 	var look := str(m.get("look"))
 	if _helmet_mesh != null:
 		look = str(H.get("shared_look", "3"))   # everyone wears look 3's helmet
+	elif str(_opt("one_look", "")) != "":
+		look = str(_opt("one_look", ""))        # everyone wears this outfit
 	var at: Dictionary = (H.get("looks", {}) as Dictionary).get(look, (H.get("looks", {}) as Dictionary).get("default", {}))
 	if at.is_empty():
 		return null
@@ -507,6 +561,41 @@ func _make_head(m, P: Dictionary):
 		for sx in [-1.0, 1.0]:
 			_box(root, Vector3(float(pods[0]) * sx, float(pods[1]), float(pods[2])), Vector3(float(ps[0]), float(ps[1]), float(ps[2])), "coyote_dark")
 	return att
+
+
+# A band round each upper arm (props.armband, for the sets it names): the
+# squad tape's arm and leg bands share texels in the atlas, so an armband
+# alone has to be geometry. Body-model coordinates as for the head props;
+# the bone is whichever upper arm sits on that side.
+func _make_armbands(m, P: Dictionary):
+	var A: Dictionary = P.get("armband", {})
+	if A.is_empty() or not (A.get("sets", []) as Array).has(_set):
+		return null
+	var sk = _skeleton(m)
+	if sk == null:
+		return null
+	var at: Array = A.get("at", [0.34, 1.455, -0.002])
+	var out := []
+	for side in [-1.0, 1.0]:
+		var bone := -1
+		for nm in ["LeftUpperArm", "RightUpperArm"]:
+			var b: int = sk.find_bone(nm)
+			if b >= 0 and sk.get_bone_global_rest(b).origin.x * side > 0.0:
+				bone = b
+		if bone < 0:
+			continue
+		var att := BoneAttachment3D.new()
+		att.name = "FS_Armband"
+		att.bone_name = sk.get_bone_name(bone)
+		sk.add_child(att)
+		var root := Node3D.new()
+		root.transform = sk.get_bone_global_rest(bone).affine_inverse()
+		att.add_child(root)
+		var band := _cyl(root, Vector3(float(at[0]) * side, float(at[1]), float(at[2])), float(A.get("radius", 0.088)), float(A.get("width", 0.055)), "armband")
+		band.rotation = Vector3(0.0, 0.0, PI * 0.5)   # round the arm (T-pose: along x)
+		band.scale = Vector3(1.0, 1.0, float(A.get("flat", 0.95)))
+		out.append(att)
+	return out if not out.is_empty() else null
 
 
 func _make_suppressor(m, P: Dictionary):
@@ -571,7 +660,11 @@ func _drop_props() -> void:
 	for id in _props:
 		for k in _props[id]:
 			var n = _props[id][k]
-			if n != null and is_instance_valid(n):
+			if n is Array:
+				for e in n:
+					if e != null and is_instance_valid(e):
+						e.queue_free()
+			elif n != null and is_instance_valid(n):
 				n.queue_free()
 	_props.clear()
 
@@ -583,7 +676,10 @@ func stand_down() -> void:
 			var mi = e[0]
 			if not is_instance_valid(mi):
 				continue
-			if int(e[1]) == -2:
+			if int(e[1]) == -3:
+				mi.mesh = e[2][0]
+				mi.skin = e[2][1]
+			elif int(e[1]) == -2:
 				mi.mesh = e[2]
 			elif int(e[1]) < 0:
 				mi.material_override = e[2]

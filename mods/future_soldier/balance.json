@@ -501,8 +501,8 @@
     "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"},
     "sets": {"Universal": "", "Scripted": "scripted", "V3": "v3", "_note": "setting 'skin_look' -> sub-folder of textures/ (\"\" = textures/ itself). Universal = the AI-edited helmet, plate carrier and M8 rifle on every man; Scripted = tools/skin_auto.py"},
     "set_opts": {
-      "V3": {"one_helmet": true, "tape_off": true},
-      "_note": "one_helmet: every man wears look 3's helmet without its NVG mount (helmet.json), his own helmet, NVG and ear cups cut away (head_cloud.json); tape_off: the game's squad tape off, the atlas carries a blue armband. Files from tools/skin_auto.py"
+      "V3": {"one_look": "4", "tape_off": true},
+      "_note": "one_look: every man wears copies of that game outfit (look 4: plain helmet, one pair of ear cups, no NVG), the game's own model untouched. one_helmet (experimental, not used): every man wears look 3's helmet without its NVG mount (helmet.json), his own helmet, NVG and ear cups cut away (head_cloud.json); tape_off: the game's squad tape off (it bands arms and legs); props.armband puts a blue band on the arms only. Files from tools/skin_auto.py"
     },
     "props": {
       "_note": "new 3D gear on our men for the skin sets named in 'sets' (lib/skin.gd). Head positions are body-model coordinates per look (metres, T-pose, y up, +z forward): bar = sensor bar centre on the helmet front, visor = over the eyes, pods = top sensor pods (x is mirrored). Nudge these if a prop floats or sinks in game. Colours: r, g, b, roughness, metallic",
@@ -523,12 +523,14 @@
           "default": {"bar": [0.0, 1.750, 0.180], "visor": [0.0, 1.700, 0.178]}
         }
       },
+      "armband": {"sets": ["V3"], "at": [0.34, 1.455, -0.002], "radius": 0.088, "width": 0.055, "flat": 0.95, "_why": "blue band round each upper arm; at = body-model x (mirrored), y, z of its centre; the sleeve there is about 0.16 m tall and 0.17 m deep"},
       "suppressor": {"on": "blue_ac_g", "at": [0.0, 0.0625, 0.566], "length": 0.17, "radius": 0.019, "_why": "rifle model coordinates: the muzzle tip of blue_ac_g0/g3 is at z 0.566, bore height y 0.0625"},
       "colours": {
         "coyote": [0.55, 0.46, 0.34, 0.85, 0.0],
         "coyote_dark": [0.42, 0.35, 0.26, 0.8, 0.0],
         "lens": [0.03, 0.035, 0.04, 0.2, 0.4],
-        "visor": [0.02, 0.022, 0.026, 0.08, 0.6]
+        "visor": [0.02, 0.022, 0.026, 0.08, 0.6],
+        "armband": [0.16, 0.32, 0.85, 0.7, 0.0]
       }
     },
     "model_swap": {

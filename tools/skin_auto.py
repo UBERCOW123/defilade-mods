@@ -219,6 +219,8 @@ def rifle():
 # ---------------------------------------------------------------- v3
 
 V3 = T.ROOT / "mods/future_soldier/textures/v3"
+TAPE = T.ROOT / "art/reference/textures/west_mc_squad_tape.png"
+TAPE_BLUE = (52, 98, 214)
 HELMET_FROM = "mc_3_Body_002 (helmet).glb"
 HELMET_OFFSET = (0.0, 1.733, 0.025)   # fitted onto the full mc_3 body (median gap 6 mm)
 
@@ -238,6 +240,22 @@ def v3():
     # painted band comes out as scraps on the shoulders.
     shutil.copy(OUT / "future_soldier_atlas.png", V3 / "future_soldier_atlas.png")
     shutil.copy(OUT / "future_rifle_atlas.png", V3 / "future_rifle_atlas.png")
+    # the squad tape, right arm only: an RGBA sheet the size of the atlas,
+    # blue where the game's tape mask has tape (the arm and leg bands share
+    # these texels, so lib/skin.gd shows it on a copy of the right upper
+    # arm's triangles only). Worn edges like the game's tape: noise eats
+    # into the mask, the cloth's own light and shade shows through.
+    src = np.asarray(Image.open(OUT / "future_soldier_atlas.png").convert("RGB")).astype(np.float32) / 255.0
+    H, W = src.shape[:2]
+    tape = np.asarray(Image.open(TAPE).convert("L").resize((W, H), Image.BILINEAR)).astype(np.float32) / 255.0
+    rng = np.random.default_rng(7)
+    wear = ndimage.gaussian_filter(rng.standard_normal((H, W)).astype(np.float32), 3.0)
+    wear = (wear - wear.min()) / (wear.max() - wear.min())
+    alpha = np.clip(tape * 1.4 - (wear < 0.22) * 0.9, 0, 1)
+    rgb = _rgb(TAPE_BLUE) * np.clip(detail(lum(src), 6), 0.7, 1.3)[..., None]
+    out = np.dstack([np.clip(rgb, 0, 1), alpha])
+    Image.fromarray((out * 255).astype(np.uint8), "RGBA").save(V3 / "tape_right_arm.png")
+    print("  tape texels", int((alpha > 0.5).sum()))
     # the shared helmet: body-model coordinates, NVG mount cut off
     j, b = U.load_glb(str(T.MESHES / HELMET_FROM))
     P, N, UV, I = [], [], [], []

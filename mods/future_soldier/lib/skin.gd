@@ -35,6 +35,8 @@ var _stripped: Dictionary = {}  # source body mesh id -> its copy without helmet
 var _mine_meshes: Dictionary = {}   # ids of meshes we made
 var _look_body = null           # one_look sets: [Mesh, Skin] of that look's body, taken from a live soldier
 var _look_seek := 0.0
+var _tape_meshes: Dictionary = {}   # body mesh id -> right-arm tape overlay mesh
+var _tape_mat = null
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -92,6 +94,8 @@ func _read_json(rel: String):
 
 func _load_helmet() -> void:
 	_look_body = null
+	_tape_mat = null
+	_tape_meshes.clear()
 	_helmet_mesh = null
 	_cloud.clear()
 	_stripped.clear()
@@ -487,6 +491,16 @@ func _dress_props(m) -> void:
 			have["head"] = head
 	if head != null and is_instance_valid(head):
 		head.visible = m.get("helmet_off") != true
+	var tape = have.get("tape")
+	if tape == null or not is_instance_valid(tape):
+		tape = _make_tape(m, P)
+		if tape != null:
+			have["tape"] = tape
+	var back = have.get("back")
+	if back == null or not is_instance_valid(back):
+		back = _make_back(m, P)
+		if back != null:
+			have["back"] = back
 	var arms = have.get("arms")
 	if arms == null or not is_instance_valid(arms[0]):
 		arms = _make_armbands(m, P)
@@ -611,6 +625,143 @@ func _make_armbands(m, P: Dictionary):
 	return out if not out.is_empty() else null
 
 
+# Squad tape on the right arm only (props.tape): the game's tape bands arms
+# and legs from one set of texels, so it is switched off (tape_off) and this
+# overlay carries it instead: a copy of the body's right upper-arm
+# triangles, pushed 2.5 mm out, skinned to the same skeleton, textured with
+# tape_right_arm.png (tools/skin_auto.py: blue where the game's tape mask
+# has tape, worn, clear elsewhere).
+func _make_tape(m, P: Dictionary):
+	var D: Dictionary = P.get("tape", {})
+	if D.is_empty() or not _in_sets(D):
+		return null
+	var body = null
+	for mi in _meshes(m):
+		if mi.mesh != null and str(mi.mesh.resource_name).begins_with("mc_"):
+			body = mi
+			break
+	if body == null or body.get_parent() == null:
+		return null
+	if _tape_mat == null:
+		var t = _file_tex(_dir() + str(D.get("file", "tape_right_arm.png")))
+		if t == null:
+			return null
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = t
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = 0.5
+		mat.roughness = 0.75
+		_tape_mat = mat
+	var mesh = _tape_mesh(body.mesh, D)
+	if mesh == null:
+		return null
+	var ov := MeshInstance3D.new()
+	ov.name = "FS_Tape"
+	ov.mesh = mesh
+	ov.material_override = _tape_mat
+	body.get_parent().add_child(ov)
+	ov.transform = body.transform
+	ov.skin = body.skin
+	ov.skeleton = NodePath("..")
+	return ov
+
+
+func _tape_mesh(src: Mesh, D: Dictionary):
+	var sid := src.get_instance_id()
+	if _tape_meshes.has(sid):
+		return _tape_meshes[sid]
+	var out = null
+	var side := float(D.get("side_x", -1.0))     # soldier's right = -x (he faces +z)
+	var x0 := float(D.get("arm_x", 0.22))
+	var y0 := float(D.get("arm_y", 1.25))
+	var push := float(D.get("push", 0.0025))
+	if src is ArrayMesh and src.get_surface_count() > 0:
+		var arr: Array = src.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var keep := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			var c: Vector3 = (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
+			if c.x * side > x0 and c.y > y0:
+				keep.append(idx[t])
+				keep.append(idx[t + 1])
+				keep.append(idx[t + 2])
+		if not keep.is_empty():
+			if n != null and n.size() == v.size():
+				for k in v.size():
+					v[k] += n[k] * push
+				arr[Mesh.ARRAY_VERTEX] = v
+			arr[Mesh.ARRAY_INDEX] = keep
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, src.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			am.resource_name = "fs_tape"
+			_mine_meshes[am.get_instance_id()] = true
+			out = am
+	_tape_meshes[sid] = out
+	return out
+
+
+# Kit on the back of the plate carrier (props.back): boxes and cylinders on
+# the chest bone, body-model coordinates (back of the carrier at z -0.14).
+func _make_back(m, P: Dictionary):
+	var D: Dictionary = P.get("back", {})
+	if D.is_empty() or not _in_sets(D):
+		return null
+	var sk = _skeleton(m)
+	if sk == null:
+		return null
+	var bone := -1
+	for nm in D.get("bones", ["UpperChest", "Chest", "Spine"]):
+		bone = sk.find_bone(str(nm))
+		if bone >= 0:
+			break
+	if bone < 0:
+		return null
+	var att := BoneAttachment3D.new()
+	att.name = "FS_Back"
+	att.bone_name = sk.get_bone_name(bone)
+	sk.add_child(att)
+	var root := Node3D.new()
+	root.transform = sk.get_bone_global_rest(bone).affine_inverse()
+	att.add_child(root)
+	_build_parts(root, D.get("parts", []), null, Vector3.ZERO)
+	return att
+
+
+# boxes ("size", "rot" in degrees) and cylinders ("r", "len"; along +z, or
+# "axis": "y" / "x") from a parts list
+func _build_parts(root: Node3D, parts: Array, alt: Node3D, alt_at: Vector3) -> Array:
+	var made := []
+	for part in parts:
+		var at: Array = part.get("at", [0, 0, 0])
+		var pos := Vector3(float(at[0]), float(at[1]), float(at[2]))
+		var parent: Node3D = root
+		if alt != null and str(part.get("on", "")) == "Box":
+			var holder := Node3D.new()
+			holder.name = "FS_M250_box"
+			alt.add_child(holder)
+			made.append(holder)
+			parent = holder
+			pos -= alt_at
+		var col := str(part.get("col", "coyote"))
+		var mi: MeshInstance3D
+		if str(part.get("shape", "box")) == "cyl":
+			mi = _cyl(parent, pos, float(part.get("r", 0.01)), float(part.get("len", 0.1)), col)
+			var ax := str(part.get("axis", "z"))
+			if ax == "y":
+				mi.rotation = Vector3.ZERO
+			elif ax == "x":
+				mi.rotation = Vector3(0.0, 0.0, PI * 0.5)
+		else:
+			var sz: Array = part.get("size", [0.05, 0.05, 0.05])
+			mi = _box(parent, pos, Vector3(float(sz[0]), float(sz[1]), float(sz[2])), col)
+		if part.has("rot"):
+			var r: Array = part["rot"]
+			mi.rotation_degrees += Vector3(float(r[0]), float(r[1]), float(r[2]))
+	return made
+
+
 # The M250: the game gives our gunner its PKM (nodes PKM/Gun_steel,
 # Gun_wood, Cover_steel, Box/Box_olive, Box/Box_brass, with the Muzzle
 # marker and the tripod beside them). Those meshes are taken off every
@@ -631,26 +782,7 @@ func _make_m250(m, P: Dictionary):
 	pk.add_child(root)
 	var box = pk.get_node_or_null("Box")
 	var made := [root]
-	for part in G.get("parts", []):
-		var at: Array = part.get("at", [0, 0, 0])
-		var pos := Vector3(float(at[0]), float(at[1]), float(at[2]))
-		var parent: Node3D = root
-		if str(part.get("on", "")) == "Box" and box != null:
-			var holder := Node3D.new()
-			holder.name = "FS_M250_box"
-			box.add_child(holder)
-			made.append(holder)
-			parent = holder
-			pos -= box.position
-		var col := str(part.get("col", "coyote"))
-		var mi: MeshInstance3D
-		if str(part.get("shape", "box")) == "cyl":
-			mi = _cyl(parent, pos, float(part.get("r", 0.01)), float(part.get("len", 0.1)), col)
-		else:
-			var sz: Array = part.get("size", [0.05, 0.05, 0.05])
-			mi = _box(parent, pos, Vector3(float(sz[0]), float(sz[1]), float(sz[2])), col)
-			var r: Array = part.get("rot", [0, 0, 0])
-			mi.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
+	made.append_array(_build_parts(root, G.get("parts", []), box, box.position if box != null else Vector3.ZERO))
 	var hidden := []
 	for nm in G.get("hide", ["Gun_steel", "Gun_wood", "Cover_steel", "Box_olive", "Box_brass"]):
 		var h = pk.find_child(str(nm), true, false)

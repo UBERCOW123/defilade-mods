@@ -112,6 +112,7 @@ func _mod_init(a) -> void:
 	fc.setup(api, B.get("fire_control", {}), link, threat)
 	wall.setup(api, B.get("wallshot", {}), link, fc)
 	ov.setup(api, B.get("overlay", {}))
+	ov.link = link
 	api.add_overlay(ov)
 	shop.setup(api, B.get("squad", {}), card_script, _order, _cancel)
 	names.setup(api, B.get("names", {}))
@@ -164,6 +165,8 @@ func _mod_init(a) -> void:
 
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
+	api.register_setting("overlay_box", {"type": "choice", "label": "Overlay box style", "options": ["L corners", "Camera panel", "Box (original)"], "default": "L corners"})
+	api.register_setting("overlay_detail", {"type": "choice", "label": "Overlay detail (Original: full skeleton on everything; Sensor-graded: drawn as well as each source can see; Sensor-limited: plus range, noise and network limits)", "options": ["Sensor-graded", "Sensor-limited", "Original"], "default": "Sensor-graded"})
 	api.register_setting("friend_scope", {"type": "choice", "label": "Overlay friendlies", "options": ["Future Infantry only", "Nearby friendlies", "All friendlies"], "default": "Nearby friendlies"})
 	api.register_setting("xray_mode", {"type": "choice", "label": "X-ray silhouettes on tracked enemies", "options": ["Behind cover only", "Always", "Off"], "default": "Behind cover only"})
 	api.register_setting("wallshots", {"type": "bool", "label": "Shoot through thin walls", "default": true})
@@ -361,9 +364,12 @@ func _process(delta: float) -> void:
 	if _friend_t <= 0.0:
 		_friend_t = 0.25
 		_friends = _pick_friends()
+		ov.set_modes(str(api.get_setting("overlay_box", "L corners")), str(api.get_setting("overlay_detail", "Sensor-graded")))
 	_draw_on = show
 	if not show:
 		ov.clear()
+	else:
+		ov.tick_occlusion(api.get_camera())
 	if proof_labels != null and is_instance_valid(proof_labels):
 		proof_labels.visible = show and _is_true(api.get_setting("proof_lines", false))
 		proof_labels.live_s = link.live_s()

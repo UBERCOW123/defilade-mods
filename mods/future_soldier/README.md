@@ -252,14 +252,26 @@ trying the drone out.
 With the overlay on (**F6**), you see what the helmets see, drawn **through
 walls and cover**:
 
-- **Grey boxes** around each soldier the datalink knows about.
+- **Grey boxes** around each soldier the datalink knows about. Pick the
+  style in Settings: **L corners** (brackets on the box corners), **Camera
+  panel** (a flat outlined panel facing you) or **Box (original)**.
 - **Blue stick-figure skeletons** on friendly soldiers: your Future Soldier
   squads and, by default, other friendly troops near them.
 - **Red skeletons** on enemies with a live ping.
 - **Faint boxes with a red X** where tracked enemies went down.
-- **Faint red markers** (a square on the ground with a post) at the last
-  known position of enemies whose ping has gone stale. They fade out as the
-  track ages.
+- **Stale tracks**: with Original detail, a faint red square and post at the
+  last known position. With the sensor levels, a red ring on the ground round
+  where he can have got to: it follows his last heading and grows at running
+  speed, with a faint line back to where he was last seen.
+- Soldiers too small on screen get the box only, no skeleton.
+
+**Overlay detail** (Settings) sets how much the picture is allowed to know:
+
+| Level | What you see |
+| --- | --- |
+| Original | Every live track and friendly gets the full skeleton in real time. |
+| Sensor-graded (default) | Each track is drawn as well as its source can see it. A helmet camera gives a 14-point pose skeleton (what pose-estimation software outputs). A squad's own contact is a dimmer pose that updates 5 times a second, like a radio net, and is extrapolated in between. A drone looking down gives only a box and a movement line. Units the camera cannot see get dashed box edges and dimmer limbs. |
+| Sensor-limited | As Sensor-graded, plus the sensors' limits: a helmet camera gives a full pose only up to 60 m, torso only to 110 m, then a box, and keypoints jitter more with range. Drone tracks drift by about half a metre. Friendlies outside Future Infantry have no sensor suit, so they show as a box and movement line (blue-force position). |
 - **Orange skeletons** on enemies moving round the squad's flank, with orange
   lines showing which men have turned to deal with them.
 - **Red silhouettes** on live-tracked enemies who are hidden behind a wall or roof,
@@ -617,6 +629,8 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Datalink overlay | On | Boxes, skeletons and status line |
+| Overlay box style | L corners | L corners, camera-facing panel, or the original 3D box |
+| Overlay detail | Sensor-graded | Original, Sensor-graded or Sensor-limited (see The AR display) |
 | Overlay friendlies | Nearby friendlies | Which friendly troops get blue skeletons: Future Infantry only, nearby (60 m), or all |
 | X-ray silhouettes | Behind cover only | Red silhouettes on hidden tracked enemies: behind cover only, always, or off |
 | Shoot through thin walls | On | Through-cover fire at tracked enemies |

@@ -465,6 +465,12 @@ func _meshes(n) -> Array:
 # numbers tools/skin_tiles.py measures), per look (1-5) because the five
 # helmets differ. The suppressor is a child of the rifle mesh, in the rifle
 # model's own coordinates (+z to the muzzle).
+# a prop with its own "sets" list shows only in those; without one, in all
+# the sets props.sets names
+func _in_sets(d: Dictionary) -> bool:
+	return not d.has("sets") or (d["sets"] as Array).has(_set)
+
+
 func _props_on() -> bool:
 	var P: Dictionary = B.get("props", {})
 	return (P.get("sets", []) as Array).has(_set)
@@ -486,6 +492,13 @@ func _dress_props(m) -> void:
 		arms = _make_armbands(m, P)
 		if arms != null:
 			have["arms"] = arms
+	var gun = have.get("m250")
+	if gun == null or not is_instance_valid(gun[0]):
+		gun = _make_m250(m, P)
+		if gun != null:
+			have["m250"] = gun
+	elif gun != null:
+		_hide_stock(gun)
 	var sup = have.get("sup")
 	if sup == null or not is_instance_valid(sup) or not sup.get_parent().is_visible_in_tree():
 		if sup != null and is_instance_valid(sup):
@@ -508,7 +521,7 @@ func _skeleton(n):
 
 func _make_head(m, P: Dictionary):
 	var H: Dictionary = P.get("head", {})
-	if H.is_empty():
+	if H.is_empty() or not _in_sets(H):
 		return null
 	var sk = _skeleton(m)
 	if sk == null:
@@ -598,9 +611,65 @@ func _make_armbands(m, P: Dictionary):
 	return out if not out.is_empty() else null
 
 
+# The M250: the game gives our gunner its PKM (nodes PKM/Gun_steel,
+# Gun_wood, Cover_steel, Box/Box_olive, Box/Box_brass, with the Muzzle
+# marker and the tripod beside them). Those meshes are taken off every
+# camera (layers 0, so the game showing or hiding them changes nothing) and
+# a stand-in built from boxes and cylinders (props.m250.parts, in the PKM
+# node's own coordinates: +z to the muzzle at 0.841, bore height 0.065) is
+# hung in the same node, so it aims, recoils and is put away with the gun.
+# A part with "on": "Box" hangs in the game's Box node and moves with it.
+func _make_m250(m, P: Dictionary):
+	var G: Dictionary = P.get("m250", {})
+	if G.is_empty() or not _in_sets(G):
+		return null
+	var pk = m.find_child(str(G.get("node", "PKM")), true, false)
+	if pk == null or not (pk is Node3D):
+		return null
+	var root := Node3D.new()
+	root.name = "FS_M250"
+	pk.add_child(root)
+	var box = pk.get_node_or_null("Box")
+	var made := [root]
+	for part in G.get("parts", []):
+		var at: Array = part.get("at", [0, 0, 0])
+		var pos := Vector3(float(at[0]), float(at[1]), float(at[2]))
+		var parent: Node3D = root
+		if str(part.get("on", "")) == "Box" and box != null:
+			var holder := Node3D.new()
+			holder.name = "FS_M250_box"
+			box.add_child(holder)
+			made.append(holder)
+			parent = holder
+			pos -= box.position
+		var col := str(part.get("col", "coyote"))
+		var mi: MeshInstance3D
+		if str(part.get("shape", "box")) == "cyl":
+			mi = _cyl(parent, pos, float(part.get("r", 0.01)), float(part.get("len", 0.1)), col)
+		else:
+			var sz: Array = part.get("size", [0.05, 0.05, 0.05])
+			mi = _box(parent, pos, Vector3(float(sz[0]), float(sz[1]), float(sz[2])), col)
+			var r: Array = part.get("rot", [0, 0, 0])
+			mi.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
+	var hidden := []
+	for nm in G.get("hide", ["Gun_steel", "Gun_wood", "Cover_steel", "Box_olive", "Box_brass"]):
+		var h = pk.find_child(str(nm), true, false)
+		if h is VisualInstance3D:
+			hidden.append([h, h.layers])
+	var gun := [root, hidden, made]
+	_hide_stock(gun)
+	return gun
+
+
+func _hide_stock(gun: Array) -> void:
+	for e in gun[1]:
+		if is_instance_valid(e[0]):
+			e[0].layers = 0
+
+
 func _make_suppressor(m, P: Dictionary):
 	var S: Dictionary = P.get("suppressor", {})
-	if S.is_empty():
+	if S.is_empty() or not _in_sets(S):
 		return null
 	for mi in _meshes(m):
 		if mi.mesh == null or not mi.is_visible_in_tree():
@@ -660,7 +729,14 @@ func _drop_props() -> void:
 	for id in _props:
 		for k in _props[id]:
 			var n = _props[id][k]
-			if n is Array:
+			if k == "m250":
+				for e in n[1]:
+					if is_instance_valid(e[0]):
+						e[0].layers = e[1]
+				for e in n[2]:
+					if is_instance_valid(e):
+						e.queue_free()
+			elif n is Array:
 				for e in n:
 					if e != null and is_instance_valid(e):
 						e.queue_free()

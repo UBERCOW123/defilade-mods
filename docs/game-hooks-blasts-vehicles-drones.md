@@ -206,3 +206,74 @@ Constants: `AGAIN_EVERY` = 1.5, `AT_HIM` = 0.8, `CRACK_R` = 6.0, `DOUBT` = 10.0,
 - `drone_seen` / `drone_state` events and per-second drone state (team, state, flying, battery, jammed, contacts, operator).
 - Per-second vehicles: team, kind, hp, dead, helicopter, position, `seen_t` for both sides.
 - `objects.json`: every field of the first grenade, drone and vehicle seen.
+
+## Helicopters, rockets and the camera (air probe, 2026-12-08)
+
+From `mods/probe/out/air_2026-12-08T15-26-44` (zoom) and `..._15-26-58`
+(Apache firing rockets). Probe: ScrollLock (`mods/probe/lib/air_probe.gd`).
+
+### Camera: why high fliers vanish on zoom
+- `CamPivot` camera: **near = 8 m**, fov 75, far 210–415 m (far shrinks as
+  you zoom in), cull mask 655359.
+- Zoomed fully in, the camera is still **~61 m** above the ground (zoomed out
+  ~121 m), looking down at about 35°.
+- So anything flying at ~50 m or above ends up level with the camera, or
+  behind or inside its near plane, when you zoom in. The Thunder at 60 m did
+  exactly that (depth went 11 → −3 m). The Apache cruises at 19 m
+  (`CRUISE_ALT`) and never does. Keep mod aircraft at ≤ ~35 m.
+
+### `helicopter.gd` (the `vehicle.heli` object)
+- Script paths it names: `HELLFIRE_PATH` = `res://scripts/weapons/hellfire.gd`,
+  `AIRFRAME_PATH` = `res://scripts/vehicles/heli_airframe.gd`,
+  `DOOR_GUN_PATH` = `res://scripts/vehicles/door_gun.gd`.
+- Hellfire: `HF_MIN` 45 m, `HF_MAX` 235 m, `HF_STANDOFF` 165 m, `HF_ARC`
+  0.349 rad, `HF_GAP` 2.4 s, `HF_LAY` 0.9 s. Fired only at hulls
+  (`target_hull`); `_tick_hellfire(delta)`, `_sight_clear(v)`, `next_rail()`,
+  `_fire_hellfire(v, d)`; state `hellfires` / `hellfires_max` (8),
+  `hellfires_fired`, `_hf_live`, `_hf_t`, `_hf_lay`.
+  Rails are the model's `Hellfire0..7` MeshInstance3Ds (meshes in
+  `res://Assets/Helicopter/apache/apache.gltf`), hidden as they fire.
+- Rockets: `ROCKETS` 16 per pass, `rockets_max` 38, `ROCKET_MIN` 26 m,
+  `ROCKET_MAX` 145 m, `RIPPLE` 0.115 s, `ROCKET_SPREAD` 0.034; pods
+  `Model/PodL|PodR` with `Tube0..18`; `_tick_rockets`, `_begin_burst(at, d)`,
+  `_fire_rocket()`.
+- Cannon: `CANNON_RANGE` 96 m, burst 6, rate 0.24 s.
+- Orders: `order_to(at)`, `attack(who)`, `can_attack(who)`, `stop()`,
+  `land(at)`, `airborne()`; threats: `missile_warning(m)`, `fire_flares()`.
+- `vehicle.launcher` is null on the Apache (that slot is for ground launchers).
+
+### `heli_rocket.gd` (Hydra-style rocket, a Node3D child of Main)
+- `launch(g, by, in_team, from, dir, expect)`. Unguided: `SPEED` 82 →
+  `MAX_SPEED` 168 m/s (`ACCEL` 145), `GRAVITY` 1.9, `MAX_LIFE` 6 s,
+  `ARMOUR` 52, plus blast factors `BLAST_F` / `DAMAGE_F` / `LETHAL_F`.
+- Built from shared meshes (dark body 0.55 m, glowing flame sphere,
+  OmniLight), with a smoke trail via `_lay_trail`.
+
+### Air defence and flares (`manpads_gunner.gd`, `sam_missile.gd`, `heli_flares.gd`)
+- `manpads_gunner.gd`: `REACH` 160 m (190 before a patch), `MIN_RANGE` 26 m,
+  `MISSILES` 2, `AIM` 2.4 s to lock (`AIM_FIRE` 1.95), `PAIR_GAP` 2.2 s,
+  `REST` 2.5 s, `LOOK_EVERY` 0.6 s, `ROOF_BONUS` 1.3.
+- `sam_missile.gd` `launch(g, by, in_team, t, from, dir, at, tracker)`; SPEC 0
+  is the MANPADS (9M336): eject 22 m/s for 0.24 s, boost 90 m/s² for 0.85 s,
+  sustain 14.5 m/s² for 2.4 s, `v_max` 96, drag 0.0016, nav 4.0 (proportional
+  navigation), `g_lim` 16, seeker `fov` 0.6632 rad and `reach` 190 m,
+  `seduce` 0.33, fuse 4 m, lethal 2.4 m, damage 0.72 (fraction of the
+  aircraft's hp), crit 0.22 × `CRIT_K` 1.55, life 8 s. `FLARE_FUSE` 3.2 m.
+  End reasons: NONE, HIT, NEAR, FLARE, LOST, GROUND, SELF. `_offer_flares()`
+  gives each flare in the seeker cone one seduction roll. SPEC 1 is the KUB
+  (3M9).
+- `heli_flares.gd` `fire(g, hind, s)`, `hottest(eye, look, fov, reach)`:
+  `COUNT` 8, `GAP` 0.085 s, `EJECT` (0.78, -0.52, 0.34) in the aircraft
+  frame, `EJECT_V` 18, `EJECT_SPREAD` 0.22, `DRAG` 0.85, `GRAV` 9.81,
+  `TERMINAL` 12, `BURN` 4.2 s, `HEAT` 6.0.
+- `helicopter.gd`: `FLARE_SALVOS` 2, `FLARE_TTG` 1.7 s; `missile_warning(m)`
+  fires a salvo when the missile's time to go falls under that. Evasion is
+  `air_evade.gd` (NONE, JINK, BREAK, MASK, OUT).
+- The future_soldier Thunder copies all of this in its own scripts
+  (`lib/thunder_incoming.gd`, `lib/thunder_flares.gd`): the game's missile
+  and flares read helicopter state, so they can't be pointed at a mod aircraft.
+
+### Still to capture
+- `hellfire.gd` methods (the launch signature): no Hellfire was fired during
+  the recording. The probe now loads every script another script names by
+  path, so any air dump will include it.

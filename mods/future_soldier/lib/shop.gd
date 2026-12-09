@@ -48,8 +48,9 @@ func tick(g, state: Dictionary) -> void:
 		if card == null:
 			return
 	var show := int(sb.get("_category")) == int(C.get("category", CAT_INFANTRY))
-	var node = holder if holder != null and is_instance_valid(holder) else card
-	node.visible = show
+	card.visible = show
+	if holder != null and is_instance_valid(holder):
+		holder.visible = show
 	if show:
 		card.set_mod_text(bool(state.get("mod_text", false)))
 		card.set_state(int(state["price"]), bool(state["affordable"]), str(state["locked"]),
@@ -58,7 +59,9 @@ func tick(g, state: Dictionary) -> void:
 
 
 func release() -> void:
-	if holder != null and is_instance_valid(holder):
+	# a row can be shared by several cards (lib/native/buy.gd): free it with
+	# its last card
+	if holder != null and is_instance_valid(holder) and holder.get_child_count() <= 1:
 		holder.queue_free()
 	elif card != null and is_instance_valid(card):
 		card.queue_free()
@@ -107,9 +110,14 @@ func _make(sb, grid) -> void:
 		_look_logged = true
 		api.log_info("future_soldier: buy card drawn by %s" % ("the game's card look" if card.uses_game_look() else "the mod (game look not found)"))
 	var parent = grid.get_parent()
-	if parent is Container and not (parent is ScrollContainer):
+	var row_name := str(C.get("row_name", "FutureInfantryRow"))
+	var shared = parent.get_node_or_null(NodePath(row_name)) if parent != null else null
+	if shared is GridContainer and not shared.is_queued_for_deletion():
+		holder = shared   # another card's row for this tab (lib/native/buy.gd)
+		holder.add_child(card)
+	elif parent is Container and not (parent is ScrollContainer):
 		holder = GridContainer.new()
-		holder.name = str(C.get("row_name", "FutureInfantryRow"))
+		holder.name = row_name
 		var cols = grid.get("columns")
 		holder.columns = maxi(1, cols) if typeof(cols) == TYPE_INT else 2
 		holder.add_theme_constant_override("h_separation", grid.get_theme_constant("h_separation"))

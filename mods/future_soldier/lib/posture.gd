@@ -35,6 +35,16 @@ extends RefCounted
 #              v0.11 AUTO kept posting men 70 m+ from the enemy during an
 #              assault, pulling them back out of it
 #
+#   INTEL      (v0.13) spot reports from the other squads (lib/datalink.gd):
+#              an occupied building / trench / post marks down posts its
+#              windows or parapet see (report_k) and screens crossings under
+#              it; a vehicle bearing marks down posts in that sector without
+#              hard cover towards it (veh_k). During an assault the base of
+#              fire takes posts that see an occupied structure on the way,
+#              and without a game play running the assault element clears it
+#              first (clear_*): it goes in, and rejoins the order once the
+#              datalink calls it clear.
+#
 # A man keeps his post for at least hold_s and only moves for a post that is
 # clearly better (better_by); v0.10 re-scored random point samples every
 # second and men in garrison ran back and forth.
@@ -69,6 +79,9 @@ var _man_unit: Dictionary = {}  # man id -> squad key he was last in (settings f
 var _base_at: Dictionary = {}
 var _unit_men: Dictionary = {}  # squad key -> its men this pass   # squad key -> base-of-fire anchor during an assault order
 var _warned := {}
+var _intel: Dictionary = {}     # squad key -> this pass's report / bearing threats
+var _intel_all: Array = []      # the squad being worked on's intel (for the smoke check)
+var _clearing: Dictionary = {}  # squad key -> {"key": report key, "men": [ids]}
 
 
 var types = null   # lib/types.gd, set by main
@@ -88,6 +101,8 @@ func reset() -> void:
 	_cool.clear()
 	_house.clear()
 	_base_at.clear()
+	_intel.clear()
+	_clearing.clear()
 	status.clear()
 	picked.clear()
 
@@ -178,18 +193,21 @@ func _unit_pass(k: int, men: Array, cover, space) -> void:
 	var sw: Dictionary = unit(k)
 	var sq = _squad_of(men)
 	var order_at := _order_spot(sq)
+	_intel[k] = _intel_near(_centroid(men), float(B.get("threat_radius_m", 220.0)))
+	_intel_all = _intel[k]
 	if _assaulting(sq):
 		_cmd_seen[k] = order_at   # the play's own MOVE/HOLD steps are not new player orders
 		_assault(k, sq, men, cover, space, _threats(_centroid(men), float(B.get("threat_radius_m", 220.0))), sw)
 		return
 	_base_at.erase(k)
+	_end_clear(k, "no assault")
 	if _player_moved(k, order_at):
 		_release_unit(k, "new order")
 		if bool(sw["smoke"]) and order_at != Vector3.INF:
 			_smoke_if_exposed(k, sq, _centroid(men), order_at, space)
 	var threats := _threats(_centroid(men), float(B.get("threat_radius_m", 220.0)))
 	if threats.is_empty():
-		status[k] = "no contacts"
+		status[k] = "no contacts" if _intel[k].is_empty() else "reports only (%d)" % _intel[k].size()
 		picked[k] = {}
 		return
 	var anchor: Vector3 = order_at if order_at != Vector3.INF else _centroid(men)
@@ -212,7 +230,7 @@ func _unit_pass(k: int, men: Array, cover, space) -> void:
 			rest.append(m)
 	var parts := []
 	if bool(want.get("overwatch", false)):
-		var high := _score_points(_candidates(cover, anchor, leash, men, true), threats, space, "overwatch")
+		var high := _score_points(_candidates(cover, anchor, leash, men, true), threats, space, "overwatch", _intel.get(k, []))
 		if not high.is_empty():
 			_assign(k, sq, gun, high, "overwatch", space, threats)
 			parts.append("overwatch")
@@ -220,7 +238,7 @@ func _unit_pass(k: int, men: Array, cover, space) -> void:
 			rest = men
 	if bool(want.get("standoff", false)):
 		var who: Array = rest if bool(want.get("overwatch", false)) else men
-		var far := _score_points(_candidates(cover, anchor, leash, men, false), threats, space, "standoff")
+		var far := _score_points(_candidates(cover, anchor, leash, men, false), threats, space, "standoff", _intel.get(k, []))
 		_assign(k, sq, who, far, "standoff", space, threats)
 		parts.append("standoff")
 	var label := " + ".join(PackedStringArray(parts)) if not parts.is_empty() else "game AI"
@@ -315,9 +333,84 @@ func _candidates(cover, anchor: Vector3, leash: float, men: Array, high_only: bo
 	return out.slice(0, cap + _posts.size())
 
 
+# Spot reports near c as threats: {"rep": report, "p": its ground centre}
+# and vehicle bearings {"bear": bearing}. Never shot at, never "seen":
+# they only mark ground down (or, for a base of fire, up).
+func _intel_near(c: Vector3, r: float) -> Array:
+	var out := []
+	if link == null or not link.has_method("report_list"):
+		return out
+	for rp in link.report_list():
+		var box: AABB = rp["box"]
+		var g := Vector3(rp["c"].x, box.position.y, rp["c"].z)
+		if g.distance_to(c) <= r + box.size.length() * 0.5:
+			out.append({"rep": rp, "p": g})
+	for vb in link.vehicle_bearings():
+		if (vb["from"] as Vector3).distance_to(c) <= r:
+			out.append({"bear": vb, "p": vb["from"]})
+	return out
+
+
+# Where a report's men would look from towards "to": the face of the
+# building nearest it (ground floor, and the upper floor of a tall one), a
+# trench's parapet, a post's loophole. Just outside the wall, so the ray
+# tests the ground between and not the wall itself.
+func _rep_eyes(rp: Dictionary, to: Vector3) -> Array:
+	var box: AABB = rp["box"]
+	var y0: float = box.position.y
+	match str(rp["kind"]):
+		"t":
+			return [Vector3(clampf(to.x, box.position.x, box.end.x), y0 + 2.4, clampf(to.z, box.position.z, box.end.z))]
+		"p":
+			var c: Vector3 = rp["c"]
+			return [Vector3(c.x, y0 + 2.0, c.z) + Vector3(to.x - c.x, 0.0, to.z - c.z).normalized() * 1.5]
+	var f := Vector3(clampf(to.x, box.position.x, box.end.x), 0.0, clampf(to.z, box.position.z, box.end.z))
+	var out_dir := Vector3(to.x - f.x, 0.0, to.z - f.z)
+	if out_dir.length() < 0.01:
+		return []   # the post is inside it
+	f += out_dir.normalized() * 0.4
+	var eyes := [Vector3(f.x, y0 + 1.6, f.z)]
+	if box.size.y > 5.0:
+		eyes.append(Vector3(f.x, y0 + 4.6, f.z))
+	return eyes
+
+
+# 0..1: how exposed a post at "pos" is to an intel threat (a report's
+# windows or a vehicle's bearing sector).
+func _intel_exposure(t: Dictionary, pos: Vector3, pt, space) -> float:
+	var eye := pos + EYE
+	if t.has("rep"):
+		var rp: Dictionary = t["rep"]
+		var reach := float(B.get("reach_m", 150.0))
+		for e in _rep_eyes(rp, pos):
+			var d: float = e.distance_to(eye)
+			if d > reach:
+				continue
+			if _clear(space, e, eye):
+				return clampf(1.2 - d / reach, 0.2, 1.0)
+		return 0.0
+	var vb: Dictionary = t["bear"]
+	var from: Vector3 = vb["from"]
+	var dir: Vector3 = vb["dir"]
+	var rel := Vector3(pos.x - from.x, 0.0, pos.z - from.z)
+	var along := rel.dot(dir)
+	if along < -float(B.get("veh_behind_m", 20.0)):
+		return 0.0
+	var side := (rel - dir * along).length()
+	var half := tan(deg_to_rad(float(B.get("veh_wedge_deg", 10.0)))) * maxf(0.0, along) + float(B.get("veh_wedge_m", 12.0))
+	if side > half:
+		return 0.0
+	var prot := 0.0
+	if pt != null and pt.has_method("protection_from"):
+		prot = clampf(float(pt.protection_from(pos + dir * 80.0)), 0.0, 1.0)
+	return 1.0 - prot
+
+
 # Each point: how many known enemies it sees inside our reach and outside
-# theirs, how high it is, how well it is covered from them.
-func _score_points(pts: Array, threats: Array, space, why: String) -> Array:
+# theirs, how high it is, how well it is covered from them; marked down by
+# the windows of occupied structures and vehicle sectors that see it
+# (a base of fire scores a structure in the assault's way as a target instead).
+func _score_points(pts: Array, threats: Array, space, why: String, intel: Array = []) -> Array:
 	var lo := float(B.get("standoff_m", 70.0))
 	var reach := float(B.get("reach_m", 150.0))
 	var too_close := float(B.get("too_close_m", 35.0))
@@ -341,12 +434,28 @@ func _score_points(pts: Array, threats: Array, space, why: String) -> Array:
 			sees += (1.0 if d >= lo else 0.55) * w
 			if pt != null and pt.has_method("protection_from"):
 				prot += clampf(float(pt.protection_from(t["p"])), 0.0, 1.0)
+		var bad := 0.0
+		for t in intel:
+			var x := _intel_exposure(t, c["pos"], pt, space)
+			if x <= 0.0:
+				continue
+			if why == "base" and t.has("rep") and bool(t.get("block", false)):
+				sees += float(B.get("report_base_w", 0.8)) * x
+			elif t.has("rep"):
+				var cov := 0.0
+				if pt != null and pt.has_method("protection_from"):
+					cov = clampf(float(pt.protection_from(t["p"])), 0.0, 1.0)
+				bad += float(B.get("report_k", 1.2)) * x * (1.0 - 0.6 * cov)
+				if c["pos"].distance_to(t["p"]) < float(B.get("report_close_m", 25.0)):
+					bad += float(B.get("close_k", 1.5))
+			else:
+				bad += float(B.get("veh_k", 1.0)) * x
 		if sees <= 0.0:
 			continue
 		if why == "standoff" and dmin < lo:
 			continue
-		var h := clampf((c["pos"].y - threats[0]["p"].y) / 10.0, 0.0, 1.0)
-		var s := sees + float(B.get("height_k", 1.5)) * h + float(B.get("cover_k", 0.6)) * prot / sees - float(B.get("close_k", 1.5)) * near
+		var h := clampf((c["pos"].y - (threats[0]["p"].y if not threats.is_empty() else c["pos"].y)) / 10.0, 0.0, 1.0)
+		var s := sees + float(B.get("height_k", 1.5)) * h + float(B.get("cover_k", 0.6)) * prot / sees - float(B.get("close_k", 1.5)) * near - bad
 		out.append({"pt": pt, "pos": c["pos"], "s": s, "sees": sees, "high": c["high"]})
 	out.sort_custom(func(a, b): return a["s"] > b["s"])
 	return out
@@ -405,7 +514,7 @@ func _score_here(pos: Vector3, scored: Array) -> float:
 # Picks a building (cluster of window/upper posts) and keeps it for
 # building_keep_s; false when there is no building with a view.
 func _garrison(k: int, men: Array, sq, cover, space, threats: Array, anchor: Vector3, leash: float) -> bool:
-	var scored := _score_points(_candidates(cover, anchor, leash * 1.4, men, true), threats, space, "garrison")
+	var scored := _score_points(_candidates(cover, anchor, leash * 1.4, men, true), threats, space, "garrison", _intel.get(k, []))
 	if scored.is_empty():
 		status[k] = "garrison: no building with a view"
 		return false
@@ -503,6 +612,20 @@ func _run_queue() -> void:
 	_queued = keep
 
 
+# Share of sample points on the straight route that an occupied
+# structure's windows see.
+func _exposed_route_rep(a: Vector3, b: Vector3, rp: Dictionary, space) -> float:
+	var n := 5
+	var seen := 0
+	for i in range(1, n + 1):
+		var p: Vector3 = a.lerp(b, float(i) / float(n + 1)) + CHEST
+		for e in _rep_eyes(rp, p):
+			if _clear(space, e, p):
+				seen += 1
+				break
+	return float(seen) / float(n)
+
+
 # Share of sample points on the straight route that a known enemy sees.
 func _exposed_route(a: Vector3, b: Vector3, threats: Array, space) -> float:
 	var n := 5
@@ -529,6 +652,10 @@ func _smoke_needed(men: Array, a: Vector3, b: Vector3, threats: Array, space) ->
 	var under_fire := pinned * 2 >= maxi(1, men.size()) or (men.size() == 1 and pinned == 1)
 	var near := []
 	var reach := []
+	for t in _intel_all:
+		if t.has("rep") and minf(t["p"].distance_to(a), t["p"].distance_to(b)) <= close:
+			if _exposed_route_rep(a, b, t["rep"], space) >= float(B.get("smoke_exposed", 0.35)):
+				return true
 	for t in threats:
 		if not bool(t.get("live", true)):
 			continue
@@ -588,6 +715,13 @@ func _check_posts() -> void:
 		if not bool(p["arrived"]) and m.global_position.distance_to(p["pos"]) < 2.0:
 			p["arrived"] = true
 			p["seen_t"] = _t
+		if str(p["why"]) == "clear":
+			if _t - float(p["since"]) > float(B.get("clear_give_up_s", 60.0)):
+				_release(id, "clear timeout")
+				var cbr = m.get_node_or_null("Brain")
+				if cbr != null and cbr.has_method("clear_order"):
+					cbr.clear_order(true)
+			continue
 		if bool(p["arrived"]) and _blind_post(m, p):
 			_release(id, "blind")
 			_cool[id] = _t + float(B.get("blind_cool_s", 10.0))
@@ -636,6 +770,7 @@ func _release(id: int, _why: String) -> void:
 
 
 func _release_unit(k: int, why: String) -> void:
+	_clearing.erase(k)
 	for id in _posts.keys():
 		if int(_posts[id]["unit"]) == k:
 			_release(id, why)
@@ -643,6 +778,7 @@ func _release_unit(k: int, why: String) -> void:
 
 # Panel switched postures: let the game's squad AI have the men back.
 func drop_unit(k: int) -> void:
+	_clearing.erase(k)
 	_house.erase(k)
 	picked.erase(k)
 	_auto_t.erase(k)
@@ -696,7 +832,14 @@ func play_of(sq):
 func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictionary) -> void:
 	picked[k] = {"why": "assault order"} if bool(sw["auto"]) else {}
 	var play = play_of(sq)
+	var block = _blocking_report(k, sq, men, threats)
+	var ahead := ""
+	if block != null:
+		ahead = "  occupied %s ahead" % _kind_name(str(block["rep"]["kind"]))
+		if bool(sw["smoke"]) and _centroid(men).distance_to(block["p"]) <= float(B.get("smoke_far_m", 110.0)):
+			_screen(k, sq, block["p"])
 	if play != null:
+		_end_clear(k, "play")
 		# A game play has its own elements, base of fire (its guns go to the
 		# base), smoke and rushes: posture lets go of every man and stays out
 		for m in men:
@@ -710,9 +853,9 @@ func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictiona
 		_base_at.erase(k)
 		var what := str(play.play_name()) if play.has_method("play_name") else "assault"
 		var ph := str(play.phase_name()) if play.has_method("phase_name") else ""
-		status[k] = "%s%s%s" % ["AUTO: " if bool(sw["auto"]) else "", what.to_lower(), ("  " + ph.to_lower()) if ph != "" and ph != "--" else ""]
+		status[k] = "%s%s%s%s" % ["AUTO: " if bool(sw["auto"]) else "", what.to_lower(), ("  " + ph.to_lower()) if ph != "" and ph != "--" else "", ahead]
 		return
-	var base_on: bool = (bool(sw["auto"]) or bool(sw["overwatch"])) and bool(B.get("base_of_fire", true)) and not threats.is_empty()
+	var base_on: bool = (bool(sw["auto"]) or bool(sw["overwatch"])) and bool(B.get("base_of_fire", true)) and (not threats.is_empty() or block != null)
 	var gun := []
 	var go := []
 	for m in men:
@@ -720,9 +863,22 @@ func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictiona
 			gun.append(m)
 		else:
 			go.append(m)
+	# Clear before push: with no game play running, an occupied structure in
+	# the assault's way is cleared first. The assault element goes into it,
+	# the base of fire watches it, and once the datalink calls it clear the
+	# men rejoin the game's order.
+	var clearing := {}
+	if block != null and bool(B.get("clear_first", true)) and not go.is_empty():
+		_start_clear(k, sq, go, block)
+		for id in _clearing[k]["men"]:
+			clearing[id] = true
+	else:
+		_end_clear(k, "cleared" if _clearing.has(k) else "")
 	# the assault element follows the game's order: our posts let go of them
 	for m in go:
 		var id: int = m.get_instance_id()
+		if clearing.has(id):
+			continue
 		if _posts.has(id):
 			_release(id, "assault")
 			var br = m.get_node_or_null("Brain")
@@ -731,7 +887,7 @@ func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictiona
 				stats["orders_cleared"] += 1
 	if gun.is_empty() or go.is_empty():
 		_base_at.erase(k)
-		status[k] = "%sassault (game order)" % ["AUTO: " if bool(sw["auto"]) else ""]
+		status[k] = "%sassault (game order)%s" % ["AUTO: " if bool(sw["auto"]) else "", "  clearing" + ahead.trim_prefix("  occupied") if not clearing.is_empty() else ahead]
 		return
 	var gc := _centroid(gun)
 	var ac := _centroid(go)
@@ -742,14 +898,20 @@ func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictiona
 	if ac.distance_to(anchor) > follow:
 		anchor = anchor.lerp(ac, 0.5)   # bound the base up behind the assault
 	_base_at[k] = anchor
-	var pts := _score_points(_candidates(cover, anchor, float(B.get("base_leash_m", 35.0)), gun, false), threats, space, "base")
+	var intel: Array = _intel.get(k, [])
+	if block != null:
+		block["block"] = true
+	var pts := _score_points(_candidates(cover, anchor, float(B.get("base_leash_m", 35.0)), gun, false), threats, space, "base", intel)
 	# the base must not shoot through its own assault: drop posts whose line to
 	# the enemy passes within mask_m of our assaulting men
 	var safe := []
 	var mask := float(B.get("base_mask_m", 4.0))
 	for c in pts:
 		var ok := true
-		for t in threats.slice(0, 3):
+		var aims: Array = threats.slice(0, 3)
+		if block != null:
+			aims.append(block)
+		for t in aims:
 			for a in go:
 				var seg := Geometry3D.get_closest_point_to_segment(a.global_position, c["pos"], t["p"])
 				if seg.distance_to(a.global_position) < mask:
@@ -760,7 +922,100 @@ func _assault(k: int, sq, men: Array, cover, space, threats: Array, sw: Dictiona
 		if ok:
 			safe.append(c)
 	_assign(k, sq, gun, safe, "base", space, threats)
-	status[k] = "%sassault  base of fire %d/%d" % ["AUTO: " if bool(sw["auto"]) else "", post_count(k), gun.size()]
+	status[k] = "%sassault  base of fire %d/%d%s" % ["AUTO: " if bool(sw["auto"]) else "", post_count(k), gun.size(),
+		("  clearing" + ahead.trim_prefix("  occupied")) if not clearing.is_empty() else ahead]
+
+
+# The occupied structure (an intel threat from _intel) the assault would pass
+# within clear_path_m of on its way to the objective, nearest first; null if
+# none. Objective: the squad's order spot, else the known enemy.
+func _blocking_report(k: int, sq, men: Array, threats: Array):
+	var a := _centroid(men)
+	var b := Vector3.INF
+	var at = sq.get("cmd_at") if sq != null else null
+	if typeof(at) == TYPE_VECTOR3 and (at as Vector3).is_finite():
+		b = at
+	elif not threats.is_empty():
+		b = _centroid_p(threats)
+	if b == Vector3.INF:
+		return null
+	var path := float(B.get("clear_path_m", 40.0))
+	var reach := float(B.get("clear_reach_m", 160.0))
+	var best = null
+	var bd := INF
+	for t in _intel.get(k, []):
+		if not t.has("rep"):
+			continue
+		var p: Vector3 = t["p"]
+		var box: AABB = t["rep"]["box"]
+		var d0 := a.distance_to(p)
+		if d0 > reach:
+			continue
+		var q := Geometry3D.get_closest_point_to_segment(p, a, b)
+		var off := Vector2(q.x - p.x, q.z - p.z).length() - 0.5 * Vector2(box.size.x, box.size.z).length()
+		if off > path:
+			continue
+		# behind us (we are past it, or it is beyond the objective): not in the way
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var ap := Vector2(p.x - a.x, p.z - a.z)
+		if ab.length() > 0.1 and ap.dot(ab) / ab.length() < -8.0:
+			continue
+		if d0 < bd:
+			bd = d0
+			best = t
+	return best
+
+
+func _kind_name(kind: String) -> String:
+	match kind:
+		"b": return "building"
+		"t": return "trench"
+	return "position"
+
+
+# Sends the assault element into the structure (once per structure).
+func _start_clear(k: int, _sq, go: Array, block: Dictionary) -> void:
+	var rp: Dictionary = block["rep"]
+	var cur = _clearing.get(k)
+	if cur != null and str(cur["key"]) == str(rp["key"]):
+		return
+	_end_clear(k, "switched")
+	var box: AABB = rp["box"]
+	var c: Vector3 = rp["c"]
+	var into := Vector3(c.x, box.position.y + 0.5, c.z)
+	if str(rp["kind"]) == "t":
+		into.y = box.position.y + 1.6   # trench box sits under the ground
+	var ids := []
+	for m in go:
+		var id: int = m.get_instance_id()
+		ids.append(id)
+		if _posts.has(id):
+			_release(id, "clear")
+		_posts[id] = {"m": m, "pos": into, "pt": null, "why": "clear", "since": _t, "arrived": false, "unit": k}
+		_order(m, into, null)
+	_clearing[k] = {"key": str(rp["key"]), "men": ids}
+	stats["clears"] = int(stats.get("clears", 0)) + 1
+
+
+# The structure is clear (or the order changed): the clearing men go back to
+# the game's order.
+func _end_clear(k: int, why: String) -> void:
+	var cur = _clearing.get(k)
+	if cur == null:
+		return
+	_clearing.erase(k)
+	if why == "cleared":
+		stats["cleared"] = int(stats.get("cleared", 0)) + 1
+	for id in cur["men"]:
+		var p = _posts.get(id)
+		if p == null or str(p["why"]) != "clear":
+			continue
+		var m = p["m"]
+		_release(id, why)
+		var br = m.get_node_or_null("Brain") if is_instance_valid(m) else null
+		if br != null and br.has_method("clear_order"):
+			br.clear_order(true)
+			stats["orders_cleared"] += 1
 
 
 func _player_moved(k: int, at: Vector3) -> bool:

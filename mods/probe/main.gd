@@ -7,8 +7,13 @@ extends Node
 #   auto  : a fight recording starts by itself on the first live datalink
 #           contact: every Future Infantry man plus every enemy on the
 #           datalink, until 20 s without contact (lib/fight_rec.gd).
+#   ScrLk : air probe: Apaches (heli, launcher, Hellfires), camera and render
+#           settings, the Thunder UAV; records 25 s while you zoom (lib/air_probe.gd)
 #   PgDn  : start/stop the same recording by hand (with no Future Infantry
 #           on the map: the selected squad and every enemy near it).
+#   Pause : UI probe: the unit card, roster tiles, world marks, buy menu and
+#           unit icons, plus guarded experiments driving the game's own
+#           painters with mod data (lib/ui_probe.gd; docs/probe-ui-howto.md)
 #
 # v0.2: data-only by default and spread across frames. Visual export is an
 # opt-in setting and only exports each soldier's OWN model subtree once per
@@ -44,19 +49,29 @@ var _rec_frames := []
 var _rec_dir := ""
 var _fight = null
 var _auto_t := 2.0
+var _air = null
+var _ui = null
 
 
 func _mod_init(a) -> void:
 	api = a
+	_check_all_libs()
 	api.register_hotkey("probe_run", KEY_HOME, "Probe: full dump", _start_probe)
 	api.register_hotkey("probe_record", KEY_END, "Probe: record soldier behaviour 30 s", _start_record)
 	api.register_hotkey("probe_fight", KEY_PAGEDOWN, "Probe: record the whole fight (start/stop)", _toggle_fight)
 	api.register_hotkey("probe_gear", KEY_PAGEUP, "Probe: gear and weapon models dump", _gear_dump)
+	api.register_hotkey("probe_air", KEY_SCROLLLOCK, "Probe: air dump (Apache, Hellfire, camera, Thunder) + 25 s zoom recording", _air_dump)
+	api.register_hotkey("probe_ui", KEY_PAUSE, "Probe: UI dump (unit card, roster, marks, buy menu, icons) + experiments", _ui_dump)
+	api.register_setting("ui_btn", {"type": "action", "label": "UI dump: unit card, roster, marks, buy menu, icons (selects a few units in turn, then puts your selection back)", "callback": func(_v): _ui_dump()})
+	api.register_setting("ui_experiments", {"type": "bool", "label": "UI dump: also run the experiments (game painters fed mod data; each shows for two frames)", "default": true})
+	api.register_setting("air_btn", {"type": "action", "label": "Air dump: Apache, Hellfires, camera, Thunder (25 s; zoom in and out while it records)", "callback": func(_v): _air_dump()})
 	if api.has_method("register_quick_button"):
 		api.register_quick_button("probe_run", "Probe: full dump", "Home", _start_probe, 90)
 		api.register_quick_button("probe_record", "Probe: record behaviour", "End", _start_record, 91)
 		api.register_quick_button("probe_fight", "Probe: record fight", "PgDn", _toggle_fight, 92)
 		api.register_quick_button("probe_gear", "Probe: gear/weapons", "PgUp", _gear_dump, 93)
+		api.register_quick_button("probe_air", "Probe: air + camera", "ScrLk", _air_dump, 94)
+		api.register_quick_button("probe_ui", "Probe: UI dump", "Pause", _ui_dump, 95)
 	api.register_setting("run_btn", {"type": "action", "label": "Run full probe (in a match)", "callback": func(_v): _start_probe()})
 	api.register_setting("rec_btn", {"type": "action", "label": "Record selected soldier 30 s", "callback": func(_v): _start_record()})
 	api.register_setting("auto_fight", {"type": "bool", "label": "Auto-record Future Infantry fights (all FI men + every datalink enemy)", "default": true})
@@ -518,6 +533,47 @@ func _gear_dump() -> void:
 	_say("Gear dump: %d soldiers, %d meshes in %d ms -> %s" % [res["soldiers"].size(), int(res["meshes_exported"]), Time.get_ticks_msec() - t0, ProjectSettings.globalize_path(dir)])
 
 
+func _air_dump() -> void:
+	if not _in_match():
+		_say("No soldiers found: start a match first", "warn")
+		return
+	if _air != null and _air.active:
+		_air.finish("stopped by hand")
+		_say("Air probe stopped -> " + ProjectSettings.globalize_path(_air.dir))
+		return
+	var S = api.load_script("lib/air_probe.gd")
+	if S == null:
+		_say("air_probe.gd failed to compile", "warn")
+		return
+	_air = S.new()
+	var res: Dictionary = _air.start(api, api.load_script("lib/reflect.gd").new(), _new_out("air"), func(m): _logw(m))
+	_say("Air probe: %d helicopters, %d Thunders. Recording 25 s: zoom in and out over them now." % [int(res["helicopters"]), int(res["thunders"])])
+
+
+# Pause: the native UI surfaces (lib/ui_probe.gd). Takes a few seconds: it
+# selects units in turn and shows each buy tab, then puts everything back.
+func _ui_dump() -> void:
+	if _ui != null and _ui.active:
+		_say("UI probe already running", "warn")
+		return
+	if not _in_match():
+		_say("No soldiers found: start a match first", "warn")
+		return
+	var S = api.load_script("lib/ui_probe.gd")
+	if S == null:
+		_say("ui_probe.gd failed to compile", "warn")
+		return
+	_ui = S.new()
+	var dir := _new_out("ui")
+	_say("UI probe running (about 10 s): leave the mouse still")
+	var res: Dictionary = await _ui.run(api, api.load_script("lib/reflect.gd").new(), dir, func(m): _logw(m), _is_true(api.get_setting("ui_experiments", true)))
+	var ex = res.get("sections", {}).get("experiments", {})
+	_say("UI probe done in %.1f s -> %s" % [float(res.get("seconds", 0.0)), ProjectSettings.globalize_path(dir)], "success")
+	if typeof(ex) == TYPE_DICTIONARY:
+		for k in ex.keys():
+			api.log_info("ui probe: %s: %s" % [k, str(ex[k])])
+
+
 func _start_record() -> void:
 	if _rec_target != null:
 		_say("Already recording", "warn")
@@ -628,6 +684,8 @@ func _say_fight(sm: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if _air != null and _air.active and not _air.tick(delta):
+		_say("Air probe finished -> " + ProjectSettings.globalize_path(_air.dir))
 	if _fight != null and _fight.active:
 		if not _fight.tick(delta):
 			_say_fight(_fight._summary())
@@ -704,3 +762,14 @@ func _body_of(m):
 	if typeof(b) == TYPE_OBJECT and b != null and is_instance_valid(b):
 		return b
 	return null
+
+
+# tools/check_mods.sh sets DEFILADE_MOD_CHECK=1: compile every lib script now,
+# including the ones loaded only on demand (a hotkey), so their errors show.
+func _check_all_libs() -> void:
+	if OS.get_environment("DEFILADE_MOD_CHECK") != "1":
+		return
+	var lib: String = str(api.mod_dir).path_join("lib")
+	for f in DirAccess.get_files_at(lib):
+		if f.ends_with(".gd") and api.load_script("lib/" + f) == null:
+			push_error("mod check: lib/%s failed to compile" % f)

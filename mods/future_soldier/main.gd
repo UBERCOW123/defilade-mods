@@ -54,7 +54,8 @@ var badges = null  # our types' over-head icons (lib/type_badges.gd)
 var proof_labels = null  # Eagle Eye proof view labels (lib/proof_labels.gd, F8)
 var gl = null      # grenadier's precision launcher (lib/grenadier.gd)
 var thunder = null  # Thunder VTOL UAVs (lib/thunder.gd, lib/thunder_body.gd)
-var air_shop = null # the Thunder's buy card (a second lib/shop.gd)
+var native = null  # the native unit layer: roster tiles, world marks, unit card, selection, buy cards (lib/native/units.gd)
+var thunder_native = null # the Thunder on that layer (lib/thunder_native.gd)
 var atd = null     # AT drone operator's strike drones (lib/at_drones.gd)
 var panel = null
 var _panel_t := 0.0
@@ -86,6 +87,7 @@ var _aar_t := 0.0
 
 func _mod_init(a) -> void:
 	api = a
+	_check_all_libs()
 	B = _load_balance()
 	types = _make("lib/types.gd")
 	if types == null:
@@ -150,14 +152,32 @@ func _mod_init(a) -> void:
 		api.log_warn("future_soldier: AT drones failed to load; the AT drone operator fights as a rifleman.")
 	thunder = _make("lib/thunder.gd")
 	var th_body = api.load_script("lib/thunder_body.gd")
-	air_shop = _make("lib/shop.gd")
-	if thunder != null and th_body != null and air_shop != null:
-		thunder.setup(api, B.get("thunder", {}), link, th_body)
-		air_shop.setup(api, B.get("thunder", {}), card_script, _order_thunder, func(): thunder.cancel())
+	var th_missile = api.load_script("lib/thunder_hellfire.gd")
+	if th_missile == null:
+		api.log_warn("future_soldier: Thunder Hellfires failed to load; the Thunder flies unarmed.")
+	if thunder != null and th_body != null:
+		thunder.setup(api, B.get("thunder", {}), link, th_body, th_missile,
+			api.load_script("lib/thunder_threat.gd"), api.load_script("lib/thunder_incoming.gd"),
+			api.load_script("lib/thunder_flares.gd"), api.load_script("lib/thunder_fog.gd"))
+		if thunder.threat == null:
+			api.log_warn("future_soldier: Thunder enemy fire failed to load; enemies won't shoot at it.")
 	else:
 		thunder = null
-		air_shop = null
 		api.log_warn("future_soldier: Thunder UAV failed to load.")
+	if thunder != null and atd != null:
+		# auto Hellfires and auto AT drones don't both go for one hull
+		thunder.peer = atd
+		atd.peer = thunder
+	native = _make_native()
+	if thunder != null and native != null:
+		thunder_native = _make("lib/thunder_native.gd")
+		if thunder_native != null:
+			thunder_native.setup(api, native, thunder)
+			thunder_native.add_buy(B.get("thunder", {}), _order_thunder,
+				func(): return thunder.card_state(_is_true(api.get_setting("free_deploy", false)), str(api.get_setting("buy_card_text", "Mod style")) != "Game look"),
+				func(): return _is_true(api.get_setting("thunder", true)))
+	elif thunder != null:
+		api.log_warn("future_soldier: the native unit layer failed to load; the Thunder has no tile, mark, card or buy card.")
 	var panel_script = api.load_script("lib/panel.gd")
 	if panel_script != null and ov.ui_layer != null:
 		panel = panel_script.new()
@@ -179,7 +199,7 @@ func _mod_init(a) -> void:
 	var price: int = int(B.get("squad", {}).get("price", 520))
 	api.register_setting("overlay", {"type": "bool", "label": "Datalink overlay (F6)", "default": true})
 	api.register_setting("overlay_box", {"type": "choice", "label": "Overlay box style", "options": ["L corners", "Camera panel", "Box (original)"], "default": "L corners"})
-	api.register_setting("overlay_detail", {"type": "choice", "label": "Overlay detail (Original: full skeleton on everything; Sensor-graded: drawn as well as each source can see; Sensor-limited: plus range, noise and network limits)", "options": ["Sensor-graded", "Sensor-limited", "Original"], "default": "Sensor-graded"})
+	api.register_setting("overlay_detail", {"type": "choice", "label": "Overlay detail (Original: full skeleton on everything; Sensor-graded: drawn as well as each source can see; Sensor-limited: plus range, noise and network limits)", "options": ["Sensor-limited", "Sensor-graded", "Original"], "default": "Sensor-limited"})
 	api.register_setting("overlay_renderer", {"type": "choice", "label": "Overlay renderer (flicker test: CPU (old) is the pre-GPU overlay, original look only)", "options": ["GPU", "CPU (old)"], "default": "GPU"})
 	api.register_setting("overlay_debug", {"type": "choice", "label": "Overlay debug (flicker test: Hard lines = no anti-aliasing or glow; Frame log = 5 s of per-frame timing for the friendly nearest the screen centre, to out/)", "options": ["Off", "Hard lines", "Frame log"], "default": "Off"})
 	api.register_setting("friend_scope", {"type": "choice", "label": "Overlay friendlies", "options": ["Future Infantry only", "Nearby friendlies", "All friendlies"], "default": "Nearby friendlies"})
@@ -198,6 +218,8 @@ func _mod_init(a) -> void:
 	api.register_setting("proof_lines", {"type": "bool", "label": "Eagle Eye proof view (F8): a line from whoever sees each enemy, countdown on remembered ones", "default": false})
 	api.register_setting("type_badges", {"type": "bool", "label": "Icons over the grenadier and AT drone operator (the game has none for riflemen)", "default": true})
 	api.register_setting("thunder", {"type": "bool", "label": "Thunder VTOL UAV (buy card in the Vehicles tab; F5 = orbit the point under the cursor, F4 = return and land; feeds Eagle Eye)", "default": true})
+	api.register_setting("thunder_hellfire", {"type": "choice", "label": "Thunder Hellfires (4 in internal bays; F3 = Hellfire on the vehicle under the cursor)", "options": ["Auto: best vehicle in sight", "Player orders only (F3)", "Off"], "default": "Auto: best vehicle in sight"})
+	api.register_setting("thunder_enemy_fire", {"type": "bool", "label": "Enemies shoot at the Thunder (MANPADS, RPGs, AA guns, MGs)", "default": true})
 	api.register_setting("buy_card_text",{"type": "choice", "label": "Buy card text", "options": ["Mod style", "Game look"], "default": "Mod style"})
 	api.register_setting("deploy_at", {"type": "choice", "label": "Deploy at", "options": ["Base", "Camera centre"], "default": "Base"})
 	api.register_setting("free_deploy", {"type": "bool", "label": "Free deploy (testing: no cost, research or training)", "default": false})
@@ -207,6 +229,7 @@ func _mod_init(a) -> void:
 	api.register_hotkey("fs_overlay", KEY_F6, "Future Infantry: datalink overlay on/off", _toggle_overlay)
 	api.register_hotkey("fs_proof", KEY_F8, "Future Infantry: Eagle Eye proof lines (who sees each enemy) on/off", _toggle_proof)
 	api.register_hotkey("fs_uav_orbit", KEY_F5, "Thunder UAV: orbit the point under the cursor (launches if none is up)", _thunder_orbit)
+	api.register_hotkey("fs_uav_hellfire", KEY_F3, "Thunder UAV: Hellfire on the enemy vehicle under the cursor", _thunder_hellfire)
 	api.register_hotkey("fs_uav_home", KEY_F4, "Thunder UAV: all return to base and land", _thunder_home)
 	api.register_hotkey("fs_at_strike", KEY_F7, "Future Infantry: AT drone strike on the vehicle under the cursor", _order_strike)
 	if api.has_method("register_quick_button"):
@@ -251,10 +274,19 @@ func _mod_unload() -> void:
 		gl.reset()
 	if atd != null:
 		atd.new_match()
+		atd.peer = null   # break the thunder <-> atd reference cycle (RefCounted)
 	if thunder != null:
 		thunder.new_match()
-	if air_shop != null:
-		air_shop.release()
+		thunder.peer = null
+		thunder.threat = null   # thunder_threat.gd holds the controller back
+	if native != null and is_instance_valid(native):
+		if native.get_meta("fs_owned", false):
+			native.release()
+			native.queue_free()
+		else:
+			native.sync("thunder", [])   # another mod's layer: take only ours off it
+	native = null
+	thunder_native = null
 	if link != null:
 		link.reset()
 
@@ -263,6 +295,21 @@ func _mod_unload() -> void:
 func _exit_tree() -> void:
 	if aar != null:
 		aar.close("quit")
+
+
+# The native unit layer: another mod's if it made one first (they share it),
+# else ours.
+func _make_native():
+	if Engine.has_meta("native_units"):
+		var h = Engine.get_meta("native_units")
+		if typeof(h) == TYPE_OBJECT and h != null and is_instance_valid(h):
+			return h
+	var hub = _make("lib/native/units.gd")
+	if hub == null or not hub.setup(api, B.get("native", {})):
+		return null
+	hub.set_meta("fs_owned", true)
+	api.add_overlay(hub)
+	return hub
 
 
 func _make(rel: String):
@@ -324,17 +371,24 @@ func _process(delta: float) -> void:
 	if _shop_t <= 0.0:
 		_shop_t = 0.1
 		shop.tick(g, _card_state())
-		if air_shop != null:
-			if _is_true(api.get_setting("thunder", true)):
-				air_shop.tick(g, thunder.card_state(_is_true(api.get_setting("free_deploy", false)), str(api.get_setting("buy_card_text", "Mod style")) != "Game look"))
-			else:
-				air_shop.release()
+		if native != null and is_instance_valid(native):
+			native.buy.tick(g)
 	if thunder != null:
+		var hfm := str(api.get_setting("thunder_hellfire", "Auto"))
+		thunder.hf_mode = "Off" if hfm.begins_with("Off") else ("Orders" if hfm.begins_with("Player") else "Auto")
+		thunder.B["enemy_fire_on"] = _is_true(api.get_setting("thunder_enemy_fire", true))
 		thunder.tick(delta, sdt, _team)
+		if thunder_native != null:
+			thunder_native.tick()
+	# keep the DATALINK text under the roster and our tiles (the layer's HUD strip)
+	if native != null and is_instance_valid(native) and ov._hud != null:
+		ov._hud.position.y = maxf(96.0, native.strip_y() + 6.0)
 
 	if _members.is_empty():
 		_stand_down()
-		ov.set_hud("")
+		# a Thunder bought without a Future Infantry squad still reports
+		var uav_only: String = thunder.hud_line() if thunder != null else ""
+		ov.set_hud(uav_only if _is_true(api.get_setting("overlay", true)) else "")
 		return
 
 	_enemies = _living_enemies()
@@ -396,7 +450,7 @@ func _process(delta: float) -> void:
 	if _friend_t <= 0.0:
 		_friend_t = 0.25
 		_friends = _pick_friends()
-		ov.set_modes(str(api.get_setting("overlay_box", "L corners")), str(api.get_setting("overlay_detail", "Sensor-graded")))
+		ov.set_modes(str(api.get_setting("overlay_box", "L corners")), str(api.get_setting("overlay_detail", "Sensor-limited")))
 		ov.set_debug(str(api.get_setting("overlay_renderer", "GPU")), str(api.get_setting("overlay_debug", "Off")))
 	_draw_on = show
 	if not show:
@@ -417,8 +471,7 @@ func _process(delta: float) -> void:
 	if _hud_t <= 0.0:
 		_hud_t = 0.25
 		var uav_line: String = thunder.hud_line() if thunder != null else ""
-		ov.set_hud(((_hud_text() + ("
-" + uav_line if uav_line != "" else "")) if show else ""))
+		ov.set_hud(((_hud_text() + ("\n" + uav_line if uav_line != "" else "")) if show else ""))
 
 
 # Drawn right before rendering, after every soldier has moved and been posed
@@ -1077,10 +1130,12 @@ func _body_of(m):
 	return null
 
 
-# Eagle Eye vehicle marks: [vehicle, live, an AT drone is homing on it].
+# Eagle Eye vehicle marks: [vehicle, live, an AT drone or Hellfire is homing on it].
 func _vehicle_marks() -> Array:
 	var out := []
 	var homing: Dictionary = atd.homing_ids() if atd != null else {}
+	if thunder != null:
+		homing.merge(thunder.homing_ids())
 	for rec in link.spotted_vehicles():
 		var v = rec[0]
 		out.append([v, link.vehicle_live(v), homing.has(v.get_instance_id())])
@@ -1102,6 +1157,16 @@ func _thunder_orbit() -> void:
 	if thunder == null or not _in_match() or not _is_true(api.get_setting("thunder", true)):
 		return
 	api.notify(thunder.order_orbit(thunder.cursor_ground()), "info", 3.0)
+
+
+func _thunder_hellfire() -> void:
+	if thunder == null or not _in_match():
+		return
+	var cam = api.get_camera()
+	if cam == null or not is_instance_valid(cam):
+		return
+	var mp: Vector2 = cam.get_viewport().get_mouse_position()
+	api.notify(thunder.order_hellfire(cam.project_ray_origin(mp), cam.project_ray_normal(mp)), "info", 3.0)
 
 
 func _thunder_home() -> void:
@@ -1143,3 +1208,15 @@ func _order_strike() -> void:
 			if b != null:
 				sel.append(b)
 	api.notify(atd.order(best, _members, sel), "info", 3.0)
+
+
+# tools/check_mods.sh sets DEFILADE_MOD_CHECK=1: compile every lib script now,
+# including the ones loaded only on demand (a hotkey), so their errors show.
+func _check_all_libs() -> void:
+	if OS.get_environment("DEFILADE_MOD_CHECK") != "1":
+		return
+	for sub in ["lib", "lib/native"]:
+		var lib: String = str(api.mod_dir).path_join(sub)
+		for f in DirAccess.get_files_at(lib):
+			if f.ends_with(".gd") and api.load_script(sub + "/" + f) == null:
+				push_error("mod check: %s/%s failed to compile" % [sub, f])

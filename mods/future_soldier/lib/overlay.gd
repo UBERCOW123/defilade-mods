@@ -28,13 +28,20 @@ extends Node3D
 #                   Units the camera cannot see get dashed box edges and
 #                   dimmer limbs. Stale tracks: a ground ring round where he
 #                   can have got to (dead-reckoned, growing at run speed).
-#   Sensor-limited  Sensor-graded, plus the limits of the sensors:
-#                     pose detail falls with the observer's range (full pose
-#                       inside pose_full_m, torso only to pose_torso_m, then
-#                       box only) and keypoints jitter by kp_noise_per_m
-#                     drone tracks wander by uav_err_m (position error)
-#                     squad contacts are torso only
-#                     non-FI friendlies have no suit: box + leader (BFT)
+#   Sensor-limited  (the chosen look) Sensor-graded, plus the limits of
+#                   the sensors:
+#                     helmet camera: full pose while the observer is within
+#                       pose_full_k of the FI sight range, torso to
+#                       pose_torso_k, box + movement line beyond
+#                     squad AI contact: box + movement line (a report of
+#                       where he is, not a picture of him)
+#                     drones: box + movement line; the Thunder gives a torso
+#                       within thunder_torso_m
+#                     non-FI friendlies have no suit: box + movement line (BFT)
+#                   No simulated sensor error: it read as the overlay
+#                   misbehaving (and moved while paused).
+#   Movement line: speed x lead_s, at most lead_max_m; on enemies it fades
+#   out between lead_fade_from_s and lead_fade_to_s after the last sighting.
 #
 # Rendering: everything is ONE MultiMesh draw. Each drawn thing is a row of
 # a float data texture (RF, ROW_F floats: transforms, box, colour, flags,
@@ -71,7 +78,7 @@ var box_style := 1            # 0 original box, 1 L corners, 2 camera panel
 var detail := 1               # 0 original, 1 sensor-graded, 2 sensor-limited
 
 # --- renderer -------------------------------------------------------------
-const ROW_F := 126            # floats per row: 18 header vec3 + BMAX bone vec3
+const ROW_F := 201            # floats per row: 19 header vec3 + 2 x BMAX bone vec3 (pose, previous pose)
 const BMAX := 24
 
 const F_SKEL := 1
@@ -124,10 +131,11 @@ var _lod_px := 22.0
 var _occ_dim := 0.6
 var _relay_dim := 0.75
 var _net_ms := 200
-var _pose_full := 60.0
-var _pose_torso := 110.0
-var _kp_k := 0.0015
-var _uav_err := 0.6
+var _pose_full := 0.55
+var _pose_torso := 0.85
+var _thunder_pose := 80.0
+var _lead_fade := Vector2(0.3, 1.0)
+var _report_col := Color(1.0, 0.6, 0.3, 0.85)
 
 
 func setup(a, balance: Dictionary) -> void:
@@ -139,15 +147,16 @@ func setup(a, balance: Dictionary) -> void:
 	_xray_tint = _col(B.get("xray_tint"), _xray_tint)
 	_flank_col = _col(B.get("flank_limb"), _flank_col)
 	_task_col = _col(B.get("task_line"), _task_col)
+	_report_col = _col(B.get("report_line"), _report_col)
 	_edge_px = float(B.get("edge_px", 1.4))
 	_lod_px = float(B.get("lod_px", 22.0))
 	_occ_dim = float(B.get("occ_dim", 0.6))
 	_relay_dim = float(B.get("relay_dim", 0.75))
 	_net_ms = int(1000.0 / maxf(0.5, float(B.get("net_hz", 5.0))))
-	_pose_full = float(B.get("pose_full_m", 60.0))
-	_pose_torso = float(B.get("pose_torso_m", 110.0))
-	_kp_k = float(B.get("kp_noise_per_m", 0.0015))
-	_uav_err = float(B.get("uav_err_m", 0.6))
+	_pose_full = float(B.get("pose_full_k", 0.55))     # share of the FI sight range
+	_pose_torso = float(B.get("pose_torso_k", 0.85))
+	_thunder_pose = float(B.get("thunder_torso_m", 80.0))
+	_lead_fade = Vector2(float(B.get("lead_fade_from_s", 0.3)), float(B.get("lead_fade_to_s", 1.0)))
 	var g: float = float(B.get("box_grey", 0.72))
 
 	var sh := Shader.new()
@@ -163,7 +172,8 @@ func setup(a, balance: Dictionary) -> void:
 	_mat.set_shader_parameter("glow_px", float(B.get("glow_px", 2.5)))
 	_mat.set_shader_parameter("glow_a", float(B.get("glow_a", 0.22)))
 	_mat.set_shader_parameter("dash_px", float(B.get("dash_px", 5.0)))
-	_mat.set_shader_parameter("lead_s", float(B.get("lead_s", 1.5)))
+	_mat.set_shader_parameter("lead_s", float(B.get("lead_s", 0.6)))
+	_mat.set_shader_parameter("lead_max", float(B.get("lead_max_m", 3.0)))
 	_mat.set_shader_parameter("box_style", box_style)
 	_mat.set_shader_parameter("bone_n", 0)
 
@@ -212,7 +222,7 @@ func set_modes(box: String, level: String) -> void:
 # Flicker probes (Settings): renderer "GPU" / "CPU (old)" swaps in the
 # pre-GPU overlay (lib/overlay_cpu.gd) for a straight A/B; dbg "Hard lines"
 # turns off the shader's anti-aliasing and glow; "Frame log" writes 5 s of
-# per-frame timing for the friendly nearest the screen centre to
+# per-frame timing for the unit (friendly or tracked enemy) nearest the screen centre to
 # <mod>/out/overlay_frames_<time>.csv.
 var _cpu = null
 var _use_cpu := false
@@ -274,7 +284,8 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 				add_child(_cpu)
 		if _cpu != null:
 			_cpu.draw(friends, enemies, cam, flank, tasks, ghosts, dead, vehicles, proof)
-		_frame_log(friends, cam)
+		if _logging:
+			_frame_log(friends + enemies, cam)
 		return
 	_begin(cam)
 	var cap: int = int(B.get("max_units", 250))
@@ -307,13 +318,16 @@ func draw(friends: Array, enemies: Array, cam, flank: Dictionary = {}, tasks: Ar
 		for gh in ghosts:
 			_ghost_square(gh[0], float(gh[1]))
 	else:
-		_ghost_rings()
+		_ghost_marks()
+	if link != null and link.has_method("report_list"):
+		_reports()
 	for d in dead:
 		_casualty(d[0], d[1], float(d[2]))
 	for vm in vehicles:
 		_vehicle(vm[0], bool(vm[1]), bool(vm[2]))
 	_end()
-	_frame_log(friends, cam)
+	if _logging:
+		_frame_log(friends + enemies, cam)
 
 
 # One CSV line a frame for one friendly (see set_debug). Columns: frames
@@ -327,8 +341,12 @@ func _frame_log(friends: Array, cam) -> void:
 	var ms := Time.get_ticks_msec()
 	if ms > _log_until:
 		_logging = false
+		var wrote := _log != null
 		_close_log()
-		api.notify("Overlay frame log written to out/ (overlay_frames_*.csv).", "info", 4.0)
+		if wrote:
+			api.notify("Overlay frame log written to out/ (overlay_frames_*.csv).", "info", 4.0)
+		else:
+			api.notify("Overlay frame log: no friendly or tracked enemy on screen, nothing written.", "warn", 4.0)
 		return
 	if _log_body == null or not is_instance_valid(_log_body):
 		var vp: Vector2 = cam.get_viewport().get_visible_rect().size * 0.5
@@ -355,23 +373,24 @@ func _frame_log(friends: Array, cam) -> void:
 			str(get_tree().physics_interpolation), Engine.physics_ticks_per_second, Engine.max_fps,
 			DisplayServer.window_get_vsync_mode(), str(v.use_taa), int(v.msaa_3d), int(v.screen_space_aa),
 			int(v.scaling_3d_mode), v.scaling_3d_scale, str(_log_body.name)])
-		_log.store_line("drawn,proc,phys,ms,frac,cpu,cbn,cb_frame,bx,by,bz,sx,sy,sz,hx,hy,hz,rows")
+		_log.store_line("drawn,proc,phys,ms,frac,cpu,cbn,cb_frame,bx,by,bz,sx,sy,sz,hx,hy,hz,rows,ix,iy,iz")
 	var rec: Dictionary = _skeleton_of(_log_body)
 	var cbn: int = int(rec.get("cbn", 0))
 	var bp: Vector3 = _log_body.global_position
+	var ip: Vector3 = _shown(_log_body).origin
 	var sp := Vector3.ZERO
 	var hp := Vector3.ZERO
 	if rec.has("s") and is_instance_valid(rec["s"]):
-		var sx: Transform3D = rec["s"].global_transform
+		var sx: Transform3D = _shown(_log_body) * (_log_body.global_transform.affine_inverse() * rec["s"].global_transform)
 		sp = sx.origin
 		var loc: PackedVector3Array = rec.get("loc", PackedVector3Array())
 		var h: int = rec["s"].find_bone("Head")
 		if h >= 0 and h < loc.size():
 			hp = sx * loc[h]
-	_log.store_line("%d,%d,%d,%d,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d" % [
+	_log.store_line("%d,%d,%d,%d,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.4f,%.4f,%.4f" % [
 		Engine.get_frames_drawn(), Engine.get_process_frames(), Engine.get_physics_frames(), ms,
 		Engine.get_physics_interpolation_fraction(), 1 if _use_cpu else 0, cbn - _log_last_cbn, int(rec.get("cbf", -1)),
-		bp.x, bp.y, bp.z, sp.x, sp.y, sp.z, hp.x, hp.y, hp.z, _rows])
+		bp.x, bp.y, bp.z, sp.x, sp.y, sp.z, hp.x, hp.y, hp.z, _rows, ip.x, ip.y, ip.z])
 	_log_last_cbn = cbn
 
 
@@ -498,6 +517,17 @@ func _grow(need: int) -> void:
 	_cap = c
 
 
+# The transform as drawn this frame. The game runs physics at 30 Hz with
+# physics interpolation: global_transform is the last physics tick, while
+# the renderer draws every model smoothed between ticks. Reading the tick
+# made boxes and skeletons jump forward every 3-4 frames on moving units
+# (the "tied to frames" flicker, seen in out/overlay_frames_*.csv).
+func _shown(n: Node3D) -> Transform3D:
+	if n.is_physics_interpolated_and_enabled():
+		return n.get_global_transform_interpolated()
+	return n.global_transform
+
+
 func _in_view(p: Vector3, r: float) -> bool:
 	for pl in _planes:
 		if pl.distance_to(p) > r:
@@ -513,10 +543,10 @@ func _px_tall(p: Vector3) -> float:
 
 
 # One row. sx: skeleton transform; bx: box transform; lo/hi box in bx space;
-# k = (fill_k, edge_k, limb_k, ring radius); nz = (keypoint jitter m, wobble
+# k = (fill_k, edge_k, limb_k, ring radius); nz = (unused, unused
 # m, seed); la/lb: line ends; dr: seconds of dead reckoning along vel;
 # lpx: line width (X, ghost, task and proof lines).
-func _row(sx: Transform3D, bx: Transform3D, lo: Vector3, hi: Vector3, col: Color, flags: int, k: Vector4, nz: Vector3, vel: Vector3, la: Vector3, lb: Vector3, dr: float, lpx: float, bones: PackedFloat32Array, dk: float = 0.0) -> void:
+func _row(sx: Transform3D, bx: Transform3D, lo: Vector3, hi: Vector3, col: Color, flags: int, k: Vector4, nz: Vector3, vel: Vector3, la: Vector3, lb: Vector3, dr: float, lpx: float, bones: PackedFloat32Array, dk: float = 0.0, prev: PackedFloat32Array = PackedFloat32Array(), blend: float = 1.0, lead_a: float = 1.0) -> void:
 	var s := sx.basis
 	var o := sx.origin
 	var c := bx.basis
@@ -528,9 +558,14 @@ func _row(sx: Transform3D, bx: Transform3D, lo: Vector3, hi: Vector3, col: Color
 		col.r, col.g, col.b, col.a, float(flags), k.x,
 		nz.x, nz.y, nz.z, vel.x, vel.y, vel.z,
 		la.x, la.y, la.z, lb.x, lb.y, lb.z,
-		k.y, k.w, k.z, dr, lpx, dk]))
+		k.y, k.w, k.z, dr, lpx, dk,
+		blend, lead_a, 0.0]))
 	if bones.size() == BMAX * 3:
 		_buf.append_array(bones)
+	else:
+		_buf.append_array(_zero)
+	if blend < 0.999 and prev.size() == BMAX * 3:
+		_buf.append_array(prev)
 	else:
 		_buf.append_array(_zero)
 	_rows += 1
@@ -543,7 +578,8 @@ func _unit(body, limb: Color, kind: int) -> bool:
 	var hull = body.get("hull_body")
 	if typeof(hull) == TYPE_OBJECT and is_instance_valid(hull):
 		return false   # riding inside a vehicle
-	var xf: Transform3D = body.global_transform
+	var raw: Transform3D = body.global_transform
+	var xf: Transform3D = _shown(body)
 	var mid: Vector3 = xf.origin + Vector3(0.0, 0.9, 0.0)
 	var rec: Dictionary = _skeleton_of(body)
 	# Bones keep updating a little past the screen edge, so a man walking
@@ -555,11 +591,12 @@ func _unit(body, limb: Color, kind: int) -> bool:
 	var px := _px_tall(mid)
 	var lod: bool = px < _lod_px * (1.25 if rec["lod"] else 1.0)
 	rec["lod"] = lod
-	_bounds_tick(rec, xf)
+	_bounds_tick(rec, raw)
 	_occ_list.append(body)
 
 	var has_sk: bool = rec.has("s") and rec["ok"] and is_instance_valid(rec["s"])
-	var sx: Transform3D = rec["s"].global_transform if has_sk else Transform3D.IDENTITY
+	# the skeleton rides on the body: carry it by the body's smoothed transform
+	var sx: Transform3D = (xf * (raw.affine_inverse() * rec["s"].global_transform)) if has_sk else Transform3D.IDENTITY
 	var bones: PackedFloat32Array = rec["locf"] if has_sk else _zero
 	var lo: Vector3 = rec["lo_s"]
 	var hi: Vector3 = rec["hi_s"]
@@ -570,10 +607,9 @@ func _unit(body, limb: Color, kind: int) -> bool:
 	rec["occ_f"] = occ_f
 	var flags := F_BOX
 	var limb_k := 1.0
-	var kp := 0.0
-	var wob := 0.0
 	var hold := false
 	var vel := Vector3.ZERO
+	var lead_a := 1.0
 
 	if detail == 0:
 		flags |= F_SKEL | F_HDIA
@@ -582,38 +618,50 @@ func _unit(body, limb: Color, kind: int) -> bool:
 		var src: String = _tier(tr)
 		vel = tr["vel"] if tr != null else Vector3.ZERO
 		flags |= F_LEAD
-		if src == "uav":
+		# movement line: fades out once no sensor has seen him for a moment
+		if tr != null:
+			var age: float = link.now - float(tr["t"])
+			lead_a = 1.0 - clampf((age - _lead_fade.x) / maxf(0.01, _lead_fade.y - _lead_fade.x), 0.0, 1.0)
+		if detail < 2:
+			# Sensor-graded
+			if src == "uav":
+				hold = true
+			elif src == "squad":
+				hold = true
+				limb_k = _relay_dim
+				flags |= F_KP | F_HRING
+			else:
+				flags |= F_KP | F_HRING
+		elif src == "uav":
+			# Sensor-limited, drone: box + movement line, network rate. The
+			# Thunder's stabilised sensor ball resolves a torso up close.
 			hold = true
-			if detail == 2:
-				wob = _uav_err
+			var by = tr.get("uav_by") if tr != null else null
+			if by != null and is_instance_valid(by) and by is Node3D and _is_thunder(by) and by.global_position.distance_to(xf.origin) <= _thunder_pose:
+				flags |= F_KP | F_HRING | F_TORSO
 		elif src == "squad":
+			# Sensor-limited, the squad AI's own contact: a report of where he
+			# is, not a picture of how he stands
 			hold = true
-			limb_k = _relay_dim
+		else:
+			# Sensor-limited, an FI helmet camera: pose by the observer's range
+			# as a share of the sight range, with a 10% band so a man on a
+			# boundary does not flip between levels
 			flags |= F_KP | F_HRING
-			if detail == 2:
+			var by = tr.get("eyes_by", tr.get("by")) if tr != null else null
+			var sight: float = float(link.B.get("sight_m", 90.0))
+			var r: float = 0.0
+			if by != null and is_instance_valid(by) and by is Node3D:
+				r = by.global_position.distance_to(xf.origin)
+			var z: int = int(rec.get("pz", 0))
+			var lim0 := sight * _pose_full * (1.1 if z == 0 else 0.9)
+			var lim1 := sight * _pose_torso * (1.1 if z <= 1 else 0.9)
+			z = 0 if r <= lim0 else (1 if r <= lim1 else 2)
+			rec["pz"] = z
+			if z == 2:
+				flags &= ~F_LIMBS
+			elif z == 1:
 				flags |= F_TORSO
-				kp = _kp_k * _pose_full
-		else:   # eyes: an FI helmet camera
-			flags |= F_KP | F_HRING
-			if detail == 2:
-				var by = tr.get("eyes_by", tr.get("by")) if tr != null else null
-				var r: float = _pose_full
-				if by != null and is_instance_valid(by) and by is Node3D:
-					r = by.global_position.distance_to(xf.origin)
-				# range zone with a 10% band, so a man near 60 m or 110 m does
-				# not flip between full pose and torso every frame
-				var z: int = int(rec.get("pz", 0))
-				var lim0 := _pose_full * (1.1 if z == 0 else 0.9)
-				var lim1 := _pose_torso * (1.1 if z <= 1 else 0.9)
-				z = 0 if r <= lim0 else (1 if r <= lim1 else 2)
-				rec["pz"] = z
-				if z == 2:
-					flags &= ~F_LIMBS
-				elif z == 1:
-					flags |= F_TORSO
-				# jitter eased so a change of observer does not jump it
-				kp = lerpf(float(rec.get("kp", _kp_k * r)), _kp_k * r, 1.0 - exp(-_dt * 2.0))
-				rec["kp"] = kp
 	else:
 		var v = body.get("velocity")
 		if typeof(v) == TYPE_VECTOR3:
@@ -628,13 +676,21 @@ func _unit(body, limb: Color, kind: int) -> bool:
 		flags |= F_DASH
 		limb_k *= lerpf(1.0, _occ_dim, occ_f)
 
+	var prev := _zero
+	var blend := 1.0
 	if hold:
 		# Network-rate sample, dead-reckoned between samples. When a new
 		# sample lands, the gap between where we were drawing him and the new
 		# fix is eased out over ~0.15 s instead of snapping.
+		# The pose is shown one sample late, blended from the previous sample
+		# to the latest across the interval (about 0.2 s of network latency),
+		# so a held torso moves smoothly instead of twitching 5 times a second.
 		if not rec.has("h_ms") or _ms - int(rec["h_ms"]) >= _net_ms:
 			var shown = rec.get("h_shown")
 			rec["h_err"] = (shown - xf.origin) if shown != null else Vector3.ZERO
+			rec["h_pb"] = rec.get("h_b", bones)
+			rec["h_plo"] = rec.get("h_lo", lo)
+			rec["h_phi"] = rec.get("h_hi", hi)
 			rec["h_ms"] = _ms
 			rec["h_sx"] = sx
 			rec["h_xf"] = xf
@@ -648,16 +704,25 @@ func _unit(body, limb: Color, kind: int) -> bool:
 		xf = rec["h_xf"]
 		sx.origin += off
 		xf.origin += off
+		blend = clampf(age * 1000.0 / float(_net_ms), 0.0, 1.0)
 		bones = rec["h_b"]
-		lo = rec["h_lo"]
-		hi = rec["h_hi"]
+		prev = rec["h_pb"]
+		lo = (rec["h_plo"] as Vector3).lerp(rec["h_lo"], blend)
+		hi = (rec["h_phi"] as Vector3).lerp(rec["h_hi"], blend)
 		vel = rec["h_v"]
 		rec["h_shown"] = xf.origin
 	elif rec.has("h_ms"):
-		rec.erase("h_ms")
-		rec.erase("h_shown")
-	_row(sx, xf, lo, hi, limb, flags, Vector4(1.0, 1.0, limb_k, 0.0), Vector3(kp, wob, rec["seed"]), vel, Vector3.ZERO, Vector3.ZERO, 0.0, _edge_px, bones, occ_f)
+		for key in ["h_ms", "h_shown", "h_b", "h_pb", "h_lo", "h_hi", "h_plo", "h_phi"]:
+			rec.erase(key)
+	_row(sx, xf, lo, hi, limb, flags, Vector4(1.0, 1.0, limb_k, 0.0), Vector3(0.0, 0.0, rec["seed"]), vel, Vector3.ZERO, Vector3.ZERO, 0.0, _edge_px, bones, occ_f, prev, blend, lead_a)
 	return true
+
+
+func _is_thunder(n) -> bool:
+	for pair in link.extra_uavs:
+		if is_same(pair[0], n):
+			return true
+	return false
 
 
 # Which source to draw a track as: the best one that has seen him within
@@ -719,12 +784,12 @@ func _casualty(body, at: Vector3, frac: float) -> void:
 	var lo := Vector3(-0.3, 0.0, -0.3)
 	var hi := Vector3(0.3, 0.5, 0.3)   # no pose: lying body
 	if body != null and is_instance_valid(body):
-		xf = body.global_transform
 		var rec: Dictionary = _skeleton_of(body)
 		if rec.has("loc") and not (rec["loc"] as PackedVector3Array).is_empty():
-			var bb := _bounds(xf, rec)
+			var bb := _bounds(body.global_transform, rec)
 			lo = bb[0]
 			hi = bb[1]
+		xf = _shown(body)
 	if not _in_view(xf.origin, 2.0):
 		return
 	var red := _enemy_col
@@ -742,34 +807,89 @@ func _ghost_square(p: Vector3, frac: float) -> void:
 	_row(Transform3D.IDENTITY, Transform3D(Basis(), p), Vector3.ZERO, Vector3.ZERO, col, F_GSQ | F_POST, Vector4(0.0, 0.0, 1.0, 0.0), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0, _edge_px, _zero)
 
 
-# Realistic stale marker: where he can be now. The track is dead-reckoned
-# along its last velocity for up to ghost_dr_max_s, and a ring round that
-# point grows at ghost_run_mps (a man running) from ghost_r0_m; a faint line
-# runs back to where he was actually last seen.
-func _ghost_rings() -> void:
+# Stale marker (Sensor-limited / Sensor-graded): where he was last seen, not
+# a guess at where he is now. Faint L corners of a man-sized box and a short
+# post there, fading over the track's own lifetime (longer in cover or in a
+# structure, lib/datalink.gd ttl_of). A man last seen moving in the open
+# also gets a short line along his last heading (ghost_line_s of travel,
+# at most ghost_line_max_m); a man in cover gets none: he is staying put.
+func _ghost_marks() -> void:
 	var lim: float = link.live_s()
-	var ttl: float = float(link.B.get("ttl_s", 6.0))
-	var r0: float = float(B.get("ghost_r0_m", 0.6))
-	var run: float = float(B.get("ghost_run_mps", 4.0))
-	var rmax: float = float(B.get("ghost_r_max_m", 25.0))
-	var drmax: float = float(B.get("ghost_dr_max_s", 2.0))
+	var a0: float = float(B.get("ghost_a", 0.45))
+	var ls: float = float(B.get("ghost_line_s", 1.0))
+	var lmax: float = float(B.get("ghost_line_max_m", 4.0))
 	for id in link.tracks.keys():
 		var tr = link.tracks[id]
 		var age: float = link.now - float(tr["t"])
 		if age <= lim:
 			continue
+		var ttl: float = link.ttl_of(tr)
 		var frac := clampf((age - lim) / maxf(0.1, ttl - lim), 0.0, 1.0)
 		var col := _enemy_col
-		col.a = _enemy_col.a * 0.6 * (1.0 - frac)
+		col.a = _enemy_col.a * a0 * (1.0 - frac)
 		if col.a <= 0.02:
 			continue
 		var seen: Vector3 = tr["pos"]
-		var v: Vector3 = tr["vel"]
-		var p: Vector3 = seen + Vector3(v.x, 0.0, v.z) * minf(age, drmax)
-		var r := minf(rmax, r0 + run * (age - lim))
-		if not _in_view(p, r + 2.0):
+		if not _in_view(seen, 2.5):
 			continue
-		_row(Transform3D.IDENTITY, Transform3D(Basis(), p), Vector3.ZERO, Vector3.ZERO, col, F_GRING | F_POST | F_LINE, Vector4(0.0, 0.0, 1.0, r), Vector3.ZERO, Vector3.ZERO, seen + Vector3(0.0, 0.06, 0.0), p + Vector3(0.0, 0.06, 0.0), 0.0, _edge_px, _zero)
+		var flags := F_BOX | F_BOXTINT | F_POST
+		var la := Vector3.ZERO
+		var lb := Vector3.ZERO
+		var v: Vector3 = tr["vel"]
+		var vh := Vector3(v.x, 0.0, v.z)
+		if str(tr.get("hold", "open")) == "open" and vh.length() > 0.6:
+			flags |= F_LINE
+			la = seen + Vector3(0.0, 0.06, 0.0)
+			lb = la + vh.normalized() * minf(vh.length() * ls, lmax)
+		_row(Transform3D.IDENTITY, Transform3D(Basis(), seen), Vector3(-0.3, 0.0, -0.3), Vector3(0.3, 1.7, 0.3), col, flags,
+			Vector4(0.0, 1.0, 1.0, 0.0), Vector3.ZERO, Vector3.ZERO, la, lb, 0.0, _edge_px, _zero)
+
+
+# Spot reports from the other squads: the occupied structure's box (L
+# corners) and its outline on the ground in the report colour, and enemy
+# vehicle bearings as a thin wedge from the man who called it in. Both fade
+# over their lifetime.
+func _reports() -> void:
+	var ttl: float = float(link.B.get("report_ttl_s", 60.0))
+	for rp in link.report_list():
+		var box: AABB = rp["box"]
+		var k := 1.0 - clampf(float(rp["age"]) / maxf(1.0, ttl), 0.0, 1.0)
+		var col := _report_col
+		col.a *= 0.35 + 0.65 * k
+		var c: Vector3 = box.get_center()
+		if not _in_view(c, box.size.length() * 0.5 + 2.0):
+			continue
+		_row(Transform3D.IDENTITY, Transform3D(Basis(), Vector3.ZERO), box.position, box.end, col, F_BOX | F_BOXTINT,
+			Vector4(0.0, 0.8, 1.0, 0.0), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0, _edge_px, _zero)
+		var y := box.position.y + (1.62 if str(rp["kind"]) == "t" else 0.08)
+		var p0 := Vector3(box.position.x, y, box.position.z)
+		var p1 := Vector3(box.end.x, y, box.position.z)
+		var p2 := Vector3(box.end.x, y, box.end.z)
+		var p3 := Vector3(box.position.x, y, box.end.z)
+		var gc := col
+		gc.a *= 0.45
+		_line(p0, p1, gc, _edge_px)
+		_line(p1, p2, gc, _edge_px)
+		_line(p2, p3, gc, _edge_px)
+		_line(p3, p0, gc, _edge_px)
+	var vttl: float = float(link.B.get("veh_report_ttl_s", 20.0))
+	var wedge := deg_to_rad(float(B.get("veh_wedge_deg", 10.0)))
+	var reach: float = float(B.get("veh_wedge_len_m", 120.0))
+	for vb in link.vehicle_bearings():
+		var k := 1.0 - clampf(float(vb["age"]) / maxf(1.0, vttl), 0.0, 1.0)
+		var col := _report_col
+		col.a *= 0.3 + 0.7 * k
+		var from: Vector3 = vb["from"] + Vector3(0.0, 0.4, 0.0)
+		var dir: Vector3 = vb["dir"]
+		if not _in_view(from + dir * reach * 0.5, reach * 0.5):
+			continue
+		var l := dir.rotated(Vector3.UP, wedge) * reach
+		var r := dir.rotated(Vector3.UP, -wedge) * reach
+		_line(from, from + l, col, _edge_px)
+		_line(from, from + r, col, _edge_px)
+		var mc := col
+		mc.a *= 0.4
+		_line(from + dir * 6.0, from + dir * reach, mc, _edge_px)
 
 
 func _line(a: Vector3, b: Vector3, col: Color, px: float) -> void:
@@ -784,7 +904,7 @@ func _vehicle(v, live: bool, homing: bool) -> void:
 		return
 	var col := _flank_col if homing else _enemy_col
 	var a: float = 1.0 if live else 0.4
-	var xf: Transform3D = v.global_transform.orthonormalized()
+	var xf: Transform3D = _shown(v).orthonormalized()
 	var box := _vehicle_box(v)
 	var lo: Vector3 = box[0]
 	var hi: Vector3 = box[1]
@@ -1002,9 +1122,10 @@ func _template() -> ArrayMesh:
 # ---------------------------------------------------------------------------
 # Row layout (vec3 slots): 0-3 skeleton basis x,y,z + origin; 4-7 box basis +
 # origin; 8 box lo; 9 box hi; 10 colour rgb; 11 (alpha, flags, fill_k);
-# 12 (keypoint jitter, wobble, seed); 13 velocity; 14 line a; 15 line b;
+# 12 (-, -, seed); 13 velocity; 14 line a; 15 line b;
 # 16 (edge_k, ring radius, limb_k); 17 (dead-reckoning s, line px, dash 0..1);
-# 18.. bone positions in skeleton space.
+# 18 (pose blend: 1 = latest only, movement line alpha, -); 19-42 bone positions in skeleton space;
+# 43-66 the previous network sample's bones (held tracks only).
 # Primitive ids (template order = draw order, fills first): 0-5 box faces,
 # 6 camera panel, 7 ghost ring, 8-19 box edges, 20-43 L corners, 44-45 X,
 # 46-49 ghost square, 50 post, 51 velocity leader, 52 line, 53-76 bones,
@@ -1030,7 +1151,8 @@ uniform float corner_frac = 0.25;
 uniform float glow_px = 2.5;
 uniform float glow_a = 0.22;
 uniform float dash_px = 5.0;
-uniform float lead_s = 1.5;
+uniform float lead_s = 0.6;
+uniform float lead_max = 3.0;
 uniform int soft = 1;
 
 const int F_SKEL = 1;
@@ -1085,13 +1207,12 @@ vec3 corner(mat3 bb, vec3 bo, vec3 lo, vec3 hi, int i) {
 	return bb * l + bo;
 }
 
-vec3 bone(int r, mat3 sb, vec3 so, int i, float amp, float seed, float tm) {
-	vec3 p = sb * tx(r, 18 + i) + so;
-	if (amp > 0.0) {
-		float fi = float(i);
-		p += amp * vec3(sin(tm * 5.0 + seed + fi * 1.7), 0.5 * sin(tm * 4.3 + seed * 1.9 + fi * 2.3), sin(tm * 4.7 + seed * 0.7 + fi * 3.1));
-	}
-	return p;
+// Bone i in the world: pose blended from the previous network sample (bl < 1
+// only on held tracks).
+vec3 bone(int r, mat3 sb, vec3 so, int i, float bl) {
+	vec3 lp = tx(r, 19 + i);
+	if (bl < 0.999) { lp = mix(tx(r, 43 + i), lp, bl); }
+	return sb * lp + so;
 }
 
 void vertex() {
@@ -1110,14 +1231,12 @@ void vertex() {
 	vec3 hi = tx(r, 9);
 	vec4 rc = vec4(tx(r, 10), f11.x);
 	float fill_k = f11.z;
-	vec3 nz = tx(r, 12);
 	vec3 vel = tx(r, 13);
 	vec3 m16 = tx(r, 16);
 	vec3 m17 = tx(r, 17);
+	vec3 m18 = tx(r, 18);
+	float pbl = m18.x;
 	vec3 dr = vel * m17.x;
-	if (nz.y > 0.0) {
-		dr += nz.y * vec3(sin(TIME * 0.9 + nz.z * 1.3), 0.0, sin(TIME * 0.7 + nz.z * 2.1));
-	}
 	bo += dr;
 	so += dr;
 
@@ -1229,9 +1348,12 @@ void vertex() {
 	} else if (prim == P_LEAD) {
 		vec2 vh = vel.xz;
 		if ((fl & F_LEAD) != 0 && dot(vh, vh) > 0.16) {
+			vec2 d = vh * lead_s;
+			float dl = length(d);
+			if (dl > lead_max) { d *= lead_max / dl; }
 			A = bo + vec3(0.0, 0.08, 0.0);
-			B = A + vec3(vh.x, 0.0, vh.y) * lead_s;
-			hw = line_px * 0.5; col = vec4(rc.rgb, rc.a * 0.8); on = true;
+			B = A + vec3(d.x, 0.0, d.y);
+			hw = line_px * 0.5; col = vec4(rc.rgb, rc.a * 0.8 * m18.y); on = true;
 		}
 	} else if (prim == P_LINE) {
 		if ((fl & F_LINE) != 0) {
@@ -1243,19 +1365,19 @@ void vertex() {
 	} else if (prim < P_KP) {
 		int i = prim - P_BONE;
 		if ((fl & F_SKEL) != 0 && i < bone_n && bone_par[i] >= 0) {
-			A = bone(r, sb, so, bone_par[i], nz.x, nz.z, TIME);
-			B = bone(r, sb, so, i, nz.x, nz.z, TIME);
+			A = bone(r, sb, so, bone_par[i], pbl);
+			B = bone(r, sb, so, i, pbl);
 			hw = limb_px * 0.5; st = S_ROUND | S_GLOW; col = lcol; on = true;
 		}
 	} else if (prim < P_HDIA) {
 		int j = prim - P_KP;
 		if ((fl & F_KP) != 0 && kp_a[j] >= 0 && ((fl & F_TORSO) == 0 || kp_torso[j] == 1)) {
-			A = bone(r, sb, so, kp_a[j], nz.x, nz.z, TIME);
-			B = bone(r, sb, so, kp_b[j], nz.x, nz.z, TIME);
+			A = bone(r, sb, so, kp_a[j], pbl);
+			B = bone(r, sb, so, kp_b[j], pbl);
 			hw = limb_px * 0.5; st = S_ROUND | S_GLOW; col = lcol; on = true;
 		}
 	} else if (head_bone >= 0 && ((prim < P_HRING && (fl & F_HDIA) != 0) || (prim == P_HRING && (fl & F_HRING) != 0))) {
-		vec3 c = bone(r, sb, so, head_bone, nz.x, nz.z, TIME) + normalize(bb[1]) * 0.12;
+		vec3 c = bone(r, sb, so, head_bone, pbl) + normalize(bb[1]) * 0.12;
 		if (prim == P_HRING) {
 			A = c; B = c; ww = 0.28;
 			st = S_RING | S_GLOW; col = lcol; on = true;

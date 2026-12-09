@@ -43,6 +43,7 @@ var status: Dictionary = {}     # operator id -> panel line
 var last_event := ""
 var team := -1
 var test_mode := false          # ignore spotted / cover / reach (setting)
+var peer = null                 # lib/thunder.gd (main sets it): auto picks skip vehicles a Hellfire is on
 
 var _air: Array = []            # drone nodes in flight
 var _orders: Dictionary = {}    # operator id -> {"v", "until"}
@@ -96,6 +97,14 @@ func homing_ids() -> Dictionary:
 			var v = d.homing_on()
 			if v != null and is_instance_valid(v):
 				out[v.get_instance_id()] = true
+	return out
+
+
+# Vehicles already being struck: our drones' and the Thunder's Hellfires.
+func _engaged() -> Dictionary:
+	var out := homing_ids()
+	if peer != null and peer.has_method("homing_ids"):
+		out.merge(peer.homing_ids())
 	return out
 
 
@@ -215,7 +224,7 @@ func best_target(op):
 	var best = null
 	var best_s := 0.0
 	var reach: float = float(B.get("reach_m", 250.0))
-	var homing := homing_ids()
+	var homing := _engaged()
 	for rec in link.spotted_vehicles():
 		var v = rec[0]
 		if homing.has(v.get_instance_id()) or rule_check(op, v) != "":
@@ -329,7 +338,7 @@ func _launch(op, v, ordered: bool) -> void:
 # Seeker lost its vehicle (destroyed): nearest other spotted vehicle in reach
 # of the seeker, never one already being struck.
 func retarget(d, old):
-	var homing := homing_ids()
+	var homing := _engaged()
 	var best = null
 	var bd: float = float(B.get("seeker_m", 40.0))
 	for rec in link.spotted_vehicles():

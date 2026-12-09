@@ -3,7 +3,7 @@
   "name": "Probe (modder tool)",
   "version": "0.1.0",
   "author": "UBERCOW123",
-  "description": "Deep-dumps soldiers, squads, drones, aircraft, scripts, meshes, textures, skeletons and animations to mods/probe/out/. Home = full probe (in a match). End = record a selected soldier's behaviour for 30 s.",
+  "description": "Pause = UI dump (unit card, roster, marks, buy menu, icons). Deep-dumps soldiers, squads, drones, aircraft, scripts, meshes, textures, skeletons and animations to mods/probe/out/. Home = full probe (in a match). End = record a selected soldier's behaviour for 30 s.",
   "priority": 200,
   "depends": [],
   "entry": "main.gd"

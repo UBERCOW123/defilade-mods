@@ -260,15 +260,53 @@ game's helicopters, so no game AI flies or retargets it.
 - **Flying:** **F5** with the cursor on the ground sends the nearest
   airborne Thunder there, or launches a parked one. It lifts off with its
   props pointing up, tilts them forward as it speeds up, then flies a banked
-  70 m orbit 60 m above that point. **F4** brings every Thunder home: it
+  70 m orbit 30 m above that point (lower than the game camera's closest zoom, ~61 m, so it never vanishes when you zoom in). **F4** brings every Thunder home: it
   slows, tilts the props back up and lands vertically. It also comes home by
   itself when fuel runs low, and refuels on the ground.
 - **Eagle Eye:** while airborne it is a UAV on the datalink with a 220 m
   camera. Enemies and vehicles it has a clear line down to go onto every
   Future Infantry man's display (green proof lines in the F8 view). Roofs and
   walls still block it.
-- **Not yet:** Hellfires, and enemy AA shooting back. Until then it can't be
-  shot down.
+- **Hellfires:** four in internal bays, two a side. In Auto it fires at the
+  enemy vehicle that matters most within 45–235 m that it can see, or that is
+  live on Eagle Eye. It needs a clear line to the target, because it guides
+  the missile with its own laser: if it loses the line, the missile flies on
+  to the last point it lased. **F3** orders a Hellfire on the vehicle under
+  the cursor. One missile in the air per Thunder, 2.4 s between shots, and it
+  rearms in 30 s on the ground. Flight and armour numbers are the game's own
+  Hellfire's (armour 330 into the game's vehicle damage).
+  It only fires once it has settled in its orbit (6 s), and auto never fires
+  in the first 20 s after take-off. The belly door for the next round swings
+  down while the laser is laid, and shuts after the missile drops.
+  Auto Hellfires and auto AT drones don't double up: neither picks a vehicle
+  the other already has a missile or drone on (orders still can), and the
+  Eagle Eye vehicle mark shows "homing" for both.
+- **Returning to station:** after an auto rearm or a damage run home it goes
+  back to the point it was on. A player order cancels that: F4 / RECALL keeps
+  it on the ground, and a new orbit point replaces the old one.
+- **Without a squad:** a Thunder works on its own (own camera, own Hellfires)
+  and its HUD line shows even with no Future Infantry in the field.
+- **Selecting:** each Thunder gets a tile in the unit roster, after your
+  vehicles, drawn like the game's own tiles: its silhouette, the number of
+  Hellfires left, and a hull bar (an orange line under it when fuel runs
+  low). The icon is `art/thunder_mark.png`, made by `tools/thunder_mark.py`
+  from the model. The DATALINK text moves down under the roster. Click to
+  select it (shift adds,
+  double-click looks at it). While selected, right click on an enemy vehicle
+  fires a Hellfire; right click anywhere else sends it there to orbit. Left
+  click elsewhere, Esc, or picking a game unit deselects it.
+- **Enemy fire:** enemies that see it shoot at it. MANPADS gunners fire
+  homing SAMs (2 each, between 26 and 160 m, after a 2.4 s lock), rocket men
+  fire RPGs when it's within 150 m, AA vehicles put flak round it, and MGs
+  chip at it. The SAM flies like the game's own MANPADS (same boost,
+  top speed, seeker cone and damage). It has 100 hp (a SAM does about 72,
+  sometimes a one-shot crit; an RPG 60), smokes below half, heads home below
+  40%, and crashes and blows up at 0. Settings → "Enemies shoot at the
+  Thunder" turns this off.
+- **Flares:** like the game's helicopters, it pops a salvo of 8 flares when
+  an inbound SAM is 1.7 s out. Each flare in the missile's seeker cone has a
+  one-in-three chance to pull it off, so a salvo usually saves it. 2 salvos a
+  sortie (the HUD line shows `FL`), refilled on the ground with the Hellfires.
 
 The model comes from `tools/thunder_mesh.py`, which orients an image-to-3D
 mesh (`art/reference/vehicles/thunder.glb`) by its mirror symmetry, cuts the
@@ -290,9 +328,19 @@ walls and cover**:
 - **Red skeletons** on enemies with a live ping.
 - **Faint boxes with a red X** where tracked enemies went down.
 - **Stale tracks**: with Original detail, a faint red square and post at the
-  last known position. With the sensor levels, a red ring on the ground round
-  where he can have got to: it follows his last heading and grows at running
-  speed, with a faint line back to where he was last seen.
+  last known position. With the sensor levels, faint red corners and a post
+  where he was last seen, fading out. If he was moving in the open, a short
+  line shows his last heading.
+- **How long a stale track lasts** depends on where he was last seen: 6 s
+  in the open, 20 s if he was still and right next to cover (a man behind a
+  tree has nowhere else to go), 45 s inside a building, trench or post.
+- **Orange spot reports** from the game's own friendly squads. Their
+  riflemen have no Eagle Eye kit, so they only pass on *presence*. An
+  occupied building, trench, bunker, tower, nest or outpost gets an orange
+  box and an outline on the ground for 60 s. An enemy vehicle they have
+  seen but our men haven't gets a thin orange wedge pointing at it from the
+  man who called it in, for 20 s. Enemies they see in the open are not
+  passed on.
 - Soldiers too small on screen get the box only, no skeleton.
 
 **Overlay detail** (Settings) sets how much the picture is allowed to know:
@@ -300,8 +348,8 @@ walls and cover**:
 | Level | What you see |
 | --- | --- |
 | Original | Every live track and friendly gets the full skeleton in real time. |
-| Sensor-graded (default) | Each track is drawn as well as its source can see it. A helmet camera gives a 14-point pose skeleton (what pose-estimation software outputs). A squad's own contact is a dimmer pose that updates 5 times a second, like a radio net, and is extrapolated in between. A drone looking down gives only a box and a movement line. Units the camera cannot see get dashed box edges and dimmer limbs. |
-| Sensor-limited | As Sensor-graded, plus the sensors' limits: a helmet camera gives a full pose only up to 60 m, torso only to 110 m, then a box, and keypoints jitter more with range. Drone tracks drift by about half a metre. Friendlies outside Future Infantry have no sensor suit, so they show as a box and movement line (blue-force position). |
+| Sensor-graded | Each track is drawn as well as its source can see it. A helmet camera gives a 14-point pose skeleton (what pose-estimation software outputs). A squad's own contact is a dimmer pose that updates 5 times a second, like a radio net, and is extrapolated in between. A drone looking down gives only a box and a movement line. Units the camera cannot see get dashed box edges and dimmer limbs. |
+| Sensor-limited (default) | Each track is drawn only as well as its sensor could really see it. A helmet camera gives a full pose skeleton up to about 50 m from the soldier who sees him, the torso only up to about 75 m, then a box. A squad's own contact (a report, not a picture) and a drone looking down give a box and a movement line; the Thunder's sensor ball gives a torso within 80 m. Friendlies outside Future Infantry have no sensor suit, so they show as a box and movement line (blue-force position). |
 - **Orange skeletons** on enemies moving round the squad's flank, with orange
   lines showing which men have turned to deal with them.
 - **Red silhouettes** on live-tracked enemies who are hidden behind a wall or roof,
@@ -545,6 +593,23 @@ If the squad has an attack order with no play behind it, the gun team
 It never fires through its own assaulting men, and moves up once the assault
 is 90 m ahead.
 
+**Spot reports** (the orange markers) change where the men go:
+
+- **Sight lines.** Posts that an occupied structure's windows or parapet can
+  see score lower, less so if the post has cover facing it. Posts in a
+  reported vehicle's sector score lower unless they have hard cover facing
+  the vehicle. Crossings the structure can see get smoked like crossings a
+  live enemy can see.
+- **Clear before push.** If an occupied structure is within 40 m of the
+  squad's way to its objective, it is cleared first. With no game play
+  running, the assault element goes into it, while the base of fire takes
+  posts that can see it. Once our men are inside, or looking into a trench
+  or post, for 3 s with nobody live there, the report is cleared and they
+  go back to the order. Under a game play, the squad smokes towards the
+  structure, and the squad AI is told there's an enemy there, so the play
+  can deal with it. The panel shows *occupied building ahead* or *clearing
+  building ahead*.
+
 Why: in the second push on 7 December, AUTO's standoff posts and smoke moves
 ran on top of the play. Every step the play took looked like a new move
 order, which released posts, threw smoke and posted men 70 m back. The
@@ -645,6 +710,7 @@ counters.
 | **Insert** | Buy a Future Infantry squad (same as clicking the card) |
 | **F6** | Datalink overlay on/off |
 | **F7** | AT drone strike on the enemy vehicle under the cursor |
+| **F3** | Thunder UAV: Hellfire on the enemy vehicle under the cursor |
 | **F5** | Thunder UAV: orbit the point under the cursor (launches one if none is up) |
 | **F4** | Thunder UAV: all return to base and land |
 | **F8** | Eagle Eye proof view: a line from whoever sees each enemy right now (cyan: one of our men, green: a drone), and a countdown over every enemy the datalink only remembers (LOST 4s) |
@@ -662,7 +728,7 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 | --- | --- | --- |
 | Datalink overlay | On | Boxes, skeletons and status line |
 | Overlay box style | L corners | L corners, camera-facing panel, or the original 3D box |
-| Overlay detail | Sensor-graded | Original, Sensor-graded or Sensor-limited (see The AR display) |
+| Overlay detail | Sensor-limited | Original, Sensor-graded or Sensor-limited (see The AR display) |
 | Overlay friendlies | Nearby friendlies | Which friendly troops get blue skeletons: Future Infantry only, nearby (60 m), or all |
 | X-ray silhouettes | Behind cover only | Red silhouettes on hidden tracked enemies: behind cover only, always, or off |
 | Shoot through thin walls | On | Through-cover fire at tracked enemies |
@@ -718,6 +784,14 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
   the log names any friendly it refuses.
 - **Fixed in v0.11:** men in garrison running back and forth between posts.
 
+- **New in v0.13, not yet tested in a match:** spot reports, expiry by
+  cover and clear before push. The game's building lookup is compiled, so
+  the mod reads its answer defensively. The log says once what it returned
+  (`datalink spot reports: building_at -> ...`). If building outlines come
+  out as plain 12 m squares, the mod didn't understand the game's building
+  data and fell back to a default square. A vehicle the game spotted
+  but our men haven't seen is now only a bearing. Before this, the AT drone
+  operator could strike it.
 - **New in v0.10, not yet tested in a match:** the posture layer, the panel,
   the suppressor hearing effect and the new squad layout. The after-action
   report and the probe's fight recording (role and post per man) will show

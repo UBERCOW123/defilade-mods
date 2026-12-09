@@ -203,7 +203,7 @@ func _unit(body, limb: Color) -> bool:
 	var hull = body.get("hull_body")
 	if typeof(hull) == TYPE_OBJECT and is_instance_valid(hull):
 		return false   # riding inside a vehicle
-	var xf: Transform3D = body.global_transform
+	var xf: Transform3D = _shown(body)
 	var sk: Dictionary = _skeleton_of(body)
 	var pts := _bone_points(sk)
 	var bb := _bounds(xf, pts)
@@ -227,7 +227,7 @@ func _casualty(body, at: Vector3, frac: float, px: float) -> void:
 	var xf := Transform3D(Basis(), at)
 	var pts := PackedVector3Array()
 	if body != null and is_instance_valid(body):
-		xf = body.global_transform
+		xf = _shown(body)
 		pts = _bone_points(_skeleton_of(body))
 	var bb := _bounds(xf, pts)
 	var lo: Vector3 = bb[0]
@@ -254,6 +254,9 @@ func _bone_points(sk: Dictionary) -> PackedVector3Array:
 	if s == null or not is_instance_valid(s):
 		return pts
 	var sx: Transform3D = s.global_transform
+	var b = sk.get("b")
+	if b != null and is_instance_valid(b):
+		sx = _shown(b) * (b.global_transform.affine_inverse() * sx)
 	var loc: PackedVector3Array = sk["local"]
 	var nb: int = s.get_bone_count()
 	pts.resize(nb)
@@ -450,7 +453,7 @@ func _vehicle(v, live: bool, homing: bool, _px: float) -> void:
 	var h = v.get("heli")
 	var lo := Vector3(-1.9, 0.0, -3.4)
 	var hi := Vector3(1.9, 2.8, 3.4)
-	var xf: Transform3D = v.global_transform.orthonormalized()
+	var xf: Transform3D = _shown(v).orthonormalized()
 	if typeof(h) == TYPE_OBJECT and h != null and v.has_method("air_centre"):
 		var c = v.air_centre()
 		if typeof(c) == TYPE_VECTOR3:
@@ -458,3 +461,14 @@ func _vehicle(v, live: bool, homing: bool, _px: float) -> void:
 			lo = Vector3(-2.5, -1.6, -6.0)
 			hi = Vector3(2.5, 1.6, 6.0)
 	_box(xf, lo, hi, fill, edge)
+
+
+# The transform as drawn this frame. The game runs physics at 30 Hz with
+# physics interpolation: global_transform is the last physics tick, while
+# the renderer draws every model smoothed between ticks. Reading the tick
+# made boxes and skeletons jump forward every 3-4 frames on moving units
+# (the "tied to frames" flicker, seen in out/overlay_frames_*.csv).
+func _shown(n: Node3D) -> Transform3D:
+	if n.is_physics_interpolated_and_enabled():
+		return n.get_global_transform_interpolated()
+	return n.global_transform

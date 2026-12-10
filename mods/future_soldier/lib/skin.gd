@@ -518,6 +518,11 @@ func _dress_props(m) -> void:
 		ruck = _make_back(m, P, "ruck")
 		if ruck != null:
 			have["ruck"] = ruck
+	var holster = have.get("holster")   # the grenadier's M18 sidearm (props.holster)
+	if holster == null or not is_instance_valid(holster):
+		holster = _make_back(m, P, "holster")
+		if holster != null:
+			have["holster"] = holster
 	var pgs = have.get("pgs")
 	if pgs == null or not is_instance_valid(pgs[0]):
 		pgs = _make_pgs(m, P)

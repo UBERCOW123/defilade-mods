@@ -108,15 +108,20 @@ func close(reason: String) -> void:
 		line += " | heard %d: masked %d, blurred %d, crack %d" % [int(sd.get("heard", 0)), int(sd.get("masked", 0)), int(sd.get("blurred", 0)), int(sd.get("crack_blurred", 0))]
 	if xd.has("grenadier") and int(xd["grenadier"].get("rounds", 0)) > 0:
 		var gd: Dictionary = xd["grenadier"]
-		line += " | GL %d rds (air %d, breach %d/%d): %d hit, %d down, air hits %d, friendly hit %d" % [int(gd.get("rounds", 0)), int(gd.get("airburst", 0)), int(gd.get("breach_opened", 0)), int(gd.get("breach", 0)), int(gd.get("enemy_hit", 0)), int(gd.get("enemy_down", 0)), int(gd.get("air_hits", 0)), int(gd.get("friendly_hit", 0))]
+		line += " | PGS %d rds (air %d, pen %d, breach %d/%d): %d hit, %d down, air hits %d, friendly hit %d" % [int(gd.get("rounds", 0)), int(gd.get("airburst", 0)), int(gd.get("pen", 0)), int(gd.get("breach_opened", 0)), int(gd.get("breach", 0)), int(gd.get("enemy_hit", 0)), int(gd.get("enemy_down", 0)), int(gd.get("air_hits", 0)), int(gd.get("friendly_hit", 0))]
 	api.log_info("future_soldier: " + line + "  (" + path + ")")
 	if reason != "quit":
-		api.notify("Datalink " + line, "info", 6.0)
+		if bool(B.get("notify_full", true)):
+			api.notify("Datalink " + line, "info", 6.0)
+		else:   # release build: the headline only
+			api.notify("After action (%d s): %d enemies down, %d of ours down." % [int(s["duration_s"]), int(s["enemies_down"]), int(s["ours_down"])], "info", 4.0)
 
 
 # ---------------------------------------------------------------------------
 
 func _write(rep: Dictionary) -> String:
+	if not bool(B.get("write", true)):
+		return "not saved"   # release build: no report files
 	var dir: String = api.mod_dir.path_join("out").path_join("aar")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var path: String = dir.path_join("aar_%s.json" % _stamp)

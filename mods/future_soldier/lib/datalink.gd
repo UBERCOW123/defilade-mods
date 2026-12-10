@@ -710,6 +710,14 @@ func _classify(e, at: Vector3, t_now: float) -> String:
 	return k
 
 
+# Public: the structure an enemy at "at" is in ("b..." building, "p..." post,
+# "t..." trench, "" open), cached per enemy (lib/grenadier.gd picks its fuze by it).
+func structure_of(e, at: Vector3) -> String:
+	if e == null or not is_instance_valid(e):
+		return ""
+	return _classify(e, at, now)
+
+
 func _report(key: String, e, t: float, src: String) -> void:
 	var rep = reports.get(key)
 	if rep == null:

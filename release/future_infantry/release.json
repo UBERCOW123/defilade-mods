@@ -1,0 +1,42 @@
+{
+  "_note": "Release overlay (tools/build_release.py copies this into the packaged mod; the dev mod in mods/future_soldier has none). main.gd _load_release: 'settings' are fixed to these values and left out of the Settings menu; 'defaults' change the default of settings the menu still shows; 'no_hotkeys' are not bound; 'balance' is merged over balance.json.",
+  "release": true,
+  "settings": {
+    "overlay_box": "L corners",
+    "overlay_renderer": "GPU",
+    "overlay_detail": "Sensor-limited",
+    "overlay_debug": "Off",
+    "role_ui": true,
+    "thunder": true,
+    "thunder_enemy_fire": true,
+    "buy_card_text": "Mod style",
+    "proof_lines": false,
+    "at_drone_test": false,
+    "skin_look": "V3",
+    "fire_control": true,
+    "tactics": true,
+    "posture": true,
+    "suppressor_hearing": true,
+    "grenadier": true
+  },
+  "defaults": {
+    "friend_scope": "Future Infantry only",
+    "xray_mode": "Behind cover only",
+    "free_deploy": false
+  },
+  "no_hotkeys": [
+    "fs_proof"
+  ],
+  "balance": {
+    "aar": {
+      "write": false,
+      "notify_full": false
+    },
+    "squad": {
+      "export_art": false
+    },
+    "thunder": {
+      "export_art": false
+    }
+  }
+}

@@ -679,18 +679,27 @@ func _unit(body, limb: Color, kind: int) -> bool:
 	var prev := _zero
 	var blend := 1.0
 	if hold:
-		# Network-rate sample, dead-reckoned between samples. When a new
-		# sample lands, the gap between where we were drawing him and the new
-		# fix is eased out over ~0.15 s instead of snapping.
-		# The pose is shown one sample late, blended from the previous sample
-		# to the latest across the interval (about 0.2 s of network latency),
-		# so a held torso moves smoothly instead of twitching 5 times a second.
+		# Network-rate samples, played back one sample late: everything
+		# (position, facing, box, pose) moves from the previous sample to the
+		# latest across the interval, about 0.2 s of network latency. It used
+		# to dead-reckon ahead on the track's velocity, which is averaged from
+		# mixed sensor reports: the box overshot, was pulled back at every
+		# sample and its facing snapped, the "sometimes jiggles" boxes.
+		# Playback between real samples has no error to correct.
+		if rec.has("h_ms") and _ms - int(rec.get("h_shown_ms", -100000)) > 250:
+			for key in ["h_ms", "h_b", "h_pb", "h_lo", "h_hi", "h_plo", "h_phi", "h_xf", "h_pxf", "h_sx", "h_psx", "h_v"]:
+				rec.erase(key)   # off screen a while: start fresh, don't slide from the old spot
 		if not rec.has("h_ms") or _ms - int(rec["h_ms"]) >= _net_ms:
-			var shown = rec.get("h_shown")
-			rec["h_err"] = (shown - xf.origin) if shown != null else Vector3.ZERO
+			var first := not rec.has("h_ms")
+			rec["h_pxf"] = rec.get("h_xf", xf)
+			rec["h_psx"] = rec.get("h_sx", sx)
 			rec["h_pb"] = rec.get("h_b", bones)
 			rec["h_plo"] = rec.get("h_lo", lo)
 			rec["h_phi"] = rec.get("h_hi", hi)
+			if first and rec.has("h_shown") and _ms - int(rec.get("h_shown_ms", -100000)) <= 250:
+				# coming from the live view: start from where he was drawn
+				rec["h_pxf"] = rec["h_shown"]
+				rec["h_psx"] = rec.get("h_shown_sx", sx)
 			rec["h_ms"] = _ms
 			rec["h_sx"] = sx
 			rec["h_xf"] = xf
@@ -699,21 +708,37 @@ func _unit(body, limb: Color, kind: int) -> bool:
 			rec["h_hi"] = hi
 			rec["h_v"] = vel
 		var age := float(_ms - int(rec["h_ms"])) / 1000.0
-		var off: Vector3 = (rec["h_v"] as Vector3) * age + (rec["h_err"] as Vector3) * exp(-age * 14.0)
-		sx = rec["h_sx"]
-		xf = rec["h_xf"]
-		sx.origin += off
-		xf.origin += off
 		blend = clampf(age * 1000.0 / float(_net_ms), 0.0, 1.0)
+		xf = (rec["h_pxf"] as Transform3D).interpolate_with(rec["h_xf"], blend)
+		sx = (rec["h_psx"] as Transform3D).interpolate_with(rec["h_sx"], blend)
 		bones = rec["h_b"]
 		prev = rec["h_pb"]
 		lo = (rec["h_plo"] as Vector3).lerp(rec["h_lo"], blend)
 		hi = (rec["h_phi"] as Vector3).lerp(rec["h_hi"], blend)
 		vel = rec["h_v"]
-		rec["h_shown"] = xf.origin
-	elif rec.has("h_ms"):
-		for key in ["h_ms", "h_shown", "h_b", "h_pb", "h_lo", "h_hi", "h_plo", "h_phi"]:
-			rec.erase(key)
+	else:
+		if rec.has("h_ms") and _ms - int(rec.get("h_shown_ms", -100000)) > 250:
+			for key in ["h_ms", "h_b", "h_pb", "h_lo", "h_hi", "h_plo", "h_phi", "h_xf", "h_pxf", "h_sx", "h_psx", "h_v"]:
+				rec.erase(key)   # not drawn lately: nothing on screen to ease from
+		if rec.has("h_ms"):
+			# back to the live view (a helmet camera has him again): the held
+			# box ran ~0.2 s behind, so ease that gap out instead of jumping
+			rec["x_err"] = (rec["h_shown"] as Transform3D).origin - xf.origin
+			rec["x_ms"] = _ms
+			for key in ["h_ms", "h_b", "h_pb", "h_lo", "h_hi", "h_plo", "h_phi", "h_xf", "h_pxf", "h_sx", "h_psx", "h_v"]:
+				rec.erase(key)
+		if rec.has("x_ms"):
+			var ea := float(_ms - int(rec["x_ms"])) / 1000.0
+			if ea > 0.6:
+				rec.erase("x_ms")
+				rec.erase("x_err")
+			else:
+				var off: Vector3 = (rec["x_err"] as Vector3) * exp(-ea * 9.0)
+				xf.origin += off
+				sx.origin += off
+	rec["h_shown"] = xf
+	rec["h_shown_sx"] = sx
+	rec["h_shown_ms"] = _ms
 	_row(sx, xf, lo, hi, limb, flags, Vector4(1.0, 1.0, limb_k, 0.0), Vector3(0.0, 0.0, rec["seed"]), vel, Vector3.ZERO, Vector3.ZERO, 0.0, _edge_px, bones, occ_f, prev, blend, lead_a)
 	return true
 

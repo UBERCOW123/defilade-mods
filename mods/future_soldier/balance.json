@@ -37,7 +37,7 @@
     "gunner":    {"title": "AUTORIFLEMAN",       "tag": "AR",  "weapon_word": "M250", "kind": 1, "weapon": "M250", "card": "art/gunner_card.png", "model": "m250",    "base_of_fire": true, "rank": 0, "short": "MG"},
     "pusher":    {"title": "ASSAULTER",          "tag": "ASL", "weapon_word": "M8",   "kind": 0, "weapon": "M8",   "card": "art/pusher_card.png", "model": "m8",    "rank": 3, "short": "M8"},
     "rifle":     {"title": "SQD MARKSMAN",       "tag": "SDM", "weapon_word": "M7",   "kind": 2, "weapon": "M7",   "card": "art/rifle_card.png", "model": "m7",     "base_of_fire": true, "rank": 1, "short": "M7"},
-    "grenadier": {"title": "GRENADIER",          "tag": "GRN", "weapon_word": "PGS",  "kind": 0, "weapon": "MCX",  "card": "art/grenadier_card.png", "badge": "grenadier", "row_glyph_kind": 5, "rank": 2, "short": "GRN"},
+    "grenadier": {"title": "GRENADIER",          "tag": "GRN", "weapon_word": "PGS",  "kind": 0, "weapon": "M18",  "card": "art/grenadier_card.png", "badge": "grenadier", "row_glyph_kind": 5, "rank": 2, "short": "GRN"},
     "at_drone":  {"title": "AT DRONE OP",        "tag": "ATD", "weapon_word": "M8",   "kind": 0, "weapon": "M8",   "card": "art/at_drone_card.png", "model": "m8", "badge": "drone", "row_glyph_kind": 6,  "rank": 4, "short": "ATD"}
   },
   "names": {
@@ -134,28 +134,35 @@
     ]
   },
   "weapons": {
-    "MCX": {
-      "_note": "Grenadier's primary: SIG MCX Rattler PDW, .300 Blackout, 5.5 in barrel, folding stock, ~2.6 kg empty vs ~3.9 kg for the M8 class of 6.8 carbine. The lightest gun in the US inventory that still fits a suppressor; he carries the launcher and its rounds, so the rifle is for close defence only. There is no SMG or carbine in the game, so this profile is ours.",
+    "M18": {
+      "_note": "Grenadier's sidearm: SIG M18 (Modular Handgun System, compact), 9x19 mm, 17-round mags. The PGS is his main weapon; the M18 is for close quarters only (inside grenadier.cqb_m he leaves the launcher to it). Far mode: slow, single aimed shots so he doesn't empty it at range; close mode (close.range_m): quick pairs. Replaces the MCX Rattler PDW (v0.12), dropped: a grenadier carries a launcher and a pistol, not two long guns.",
       "_real": {
-        "what": "SIG MCX Rattler, .300 BLK supersonic, 5.5 in barrel: ~300 m effective (SIG); short barrel, light bullet, drops fast past that.",
-        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: ~350-500 m effective (425 m). Ratio 300/425 = 0.71.",
-        "real_m": 300,
+        "what": "SIG M18, 9x19 mm, 3.9 in barrel: ~50 m effective (US Army MHS requirement / SIG).",
+        "vs": "M4A1 carbine (5.56, 14.5 in), the game's stock rifleman: ~350-500 m effective (425 m). Ratio 50/425 = 0.12: his pistol hits at ~7.6 game m like the stock rifle does at 64 m.",
+        "real_m": 50,
         "base_real_m": 425,
         "base_sight_range": 64.4,
-        "base_spread": 1.0
+        "base_spread": 1.0,
+        "estimates": "damage 11 (9 mm ~500 J vs 5.56 ~1,700 J; the game's stock 5.56 does 15 and our 6.8 rounds 24-30, so a flat energy ratio would be too low for gameplay), fire intervals, recoil: estimates."
       },
-      "damage": 17.0,
-      "fire_interval": 0.075,
-      "mag_size": 30,
-      "mags": 6,
-      "reload_time": 2.0,
-      "burst_lo": 3,
-      "burst_hi": 6,
-      "recoil": 0.35,
-      "muzzle_energy": 2.2,
-      "suppression_weight": 1.0,
-      "ideal_range": 12.0,
-      "pref_range_m": 15.0
+      "damage": 11.0,
+      "fire_interval": 0.9,
+      "mag_size": 17,
+      "mags": 3,
+      "reload_time": 1.8,
+      "burst_lo": 1,
+      "burst_hi": 1,
+      "recoil": 0.3,
+      "muzzle_energy": 1.0,
+      "suppression_weight": 0.5,
+      "ideal_range": 6.0,
+      "pref_range_m": 8.0,
+      "close": {
+        "range_m": 15.0,
+        "fire_interval": 0.22,
+        "burst_lo": 2,
+        "burst_hi": 4
+      }
     },
     "M8": {
       "_note": "M8 carbine: short-barrel M7, 6.8x51 mm, 20-round mags. The squad's standard rifle (M4 replacement); prefers close range. Stock 5.56 rifle: dmg 15, 0.115 s, 30 rds.",
@@ -389,13 +396,13 @@
       "M8": 0.35,
       "M7": 0.25,
       "M250": 0.5,
-      "MCX": 0.45
+      "M18": 0.6
     },
     "cadence_s": {
       "M8": 0.9,
       "M7": 0.6,
       "M250": 1.3,
-      "MCX": 0.8
+      "M18": 0.5
     },
     "gunner_no_rescue": true,
     "surrender_k": 0.5,
@@ -416,10 +423,24 @@
       "ranges": "Same game scale as the rifles: M4 425 m real = 64.4 game m, so range_scale 0.1515. Point 500 m -> 76 game m, area 700 m -> 106 game m: about as far as the M8 with its optic (107 m).",
       "blast": "Blast radii are NOT on the rifle scale (that would give a 0.8 m kill radius). The probe (fight_2026-12-07T21-38-08 and earlier, 167 man-samples within 20 m of 19+ game hand-grenade bursts) shows the stock grenade hurting men within ~3 m (downed only inside 2 m) and rare 2-4 damage frags out to 14 m. 40 mm HE = M67 by the real numbers, so lethal_r 3 m / frag_r 9 m (5 and 15 m real x 0.6). The launcher's edge is placement (airburst above cover, err_k), not a bigger bang.",
       "flight": "muzzle_mps 210 (XM25-class) over the real distance: ~2.4 s to 76 game m.",
-      "estimates": "err_k (1.5% of range), the hit chances, damage bands, air hit chances and heli_dmg_frac are ESTIMATES, not published figures. rounds 12 is a game-design choice: a real XM25 load was 36 rounds (~51 on this mod's rifle-ammo scale). It is kept low on purpose so he is used sparingly."
+      "estimates": "err_k (1.5% of range), the hit chances, damage bands, air hit chances and heli_dmg_frac are ESTIMATES, not published figures. v0.13: rounds 36 in 3-round magazines, the user's call (a real XM25-class basic load was 36; magazine 4-5 rounds on the XM25, 3 here by design). mag_reload_s 4 is an estimate. pen_past_m 1.2: the XM25's window-defilade mode bursts about 1 m past the aperture."
     },
-    "rounds": 12,
-    "reserve_air": 2,
+    "_v13_note": "v0.13 loadout and fuzes: mag_size rounds in the launcher, mag_reload_s to change, tac_reload_s idle before topping up a part-empty mag. cqb_m: a live enemy this close and the M18 sidearm (weapons.M18) is his gun. Fuze by where the enemy is (datalink structure_of): building/post = penetrate (pen_past_m inside the first wall, if he is within pen_depth_m behind it; pen_hole_r_m/pen_power = the hole it leaves; pen_err_k = fuze error along the line), trench or held in cover = airburst only (burst_h, burst_high_h, burst_top_h; never a contact burst on the cover). hidden_s: unseen by every Future Infantry man this long while still tracked = engaged even if he isn't shooting; held tracks (cover / structure) stay targets up to hidden_stale_s old.",
+    "rounds": 36,
+    "mag_size": 3,
+    "mag_reload_s": 4.0,
+    "tac_reload_s": 8.0,
+    "cqb_m": 12.0,
+    "hidden_s": 8.0,
+    "hidden_stale_s": 12.0,
+    "burst_top_h": 3.2,
+    "pen_past_m": 1.2,
+    "pen_depth_m": 6.0,
+    "pen_room_h": 1.5,
+    "pen_hole_r_m": 0.5,
+    "pen_power": 2.0,
+    "pen_err_k": 0.4,
+    "reserve_air": 3,
     "period_s": 0.5,
     "aim_s": 0.8,
     "max_move_mps": 1.2,
@@ -437,9 +458,9 @@
     "burst_high_h": 2.2,
     "airburst_min_h": 0.8,
     "min_effect": 0.3,
-    "max_per_target": 2,
+    "max_per_target": 3,
     "target_rest_s": 20.0,
-    "follow_up_s": 2.5,
+    "follow_up_s": 1.5,
     "engage_cool_s": 8.0,
     "muzzle_mps": 210.0,
     "arc_k": 0.06,
@@ -558,7 +579,7 @@
     ]
   },
   "skin": {
-    "_note": "lib/skin.gd: our men's mesh surfaces whose albedo (StandardMaterial3D albedo_texture, or a shader's param) is a stock atlas named here get our PNG from textures/ instead; the rifle atlas first tries textures/future_rifle_<weapon>.png (M8, M7, MCX) (made by tools/skin_tiles.py; a missing file = no swap). west_mc_atlas = the US body and helmet, blue_ac_atlas = the US rifle.",
+    "_note": "lib/skin.gd: our men's mesh surfaces whose albedo (StandardMaterial3D albedo_texture, or a shader's param) is a stock atlas named here get our PNG from textures/ instead; the rifle atlas first tries textures/future_rifle_<weapon>.png (M8, M7) (made by tools/skin_tiles.py; a missing file = no swap). west_mc_atlas = the US body and helmet, blue_ac_atlas = the US rifle.",
     "period_s": 1.0,
     "param": "albedo_tex",
     "swap": {"west_mc_atlas": "future_soldier_atlas.png", "blue_ac_atlas": "future_rifle_atlas.png"},
@@ -590,6 +611,7 @@
       "tape": {"sets": ["V3"], "file": "tape_right_arm.png", "side_x": -1.0, "arm_x": 0.22, "arm_y": 1.25, "push": 0.0025, "_why": "the game's squad tape on the right upper arm only (the soldier faces +z, so his right is -x); tape_right_arm.png from tools/skin_auto.py"},
       "back": {"sets": ["Scripted", "V3"], "bones": ["UpperChest", "Chest", "Spine"], "parts": [{"shape": "box", "at": [0.0, 1.31, -0.168], "size": [0.15, 0.1, 0.04], "col": "black", "_": "router / mesh radio body"}, {"shape": "box", "at": [0.0, 1.31, -0.1895], "size": [0.13, 0.08, 0.004], "col": "black_ribs", "_": "face plate"}, {"shape": "box", "at": [0.045, 1.29, -0.192], "size": [0.012, 0.006, 0.002], "col": "led", "_": "status light"}, {"shape": "cyl", "at": [-0.055, 1.4, -0.17], "r": 0.0045, "len": 0.12, "axis": "y", "col": "black", "_": "antenna L"}, {"shape": "cyl", "at": [0.055, 1.4, -0.17], "r": 0.0045, "len": 0.12, "axis": "y", "col": "black", "_": "antenna R"}, {"shape": "cyl", "at": [-0.055, 1.348, -0.17], "r": 0.008, "len": 0.018, "axis": "y", "col": "black", "_": "antenna base L"}, {"shape": "cyl", "at": [0.055, 1.348, -0.17], "r": 0.008, "len": 0.018, "axis": "y", "col": "black", "_": "antenna base R"}, {"shape": "box", "at": [-0.03, 1.262, -0.162], "size": [0.02, 0.05, 0.008], "col": "black", "_": "cable down"}], "_why": "a black mesh radio / router on the back of the plate carrier, two antennas; body-model coordinates (carrier back at z -0.14)", "role_shift": {"grenadier": [0.0, 0.0, -0.2], "at_drone": [0.0, 0.0, -0.2], "gunner": [0.0, 0.0, -0.2]}, "_role_shift": "the rucksack wearers (props.ruck roles): the radio and antennas ride on the pack's back face (z -0.35) instead of the carrier"},
       "ruck": {"_why": "the rucksack worn by the grenadier, the AT drone operator and the gunners: model = models/ruck.json from tools/ruck_mesh.py (an image-to-3D mesh of art/reference/ruck.jpeg, coloured from the photo, harness cut off), in body-model coordinates on the chest bone like props.back (carrier back at z -0.14). parts = the box-built pack used when the model file is missing", "sets": ["Scripted", "V3"], "roles": ["grenadier", "at_drone", "gunner"], "model": "models/ruck.json", "bones": ["Chest", "UpperChest", "Spine"], "_bones": "Chest, the middle of the back: on UpperChest the pack's bottom stood off his back whenever he bent", "parts": [{"shape": "box", "at": [0.0, 1.2, -0.24], "size": [0.3, 0.4, 0.17], "col": "coyote", "_": "main bag"}, {"shape": "box", "at": [0.0, 1.415, -0.235], "size": [0.3, 0.05, 0.18], "col": "coyote_dark", "_": "lid"}, {"shape": "box", "at": [0.172, 1.16, -0.24], "size": [0.045, 0.22, 0.12], "col": "coyote_dark", "_": "side pouch L (PGS rounds)"}, {"shape": "box", "at": [-0.172, 1.16, -0.24], "size": [0.045, 0.22, 0.12], "col": "coyote_dark", "_": "side pouch R (PGS rounds)"}, {"shape": "cyl", "at": [0.172, 1.285, -0.215], "r": 0.016, "len": 0.03, "axis": "y", "col": "brass", "_": "round L1"}, {"shape": "cyl", "at": [0.172, 1.285, -0.265], "r": 0.016, "len": 0.03, "axis": "y", "col": "brass", "_": "round L2"}, {"shape": "cyl", "at": [-0.172, 1.285, -0.215], "r": 0.016, "len": 0.03, "axis": "y", "col": "brass", "_": "round R1"}, {"shape": "cyl", "at": [-0.172, 1.285, -0.265], "r": 0.016, "len": 0.03, "axis": "y", "col": "brass", "_": "round R2"}, {"shape": "box", "at": [0.0, 1.09, -0.335], "size": [0.22, 0.14, 0.025], "col": "coyote_dark", "_": "rear pouch"}, {"shape": "box", "at": [0.0, 1.17, -0.3265], "size": [0.3, 0.018, 0.004], "col": "black", "_": "compression strap low"}, {"shape": "box", "at": [0.0, 1.38, -0.3265], "size": [0.3, 0.018, 0.004], "col": "black", "_": "compression strap high"}, {"shape": "box", "at": [0.09, 1.425, -0.1], "size": [0.055, 0.02, 0.11], "col": "black", "_": "shoulder strap L"}, {"shape": "box", "at": [-0.09, 1.425, -0.1], "size": [0.055, 0.02, 0.11], "col": "black", "_": "shoulder strap R"}]},
+      "holster": {"_why": "the grenadier's M18 sidearm in a drop-leg holster on his right thigh (the soldier faces +z, his right is -x); body-model coordinates on the RightUpperLeg bone like props.back on the chest. Placement is a first estimate from the rig: nudge the parts' at if it floats or sinks into the leg.", "sets": ["Scripted", "V3", "Universal"], "roles": ["grenadier"], "bones": ["RightUpperLeg"], "parts": [{"shape": "box", "at": [-0.16, 0.84, 0.0], "size": [0.04, 0.17, 0.085], "col": "coyote_dark", "_": "holster body"}, {"shape": "box", "at": [-0.16, 0.945, -0.012], "size": [0.03, 0.07, 0.034], "rot": [-12, 0, 0], "col": "black", "_": "M18 grip"}, {"shape": "box", "at": [-0.162, 0.925, 0.012], "size": [0.036, 0.02, 0.05], "col": "black", "_": "retention hood"}, {"shape": "box", "at": [-0.12, 0.8, 0.0], "size": [0.09, 0.025, 0.14], "col": "black", "_": "leg strap"}, {"shape": "box", "at": [-0.15, 0.99, 0.0], "size": [0.02, 0.06, 0.03], "col": "black", "_": "belt drop"}]},
       "pgs": {"_why": "the grenadier's Precision Grenadier System launcher in place of his rifle model: models/pgs.json from tools/pgs_mesh.py (an image-to-3D mesh of art/reference/guns/PGS.jpg, coloured from the photo), in the rifle model's own coordinates with its grip on the rifle's grip; the rifle meshes are taken off every camera, so the PGS aims, recoils and is slung exactly like the rifle", "sets": ["Scripted", "V3"], "roles": ["grenadier"], "on": "blue_ac_g", "file": "models/pgs.json", "offset": [0.0, 0.0, 0.0], "roughness": 0.7, "metallic": 0.15},
       "guns": {"_why": "each unit type's own gun (types.<type>.model): models/<name>.json from tools/gun_mesh.py, an image-to-3D mesh of the real weapon (art/reference/guns) cleaned, aligned and coloured from its photo. on = rifle mesh name prefix: those meshes are taken off every camera and the model hangs in them (rifle model coordinates: grip z -0.075, bore y 0.0625). node = a node of his (the gunner's PKM): the model hangs in it and its hide meshes go. offset / scale: fine placement without rerunning the tool. A type with a model gets no stand-in M250 or add-on suppressor (the models have their own).", "models": {
         "m8": {"file": "models/m8.json", "on": "blue_ac_g", "offset": [0.0, 0.0, 0.0], "scale": 1.0},

@@ -33,7 +33,7 @@ Nine men, deployed together as one squad.
 | Automatic riflemen | 2 | **M250** | Covering fire. Keep the enemy's heads down on the main front; first onto overwatch posts. |
 | Riflemen (pushers) | 3 | **M8 carbine** | Fight at close and medium range; the men who move forward. |
 | Riflemen (long range) | 2 | **M7 rifle** | Precise, aimed fire at range; switch to full auto when the enemy gets close. |
-| Grenadier | 1 | **MCX light carbine + precision launcher** | Airbursts over trenches and behind cover, breaches walls, shoots down helicopters and closing drones. 12 rounds; see [The grenadier](#the-grenadier). |
+| Grenadier | 1 | **PGS precision launcher + M18 pistol** | Airbursts over trenches and men kept behind cover, bursts inside buildings through the wall, breaches walls, shoots down helicopters and closing drones. 36 rounds in 3-round mags; see [The grenadier](#the-grenadier). |
 | AT drone operator | 1 | **M8 carbine** | Three heat-homing anti-vehicle drones, launched from cover at vehicles the datalink has spotted (see below). |
 
 Every weapon is suppressed (see [Suppressors](#suppressors)).
@@ -48,7 +48,7 @@ read by every part of the mod (`lib/types.gd`). A type gives:
 | `gunner` | AUTORIFLEMAN / AR | gunner | M250 | `models/m250.json` |
 | `pusher` | ASSAULTER / ASL | rifleman | M8 | `models/m8.json` (holo sight + magnifier) |
 | `rifle` | SQD MARKSMAN / SDM | marksman | M7 | `models/m7.json` (M157 fire control) |
-| `grenadier` | GRENADIER / GRN | rifleman | MCX + PGS | `models/pgs.json` |
+| `grenadier` | GRENADIER / GRN | rifleman | PGS + M18 | `models/pgs.json` |
 | `at_drone` | AT DRONE OP / ATD | rifleman | M8 | `models/m8.json` |
 
 The game decides a great deal by a soldier's kind (AI, animation, the buy
@@ -419,13 +419,15 @@ between cover, peeking, grenades, bounding and suppressing.
 
 ## The grenadier
 
-His rifle is the lightest gun we could justify: a **SIG MCX Rattler** PDW in
-.300 Blackout. It has a 5.5 in barrel, a folding stock and weighs about 2.6 kg
-empty, against about 3.9 kg for a 6.8 mm carbine. He carries the launcher and
-its rounds, so the rifle is only for close defence. Its effective range is
-about 300 m, against 425 m for the stock M4. The game has no SMG or light
-carbine, so the mod adds this profile (`weapons.MCX`, given to the grenadier
-by `boost.role_weapon`).
+**v0.13 loadout.** The PGS launcher is his main weapon. His only other gun is
+an **M18 pistol** (9 mm, 17-round mags, `weapons.M18`) for close quarters:
+with a live enemy inside 12 m (`cqb_m`, also inside the launcher's minimum
+range) he leaves the launcher to the pistol. Beyond that range the pistol
+only fires slow single aimed shots, so he doesn't empty it at range; within
+15 m it fires quick pairs. Its range follows the same real-ratio rule as the
+rifles: ~50 m effective against the M4's 425 m. It rides in a drop-leg
+holster on his right thigh (`skin.props.holster`). The MCX Rattler PDW he
+carried in v0.12 is gone.
 
 The grenadier is the squad's answer to enemies it can see but can't hit.
 Rifles lose to defilade: men lying in a trench, behind a wall or at a window
@@ -435,31 +437,44 @@ waiting for a clear shot. He's a precision tool used sparingly, not a mortar.
 
 **When he fires.** All of these must hold:
 
-- The datalink has the enemy (seen within the last 4 s) but **no** Future
-  Infantry man has a line to him right now.
-- The squad is stuck on him: he has been tracked for 6 s and is pinning our
-  men, or our rifles have fired at him in the last 12 s.
-- The fire computer finds a burst point that works. It tries an airburst over
-  him, a higher airburst and a direct burst, simulates the fragments against
-  every enemy the datalink knows, and fires only if the round will reach him.
-- **No friendly of any squad within 10 m of the burst point**, and the burst
-  at least 10 m from the grenadier himself.
+- The datalink has the enemy (seen within the last 4 s, or up to 12 s if he
+  was last seen in cover or a structure and has stayed there).
+- He is worth a round: he is pinning our men, our rifles have fired at him in
+  the last 12 s, or **he has stayed hidden too long**: no Future Infantry man
+  has had a line to him for 8 s (`hidden_s`) while he is still tracked.
+- No Future Infantry man has a line to him right now. Exception: a man in a
+  building or post gets a round even when he shows at a window.
+- The fire computer finds a burst point that works (it simulates the
+  fragments against every enemy the datalink knows).
+- **No friendly of any squad within 10 m of the burst point**, the burst at
+  least 10 m from the grenadier, and no live enemy inside 12 m of him
+  (pistol range).
 
-**What he does with it.**
+**The fuze follows where the enemy is** (`datalink.structure_of`):
 
-- **Over a trench or behind cover:** the burst sits above the cover, so lying
-  flat gives little protection. One round can catch two or three men in a
-  trench line; beyond 76 m he only fires at groups like that (out to 106 m).
-- **Walls:** if no burst point reaches and the enemy is close behind a solid
-  wall, he puts a breach round into the wall so the rifles get a line.
+- **Building, bunker, tower, nest or pit: penetrate.** The round goes through
+  the first wall or window on its way to him and the delay fuze bursts it
+  1.2 m inside (`pen_past_m`), so the room takes the fragments the wall would
+  have stopped. It leaves a small hole where it went in. If the wall it would
+  hit is more than 6 m in front of him (`pen_depth_m`), that wall isn't his
+  room's and he doesn't try. The fuze error is along the line: a short round
+  goes off in the wall, a long one deeper in the room.
+- **Trench, or held behind cover / hidden too long: airburst only.** Bursts
+  at 1.2, 2.2 and 3.2 m over him (the highest clears a tall wall); never a
+  contact burst on the cover itself.
+- **In the open but unseen:** the best of airburst and contact burst.
+- **Breach:** if nothing reaches and he is close behind a solid wall, a breach
+  round into the wall so the rifles get a line.
 - **Air defence (first priority):** enemy helicopters within 106 m and enemy
   drones closing within 35 m get an airburst at their lead point.
 
-**Ammunition.** 12 rounds per man for the match, with 2 kept back for
-aircraft. At most 2 rounds at one enemy, then that enemy is left alone for 20 s.
-He stops and lases for 0.8 s before each round, so he won't fire on the move.
-The HUD shows `GL n fired, n left`; the tactics panel shows the squad's
-rounds left.
+**Ammunition.** 36 rounds in **3-round magazines**: 3 in the launcher, a
+4 s magazine change when it runs dry, and a part-empty magazine is topped up
+after 8 s without a shot and with nobody close. 3 rounds are kept back for
+aircraft. At most 3 rounds (one magazine) at one enemy, then that enemy is left
+alone for 20 s; 1.5 s between rounds on the same man. He stops and lases for
+0.8 s before each round, so he won't fire on the move. The tactics panel shows
+his magazine and rounds (`PGS 2/3, 26 rds`).
 
 **Grounded in real numbers.** Ranges follow an XM25-class launcher: about
 500 m against single men and 700 m against groups, on the same scale as the
@@ -741,6 +756,39 @@ FUTURE INFANTRY card to buy and right-click it to cancel training.
 | Free deploy (testing) | Off | No cost, research or training: the squad appears at once |
 
 ---
+
+## Release build
+
+This folder is the **dev mod**: every setting, the F8 proof view, after-action
+reports in `out/aar`, the research skin sets. The release is built from it,
+never edited by hand:
+
+```
+python tools/build_release.py
+```
+
+It writes `dist/future_infantry/` and `dist/future_infantry-<version>.zip`:
+the runtime files only (no `out/`, only the V3 skin, no unused scripts) with
+`release/future_infantry/` laid over them. That overlay holds the player
+README, the release `mod.json` and `release.json`, which `main.gd`
+(`_load_release`) reads: the settings it lists are fixed and hidden (dev / test
+switches and the research A/B toggles), F8 is not bound, AAR files are off and
+the AAR notice is one line, the HUD is the compact one, and its `balance` block
+is merged over `balance.json`. Same code as the dev mod, so they can't drift.
+
+The release's mod id is **`future_infantry`** (the dev mod stays
+`future_soldier`), so both show in the Mods menu with their own settings.
+Only one copy runs: the first to load claims the `future_infantry_owner`
+Engine meta and the other stands down with a warning. Both have priority 120,
+so the loader's id order runs the release first; disable it in the Mods menu
+to go back to the dev mod. `python tools/build_release.py --install` rebuilds
+and copies it to `<game>/mods/future_infantry`, where players install it.
+
+DefiladeSE is a requirement but can't go in `depends`: the loader skips its
+own folder when it lists mods, so a dependency on it reads as missing and the
+mod is refused. The release `mod.json` states it in `requires` (ignored by the
+loader) and the README. Bump the version in both `mod.json` files together
+(the script warns if they differ).
 
 ## Compatibility
 

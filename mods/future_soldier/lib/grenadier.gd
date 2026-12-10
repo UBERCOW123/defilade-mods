@@ -1,5 +1,20 @@
 extends RefCounted
-# The grenadier's precision launcher (v0.12).
+# The grenadier's precision launcher (v0.12; v0.13 loadout and fuzes).
+#
+# v0.13: the PGS is his main weapon. 36 rounds in 3-round magazines (one in
+# the launcher, mag_reload_s to change; a part-empty mag is topped up after
+# tac_reload_s without a shot). His only other gun is an M18 sidearm
+# (weapons.M18) for close quarters: with a live enemy inside cqb_m he leaves
+# the launcher (inside its minimum range anyway) to the pistol.
+# The fuze is picked by where the enemy is (lib/datalink.gd structure_of):
+#   building / bunker / post   PENETRATE: the round goes through the wall or
+#                              window and bursts pen_past_m inside the room
+#   trench, or behind cover    AIRBURST over him (three heights), never a
+#   and hidden too long        contact burst on the cover itself
+#   in the open, unseen        the best of airburst / contact, as before
+# "Hidden too long": a man no Future Infantry man has had a line to for
+# hidden_s who is still tracked (live from a UAV, or held in cover / a
+# structure for up to hidden_stale_s) is engaged even if he isn't shooting.
 #
 # The squad's answer to enemies it can see but can't hit. Rifles lose to
 # defilade: men lying in a trench, behind a wall or at a window only show
@@ -38,7 +53,10 @@ extends RefCounted
 const MASK := 9   # LAYER_WORLD | LAYER_ROOF: what stops fragments and rounds
 const CHEST := Vector3(0.0, 1.25, 0.0)
 const LOW_CHEST := Vector3(0.0, 0.35, 0.0)
-const META_ROUNDS := "fs_gl_rounds"
+const META_ROUNDS := "fs_gl_rounds"   # rounds he carries, the loaded magazine included
+const META_MAG := "fs_gl_mag"         # rounds in the launcher's magazine
+const META_RELOAD := "fs_gl_reload"   # _t his magazine change finishes (absent: not reloading)
+const META_LAST := "fs_gl_last"       # _t of his last round (tactical reload)
 const RESCUE_STATES := [7, 8, 9]
 
 var api = null
@@ -47,9 +65,10 @@ var link = null
 var tac = null
 var wall = null
 
-var stats := {"rounds": 0, "airburst": 0, "point": 0, "breach": 0, "breach_opened": 0,
+var stats := {"rounds": 0, "airburst": 0, "point": 0, "pen": 0, "breach": 0, "breach_opened": 0,
 	"air": 0, "air_hits": 0, "enemy_hit": 0, "enemy_down": 0, "friendly_hit": 0,
-	"held_unsafe": 0, "held_no_effect": 0, "held_reserve": 0, "dry": 0}
+	"held_unsafe": 0, "held_no_effect": 0, "held_reserve": 0, "held_cqb": 0, "dry": 0,
+	"reloads": 0, "hidden_long": 0}
 var rounds_log: Array = []   # one entry per round, newest last (AAR reads it)
 
 var _t := 0.0
@@ -60,6 +79,7 @@ var _flight: Array = []      # rounds in the air
 var _cool: Dictionary = {}   # grenadier id -> _t when he may start another engagement
 var _done: Dictionary = {}   # enemy id -> {"n": rounds at him, "until": _t he is left alone until}
 var _checks: Array = []      # breach follow-ups: {"e", "t"}
+var _hidden: Dictionary = {} # enemy id -> _t since when no Future Infantry man has had a line to him
 var _warned := {}
 
 
@@ -77,6 +97,7 @@ func reset() -> void:
 	_cool.clear()
 	_done.clear()
 	_checks.clear()
+	_hidden.clear()
 
 
 func rounds_left(men: Array) -> int:
@@ -100,6 +121,19 @@ func hud() -> String:
 	return s
 
 
+# Panel text for these men's grenadiers: "PGS 2/3, 26 rds" or "PGS reloading, 24 rds".
+func rounds_text(men: Array) -> String:
+	var parts := []
+	for m in men:
+		if not is_instance_valid(m) or str(m.get_meta("fs_role", "")) != "grenadier" or not _up(m):
+			continue
+		if m.has_meta(META_RELOAD):
+			parts.append("PGS reloading, %d rds" % _rounds(m))
+		else:
+			parts.append("PGS %d/%d, %d rds" % [_mag(m), _mag_size(), _rounds(m)])
+	return ", ".join(PackedStringArray(parts))
+
+
 func tick(delta: float, members: Array, team: int) -> void:
 	_t += delta
 	_team = team
@@ -116,12 +150,20 @@ func tick(delta: float, members: Array, team: int) -> void:
 		if str(m.get_meta("fs_role", "")) != "grenadier" or not _up(m):
 			continue
 		if not m.has_meta(META_ROUNDS):
-			m.set_meta(META_ROUNDS, int(B.get("rounds", 12)))
+			m.set_meta(META_ROUNDS, int(B.get("rounds", 36)))
+			m.set_meta(META_MAG, mini(_mag_size(), _rounds(m)))
 		var id: int = m.get_instance_id()
-		if _aim.has(id) or float(_cool.get(id, -1.0)) > _t or not _free(m):
+		if _aim.has(id):
+			continue
+		if _reloading(m):
 			continue
 		if _rounds(m) <= 0:
 			continue
+		if float(_cool.get(id, -1.0)) > _t or not _free(m):
+			continue
+		if _close_fight(m):
+			stats["held_cqb"] += 1
+			continue   # sidearm range: the M18 is his gun now
 		var plan := _air_plan(space, m, friends)
 		if plan.is_empty():
 			if _rounds(m) <= int(B.get("reserve_air", 2)):
@@ -130,9 +172,66 @@ func tick(delta: float, members: Array, team: int) -> void:
 				continue
 			plan = _ground_plan(space, m, friends, members, false)
 		if plan.is_empty():
+			_tac_reload(m)
 			continue
 		_aim[id] = {"m": m, "plan": plan, "fire_t": _t + float(B.get("aim_s", 0.8))}
 		_hold_others(m, float(B.get("aim_s", 0.8)) + 0.5)
+
+
+# ---------------------------------------------------------------------------
+# Magazine
+
+func _mag_size() -> int:
+	return maxi(1, int(B.get("mag_size", 3)))
+
+
+func _mag(m) -> int:
+	return int(m.get_meta(META_MAG, mini(_mag_size(), _rounds(m))))
+
+
+# True while his magazine change runs. An empty launcher with rounds left
+# starts one; a finished one loads min(mag_size, rounds carried).
+func _reloading(m) -> bool:
+	if m.has_meta(META_RELOAD):
+		if _t < float(m.get_meta(META_RELOAD)):
+			return true
+		m.remove_meta(META_RELOAD)
+		m.set_meta(META_MAG, mini(_mag_size(), _rounds(m)))
+		return false
+	if _mag(m) <= 0 and _rounds(m) > 0:
+		_start_reload(m)
+		return true
+	return false
+
+
+func _start_reload(m) -> void:
+	m.set_meta(META_RELOAD, _t + float(B.get("mag_reload_s", 4.0)))
+	stats["reloads"] += 1
+
+
+# A part-empty magazine is changed for a full one once he has had
+# tac_reload_s without a round and no enemy inside cqb_m.
+func _tac_reload(m) -> void:
+	if _mag(m) >= _mag_size() or _rounds(m) <= _mag(m) or m.has_meta(META_RELOAD):
+		return
+	if _t - float(m.get_meta(META_LAST, -INF)) < float(B.get("tac_reload_s", 8.0)) or _close_fight(m):
+		return
+	_start_reload(m)
+
+
+# A live enemy inside cqb_m of him: pistol range, and inside the launcher's
+# own minimum range.
+func _close_fight(m) -> bool:
+	var r: float = float(B.get("cqb_m", 12.0))
+	var r2 := r * r
+	var mp: Vector3 = m.global_position
+	for id in link.tracks.keys():
+		var tr: Dictionary = link.tracks[id]
+		if link.now - float(tr["t"]) > link.live_s() or not _up(tr["body"]):
+			continue
+		if mp.distance_squared_to(tr["body"].global_position) <= r2:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------------------
@@ -207,34 +306,60 @@ func _ground_plan(space, m, friends: Array, members: Array, dry_run: bool) -> Di
 	var r_area: float = float(B.get("range_area_m", 106.0))
 	var r_min: float = float(B.get("min_range_m", 10.0))
 	var stale: float = float(B.get("stale_s", 4.0))
+	var hidden_stale: float = float(B.get("hidden_stale_s", 12.0))
+	var hidden_s: float = float(B.get("hidden_s", 8.0))
 	var min_track: float = float(B.get("min_track_s", 6.0))
 	var engaged: float = float(B.get("engaged_s", 12.0))
 	var best := {}
 	var best_score := 0.0
 	var unsafe := false
 	var no_effect := false
+	for id in _hidden.keys():
+		if not link.tracks.has(id):
+			_hidden.erase(id)
 	for id in link.tracks.keys():
 		var tr: Dictionary = link.tracks[id]
 		var e = tr["body"]
 		if not _up(e) or not link.hostile(e):
 			continue
 		var age: float = link.now - float(tr["t"])
-		if age > stale or link.now - float(tr.get("first", tr["t"])) < min_track:
+		# a man held in cover or a structure stays a target longer than one
+		# last seen in the open (he is still there, hunkered)
+		var held: bool = str(tr.get("hold", "")) in ["cover", "struct"]
+		if age > (hidden_stale if held else stale) or link.now - float(tr.get("first", tr["t"])) < min_track:
 			continue
 		var dn = _done.get(id)
-		if dn != null and float(dn["until"]) > _t and int(dn["n"]) >= int(B.get("max_per_target", 2)):
+		if dn != null and float(dn["until"]) > _t and int(dn["n"]) >= int(B.get("max_per_target", 3)):
 			continue
 		var pos: Vector3 = tr["pos"]
 		var d := mp.distance_to(pos)
 		if d < r_min or d > r_area:
 			continue
+		var place := _place_of(e, pos, tr)
+		var seen := _anyone_sees(space, members, e)
+		if seen:
+			_hidden.erase(id)
+		elif not _hidden.has(id):
+			_hidden[id] = _t
+		var hidden_long: bool = not seen and _t - float(_hidden.get(id, _t)) >= hidden_s
+		if age > stale and not hidden_long:
+			continue   # an old held track is only worth a round once he has stayed hidden
 		var pinning: bool = tac != null and tac._pinners.has(id) and float(tac._pinners[id]["until"]) > tac._t
 		var fought: bool = tac != null and tac._hit_on.has(id) and tac._t - float(tac._hit_on[id]) <= engaged
-		if not (pinning or fought):
+		if not (pinning or fought or hidden_long):
 			continue
-		if _anyone_sees(space, members, e):
-			continue   # a rifle has a line: their job, not ours
-		var pick := _best_burst(space, m, from, e, pos, friends)
+		var inside: bool = place == "building" or place == "post"
+		if seen and not inside:
+			continue   # a rifle has a line: their job, not ours (a man at a window still gets a round through it)
+		var pick := {}
+		if inside:
+			pick = _pen_plan(space, from, e, pos, friends)
+			if bool(pick.get("unsafe", false)):
+				unsafe = true
+		if typeof(pick.get("at")) != TYPE_VECTOR3:
+			# in a trench or kept hidden behind cover: over him, never into the cover
+			var air_only: bool = place == "trench" or held or hidden_long
+			pick = _best_burst(space, m, from, e, pos, friends, air_only)
 		if bool(pick.get("unsafe", false)):
 			unsafe = true
 		if typeof(pick.get("at")) != TYPE_VECTOR3:
@@ -243,9 +368,11 @@ func _ground_plan(space, m, friends: Array, members: Array, dry_run: bool) -> Di
 				no_effect = true
 				continue
 			pick = br
-		elif d > r_point and int(pick["n"]) < 2:
-			continue   # beyond point range: only a group is worth a round
-		var score: float = float(pick["effect"]) * (2.0 if pinning else 1.0)
+		elif d > r_point and int(pick["n"]) < 2 and not hidden_long and not inside:
+			continue   # beyond point range: only a group (or a man dug in) is worth a round
+		var score: float = float(pick["effect"]) * (2.0 if pinning else 1.0) * (1.5 if hidden_long or inside else 1.0)
+		pick["hidden_long"] = hidden_long
+		pick["place"] = place
 		if score > best_score:
 			best_score = score
 			pick["e"] = e
@@ -263,18 +390,22 @@ func _ground_plan(space, m, friends: Array, members: Array, dry_run: bool) -> Di
 # Tries an airburst over him, a higher airburst and a direct burst at his
 # chest; each flies until the first surface on the way. Keeps the burst with
 # the best simulated effect on every tracked enemy near it.
-func _best_burst(space, _m, from: Vector3, e, pos: Vector3, friends: Array) -> Dictionary:
+func _best_burst(space, _m, from: Vector3, e, pos: Vector3, friends: Array, air_only: bool = false) -> Dictionary:
 	var out := {"at": null, "effect": 0.0, "n": 0}
 	var r_min: float = float(B.get("min_range_m", 10.0))
 	var safe: float = float(B.get("safe_m", 10.0))
 	var aims := [pos + Vector3(0.0, float(B.get("burst_h", 1.2)), 0.0),
 		pos + Vector3(0.0, float(B.get("burst_high_h", 2.2)), 0.0),
-		pos + _chest(e)]
+		pos + Vector3(0.0, float(B.get("burst_top_h", 3.2)), 0.0)]
+	if not air_only:
+		aims.append(pos + _chest(e))
 	for aim in aims:
 		var at: Vector3 = aim
 		var mode := "airburst"
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, aim, MASK))
 		if not hit.is_empty():
+			if air_only:
+				continue   # the line to that height hits the cover: try higher
 			var dir: Vector3 = (aim - from).normalized()
 			at = (hit["position"] as Vector3) - dir * 0.3
 			mode = "point"
@@ -298,10 +429,12 @@ func _expect(space, at: Vector3, burst_h: float) -> Array:
 	var n := 0
 	var frag_r: float = float(B.get("frag_r", 9.0))
 	var stale: float = float(B.get("stale_s", 4.0))
+	var hidden_stale: float = float(B.get("hidden_stale_s", 12.0))
 	for id in link.tracks.keys():
 		var tr: Dictionary = link.tracks[id]
 		var e = tr["body"]
-		if not _up(e) or link.now - float(tr["t"]) > stale:
+		var held: bool = str(tr.get("hold", "")) in ["cover", "struct"]
+		if not _up(e) or link.now - float(tr["t"]) > (hidden_stale if held else stale):
 			continue
 		var c: Vector3 = (tr["pos"] as Vector3) + _chest(e)
 		var d := at.distance_to(c)
@@ -312,6 +445,59 @@ func _expect(space, at: Vector3, burst_h: float) -> Array:
 		if p >= 0.2:
 			n += 1
 	return [sum, n]
+
+
+# Where he is: "building", "post" (bunker, tower, nest, fort, pit, FOB),
+# "trench" or "open" (lib/datalink.gd structure keys b / p / t).
+func _place_of(e, pos: Vector3, tr: Dictionary) -> String:
+	var k := ""
+	if link.has_method("structure_of"):
+		k = str(link.structure_of(e, pos))
+	elif str(tr.get("hold", "")) == "struct":
+		return "building"
+	match k.substr(0, 1):
+		"b": return "building"
+		"p": return "post"
+		"t": return "trench"
+	return "open"
+
+
+# Penetrating burst for a man in a building or post: the round goes through
+# the first wall (or window) on its way to him and the delay fuze bursts it
+# pen_past_m inside, so the room takes the fragments the wall would have
+# stopped. A clear line (a window): it bursts just short of him. Tried at his
+# chest and at the room's mid-height, keeps the better.
+func _pen_plan(space, from: Vector3, e, pos: Vector3, friends: Array) -> Dictionary:
+	var out := {"at": null, "effect": 0.0, "n": 0}
+	var r_min: float = float(B.get("min_range_m", 10.0))
+	var past: float = float(B.get("pen_past_m", 1.2))
+	var depth: float = float(B.get("pen_depth_m", 6.0))
+	for aim in [pos + _chest(e), pos + Vector3(0.0, float(B.get("pen_room_h", 1.5)), 0.0)]:
+		var dir: Vector3 = (aim - from).normalized()
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, aim, MASK))
+		var at: Vector3
+		var entry = null
+		if hit.is_empty():
+			at = aim - dir * 0.6
+		else:
+			var hp: Vector3 = hit["position"]
+			var behind := hp.distance_to(aim)
+			if behind > depth:
+				continue   # more than one room away: that wall isn't his
+			at = hp + dir * minf(past, maxf(0.3, behind - 0.3))
+			entry = hp
+		if from.distance_to(at) < r_min:
+			continue
+		if _near_friend(at, friends, float(B.get("safe_m", 10.0)), null) < INF:
+			out["unsafe"] = true
+			continue
+		var eff := _expect(space, at, 1.2)
+		if float(eff[0]) > float(out["effect"]):
+			out = {"at": at, "effect": eff[0], "n": eff[1], "mode": "pen", "entry": entry,
+				"collider": hit.get("collider") if not hit.is_empty() else null}
+	if typeof(out.get("at")) == TYPE_VECTOR3 and float(out["effect"]) < float(B.get("min_effect", 0.3)):
+		return {"at": null, "effect": 0.0, "n": 0, "unsafe": out.get("unsafe", false)}
+	return out
 
 
 # A solid wall close in front of him: knock a hole so the rifles have a line.
@@ -367,7 +553,11 @@ func _launch(m, plan: Dictionary) -> void:
 	var at: Vector3 = plan["at"]
 	var d := from.distance_to(at)
 	m.set_meta(META_ROUNDS, _rounds(m) - 1)
+	m.set_meta(META_MAG, maxi(0, _mag(m) - 1))
+	m.set_meta(META_LAST, _t)
 	stats["rounds"] += 1
+	if plan.get("hidden_long", false):
+		stats["hidden_long"] += 1
 	if _rounds(m) <= 0:
 		stats["dry"] += 1
 	if plan["kind"] == "air":
@@ -382,7 +572,7 @@ func _launch(m, plan: Dictionary) -> void:
 		dn["until"] = _t + float(B.get("target_rest_s", 20.0))
 		_done[eid] = dn
 	var id: int = m.get_instance_id()
-	var again: bool = plan["kind"] == "ground" and int(_done[int(plan["eid"])]["n"]) < int(B.get("max_per_target", 2))
+	var again: bool = plan["kind"] == "ground" and int(_done[int(plan["eid"])]["n"]) < int(B.get("max_per_target", 3))
 	_cool[id] = _t + float(B.get("follow_up_s", 2.5) if again else B.get("engage_cool_s", 8.0))
 	var g = api.get_game()
 	var dir: Vector3 = (at - from).normalized()
@@ -422,7 +612,12 @@ func _burst(f: Dictionary) -> void:
 	var air: bool = plan["kind"] == "air"
 	# fire-control error: laser range and fuze timing, grows with distance
 	var err: float = float(B.get("err_k", 0.015)) * float(f["dist"])
-	if plan["mode"] != "breach":
+	if plan["mode"] == "pen":
+		# aimed at a wall it hits: the error is the delay fuze along the line
+		# (a short burst goes off in the wall, a long one deeper in the room)
+		var line: Vector3 = (at - (f["from"] as Vector3)).normalized()
+		at += line * randfn(0.0, err * float(B.get("pen_err_k", 0.4)))
+	elif plan["mode"] != "breach":
 		at += Vector3(randfn(0.0, err), randfn(0.0, err * 0.4), randfn(0.0, err))
 	if g == null or not is_instance_valid(g):
 		return
@@ -434,6 +629,8 @@ func _burst(f: Dictionary) -> void:
 		_air_hit(plan, m, at, float(f["dist"]), entry)
 	if plan["mode"] == "breach":
 		_breach_wall(g, plan, at, entry)
+	elif plan["mode"] == "pen" and typeof(plan.get("entry")) == TYPE_VECTOR3:
+		_pen_hole(g, plan, entry)
 	var ground_y := at.y
 	var gh: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.2, at + Vector3.DOWN * 6.0, MASK))
 	if not gh.is_empty():
@@ -556,6 +753,25 @@ func _breach_wall(g, plan: Dictionary, at: Vector3, entry: Dictionary) -> void:
 		_checks.append({"e": e, "t": _t + float(B.get("breach_check_s", 0.8))})
 
 
+# A penetrating round's way in: a small hole where it went through the wall
+# (the burst itself is inside).
+func _pen_hole(g, plan: Dictionary, entry: Dictionary) -> void:
+	var at: Vector3 = plan["entry"]
+	var r: float = float(B.get("pen_hole_r_m", 0.5))
+	var pw: float = float(B.get("pen_power", 2.0))
+	var n = plan.get("collider")
+	for _i in 4:
+		if typeof(n) != TYPE_OBJECT or n == null or not is_instance_valid(n):
+			break
+		if n.has_method("demolish") and n.has_method("take_blast"):
+			n.take_blast(at, r, pw)
+			break
+		n = n.get_parent() if n is Node else null
+	if g.has_method("_damage_structures"):
+		g._damage_structures(at, r, pw)
+	entry["pen_entry"] = [snappedf(at.x, 0.1), snappedf(at.y, 0.1), snappedf(at.z, 0.1)]
+
+
 # After a breach round: did any of our men get a line to him?
 func _run_checks(members: Array) -> void:
 	if _checks.is_empty() or members.is_empty():
@@ -675,7 +891,7 @@ func _vel_of(o) -> Vector3:
 
 
 func _rounds(m) -> int:
-	return int(m.get_meta(META_ROUNDS, int(B.get("rounds", 12))))
+	return int(m.get_meta(META_ROUNDS, int(B.get("rounds", 36))))
 
 
 func _clear(space, a: Vector3, b: Vector3) -> bool:

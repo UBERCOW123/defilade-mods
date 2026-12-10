@@ -47,6 +47,7 @@ var _count := ""             # "1/3" for the tooltip
 var _mod_text := false       # draw the text ourselves even with the game look
 var _diag_sent := false
 var _ref = null
+var _click_logged := false
 var count_word := "Future Infantry squads"   # tooltip: "<count_word>: 1/3"
 
 
@@ -87,6 +88,10 @@ func build(tex, title: String, note: String, look, ref_card) -> void:
 		look.dress_card(self)
 	if not _native:
 		_fallback_style(ref_card)
+	# the game's look may set its cards to ignore the mouse (the sidebar clicks
+	# them itself); ours must take it for hover and the GUI fallback
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_process_input(true)
 	mouse_entered.connect(_restyle)
 	mouse_exited.connect(_restyle)
 
@@ -100,7 +105,7 @@ func set_texture(tex) -> void:
 	_image.texture = tex
 
 
-# locked: reason text, "" when buyable. progress: 0..1 of the squad training
+# locked: reason text, "" when buyable. cap <= 0: no limit. progress: 0..1 of the squad training
 # now, < 0 when nothing trains. queued: squads paid for and waiting.
 func set_state(price: int, affordable: bool, locked: String, p: float, secs_left: int, queued: int, active: int, cap: int) -> void:
 	cost = price
@@ -114,14 +119,14 @@ func set_state(price: int, affordable: bool, locked: String, p: float, secs_left
 		ok = false
 		why = locked.to_upper()
 		state = "locked"
-	elif active + queued >= cap and not running:
+	elif cap > 0 and active + queued >= cap and not running:
 		ok = false
 		why = "LIMIT %d/%d" % [active + queued, cap]
 		state = "ready"
 	else:
 		ok = affordable
 		state = "training" if running else "ready"
-	_count = "%d/%d" % [active + queued, cap]
+	_count = ("%d/%d" % [active + queued, cap]) if cap > 0 else "%d" % (active + queued)
 	var sig := [cost, ok, why, state, running, snappedf(progress, 0.01), seconds, queued_count, _count]
 	if sig == _sig:
 		return
@@ -132,6 +137,36 @@ func set_state(price: int, affordable: bool, locked: String, p: float, secs_left
 	_restyle()
 
 
+# Clicks are caught in _input, not _gui_input (v0.14): in v0.13 the card
+# showed but clicks never reached it. Most likely the game's sidebar takes
+# clicks over its panel in its own _input and marks them handled, so no GUI
+# event arrives. The card sits under the sidebar in the tree, so its _input
+# runs first whatever blocks the GUI path; it takes only clicks on its rect.
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton) or not e.pressed:
+		return
+	if e.button_index != MOUSE_BUTTON_LEFT and e.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	if not is_visible_in_tree() or size.x < 1.0:
+		return
+	var layer = get_canvas_layer_node()
+	if layer != null and not layer.visible:
+		return   # sidebar hidden (HUD off)
+	var r := get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+	if not r.has_point(e.position):
+		return
+	get_viewport().set_input_as_handled()
+	if not _click_logged:
+		_click_logged = true
+		diag.emit("buy card '%s' clicked (caught in _input)" % label)
+	if e.button_index == MOUSE_BUTTON_LEFT:
+		buy.emit()
+	else:
+		cancel.emit()
+
+
+# Fallback if a click still arrives as a GUI event (the _input above marks
+# its clicks handled, so the two never both fire).
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT:

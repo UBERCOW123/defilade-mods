@@ -70,7 +70,8 @@ the cards are in git (their sources are reference material and game art), so
 run both tools after cloning.
 
 **Cost:** 520 (a standard nine-man squad bought one rifleman at a time comes
-to about 300). You can field up to three Future Infantry squads at once.
+to about 300). There is no limit on how many Future Infantry squads you
+field (v0.14; `squad.max_active` in balance.json sets one, 0 = none).
 
 ### Buying them
 
@@ -81,14 +82,15 @@ to about 300). You can field up to three Future Infantry squads at once.
 - **Training:** buying starts a **45-second training** at the barracks. A
   progress bar on the card shows how long is left; then the squad walks out
   from your base. Training pauses if you lose the barracks or the research.
-- **Queueing and cancelling:** you can queue several squads, up to the limit.
+- **Queueing and cancelling:** you can queue several squads.
   **Right-click** the card to cancel the last one in the queue for a full
   refund.
 - **On the card:** it looks and behaves like the game's own cards: price
   and squad size along the top, the name at the bottom, and the game's
   training clock while a squad trains. The card has its own art of the
   squad in their future kit. Hover over it to see how many squads you have
-  out of the limit (for example 1/3); at the limit the card says so.
+  out or in training; with a limit set it shows e.g. 1/3 and the card says
+  so at the limit.
 - **Ready to command:** the squad arrives formed, with its own callsign,
   like any squad you create yourself. You can disband, merge or regroup
   Future Infantry soldiers freely: each man keeps his datalink helmet, his

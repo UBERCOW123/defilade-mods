@@ -1,7 +1,7 @@
 {
   "id": "future_infantry",
   "name": "Future Infantry",
-  "version": "0.13.0",
+  "version": "0.14.1",
   "author": "UBERCOW123",
   "description": "A 9-man near-future US squad and a tilt-rotor UAV. FUTURE INFANTRY (Infantry tab, needs research): 3x M8 carbine, 2x M7 rifle, 2x M250, a grenadier with a precision airburst launcher, and an AT drone operator, all on a shared datalink (Eagle Eye) with fire control, squad posture and an in-game tactics panel. THUNDER UAV (Vehicles tab): orbits where you point, spots for the squad, carries 4 Hellfires. Insert = buy squad, F6 = datalink overlay, F5 / F4 / F3 = Thunder orbit / return / Hellfire, F7 = AT drone strike. Requires DefiladeSE. Single-player / agreed co-op only.",
   "priority": 120,

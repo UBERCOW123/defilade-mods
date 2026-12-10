@@ -1,7 +1,8 @@
 {
   "squad": {
     "price": 520,
-    "max_active": 3,
+    "max_active": 0,
+    "_max_active_note": "Most Future Infantry squads out or training at once; 0 = no limit (v0.14).",
     "train_s": 45,
     "unlock_like_tool": 12,
     "_unlock_note": "Uses the same lock as this buy-menu tool (12 = MARKSMAN: needs research and a barracks). The squad trains for train_s seconds, then walks out from base.",

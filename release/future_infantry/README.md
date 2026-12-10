@@ -1,4 +1,4 @@
-# Future Infantry 0.13
+# Future Infantry 0.14.1
 
 A near-future US infantry squad and a tilt-rotor UAV for Defilade, built as
 their own units on top of the game: they train, fight and show in the game's
@@ -85,3 +85,15 @@ Everything else is in DefiladeSE's Settings under Future Infantry: the
 overlay (on/off, which friendlies it shows, x-ray silhouettes), wall shots,
 the tactics panel, AT drone and Hellfire modes, type icons, where squads
 deploy, and a free-deploy switch for trying things out (off by default).
+
+## Changes in 0.14.1
+
+- Fixed: "DATALINK OFFLINE (online match)" in some single-player matches,
+  which switched the whole mod off. It now stands down only when there are
+  other players in the match.
+
+## Changes in 0.14
+
+- Fixed: the FUTURE INFANTRY and THUNDER buy cards showed but did nothing
+  when clicked. Insert and the Mod Dock button still buy as before.
+- No limit on Future Infantry squads (was 3 at a time).

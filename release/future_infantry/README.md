@@ -5,21 +5,42 @@ their own units on top of the game: they train, fight and show in the game's
 own UI like stock units, with their own weapons, sensors and tactics.
 
 **Requires** [DefiladeSE](https://www.nexusmods.com/defilade/mods/3) 1.1.0 or
-later (the mod loader; nothing else). Single-player, or co-op where everyone
-agrees. Everything stands down in a live online match.
+later (the mod loader; nothing else). Made for single-player; in a match
+with other players, everyone should have the same version installed.
 
 ## Install
 
-1. Install DefiladeSE first, as its page describes. It creates a `mods`
-   folder next to `Defilade.exe`.
-2. Unzip this download into that `mods` folder, so you have
-   `...\Defilade Demo\mods\future_infantry\mod.json`.
-   (`%APPDATA%\Godot\app_userdata\Defilade\mods` works too.)
-3. Start the game. **Future Infantry** shows in DefiladeSE's Mods menu, with
-   its settings under it.
+1. Install DefiladeSE 1.1.0 or later first, as its page describes. It
+   creates a `mods` folder next to `Defilade.exe`.
+2. **Remove any older Future Infantry first**: delete `mods\future_infantry`
+   (and `mods\future_soldier` if you ever had the dev build), in both
+   places mods can live (step 3). Don't unzip a new version on top of an old
+   one, and keep only one copy.
+3. Unzip this download into the `mods` folder so the path is exactly
+   `...\Defilade Demo\mods\future_infantry\mod.json`. Not
+   `mods\future_infantry\future_infantry\...` and not
+   `mods\Future_Infantry_0.14.1...\...`: if your unzip tool made an extra
+   folder, move `future_infantry` up into `mods`.
+   (`%APPDATA%\Godot\app_userdata\Defilade\mods` works too, but use one
+   place, not both.)
+4. Start the game and press F9: **Future Infantry** should show as loaded,
+   with its settings under it.
 
 Everything it needs is in the folder: scripts, models, textures and unit
 cards. To uninstall, delete the `future_infantry` folder.
+
+**Supported:** the current public Defilade Demo build. The Steam
+**playtest** build is not supported yet; it can fail to load the mod
+("Failed to compile main.gd").
+
+### If it doesn't work
+
+- **"Failed to compile main.gd"**: make sure you're on the public build, not
+  the playtest. Then delete every Future Infantry folder (both places in
+  step 3) and install again from a fresh download.
+- **"Two copies of Future Infantry are installed"**: delete all but one.
+- Still stuck: post the lines with `future_infantry` or `future_soldier`
+  from `mods\DefiladeSE\defiladese_runtime.log` in the comments.
 
 ## The squad
 
@@ -88,9 +109,8 @@ deploy, and a free-deploy switch for trying things out (off by default).
 
 ## Changes in 0.14.1
 
-- Fixed: "DATALINK OFFLINE (online match)" in some single-player matches,
-  which switched the whole mod off. It now stands down only when there are
-  other players in the match.
+- Removed the online-match check. It wrongly showed "DATALINK OFFLINE
+  (online match)" in some single-player matches and switched the mod off.
 
 ## Changes in 0.14
 

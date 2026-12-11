@@ -126,7 +126,10 @@ func set_state(price: int, affordable: bool, locked: String, p: float, secs_left
 	else:
 		ok = affordable
 		state = "training" if running else "ready"
-	_count = ("%d/%d" % [active + queued, cap]) if cap > 0 else "%d" % (active + queued)
+	if cap > 0:
+		_count = "%d/%d" % [active + queued, cap]
+	else:
+		_count = str(active + queued)
 	var sig := [cost, ok, why, state, running, snappedf(progress, 0.01), seconds, queued_count, _count]
 	if sig == _sig:
 		return
@@ -152,7 +155,7 @@ func _input(e: InputEvent) -> void:
 	var layer = get_canvas_layer_node()
 	if layer != null and not layer.visible:
 		return   # sidebar hidden (HUD off)
-	var r := get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+	var r: Rect2 = get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
 	if not r.has_point(e.position):
 		return
 	get_viewport().set_input_as_handled()

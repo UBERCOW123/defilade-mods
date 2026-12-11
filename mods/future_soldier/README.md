@@ -4,8 +4,7 @@
 late 2020s: 6.8 mm weapons, smart rifle optics, and a networked AR helmet
 display that shares one picture of the battlefield between every man.*
 
-> Requires **DefiladeSE**. For single-player and agreed co-op. The mod
-> switches itself off in online matches.
+> Requires **DefiladeSE**. Made for single-player.
 
 ---
 
@@ -795,7 +794,8 @@ loader) and the README. Bump the version in both `mod.json` files together
 ## Compatibility
 
 - Needs **DefiladeSE**. Supports reloading mods mid-match (F9 → Reload Mods).
-- **Single-player and agreed co-op only.** Off in live online matches.
+- **Made for single-player.** No online-match check since v0.14.1; with
+  other players, everyone needs the same version.
 - Doesn't replace or edit any game files. Turning the mod off returns every
   soldier to normal.
 

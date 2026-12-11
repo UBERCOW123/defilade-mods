@@ -30,7 +30,6 @@ extends Node
 # disbanding or regrouping them in the game's squad UI keeps the datalink,
 # and Reload Mods (F9) finds and boosts them again. The squads they are in
 # right now are read from each man's brain.
-# Everything gameplay-related stands down in a live online match.
 
 const META_SQUAD := "future_soldier"   # v0.4 squad tag (migrated on sight)
 const META_MEMBER := "fs_member"
@@ -421,11 +420,6 @@ func _process(delta: float) -> void:
 		return
 	_was_in_match = true
 	var g = api.get_game()
-	if _mp_live(g):
-		_stand_down()
-		ov.set_hud("DATALINK OFFLINE (online match)")
-		return
-
 	_t += delta
 	var now := _now(g)
 	_team = api.get_player_team()
@@ -914,9 +908,6 @@ func _order() -> void:
 		api.notify("Start a match first.", "warn", 3.0)
 		return
 	var g = api.get_game()
-	if _mp_live(g):
-		api.notify("Future Infantry is off in online matches.", "warn", 3.0)
-		return
 	var sq_b: Dictionary = B.get("squad", {})
 	var price: int = int(sq_b.get("price", 520))
 	var cap: int = int(sq_b.get("max_active", 0))
@@ -1316,40 +1307,6 @@ func _in_match() -> bool:
 	return api.get_game() != null and (api.get_soldiers().size() > 0 or api.get_squads().size() > 0)
 
 
-# A live online match: the game's net layer says live AND there are other
-# players (the Steam lobby has us in it or more than one member). v0.14.1:
-# net_game.is_live() alone was true in some single-player matches (most
-# likely left over from an earlier online session), which stood the whole
-# mod down there with "DATALINK OFFLINE". Without the lobby node to ask, the
-# net layer's word stands, as before.
-var _mp_logged := ""
-
-func _mp_live(g) -> bool:
-	if g == null:
-		return false
-	var ng = g.get("net_game")
-	if typeof(ng) != TYPE_OBJECT or not is_instance_valid(ng) or not ng.has_method("is_live"):
-		return false
-	if not _is_true(ng.is_live()):
-		return false
-	var lob = g.get_node_or_null("NetLobby") if g is Node else null
-	if lob == null or not is_instance_valid(lob):
-		_mp_note("net live, no lobby node found: standing down")
-		return true
-	var in_lobby := lob.has_method("in_lobby") and _is_true(lob.in_lobby())
-	var m = lob.get("members")
-	var members: int = m.size() if typeof(m) == TYPE_DICTIONARY else 0
-	var live := in_lobby or members > 1
-	_mp_note("net live, lobby in=%s members=%d state=%s: %s" % [str(in_lobby), members, str(lob.get("state")), "standing down (online match)" if live else "single-player, staying on"])
-	return live
-
-
-func _mp_note(t: String) -> void:
-	if t != _mp_logged:
-		_mp_logged = t
-		api.log_info("future_soldier: " + t)
-
-
 func _now(g) -> float:
 	var t = g.get("sim_time")
 	return float(t) if typeof(t) == TYPE_FLOAT else _t
@@ -1404,9 +1361,6 @@ func _vehicle_marks() -> Array:
 func _order_thunder() -> void:
 	if thunder == null or not _in_match():
 		api.notify("Start a match first.", "warn", 3.0)
-		return
-	if _mp_live(api.get_game()):
-		api.notify("Thunder is off in online matches.", "warn", 3.0)
 		return
 	thunder.order(_is_true(_opt("free_deploy", false)))
 
